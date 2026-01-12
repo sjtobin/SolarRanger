@@ -6,83 +6,16 @@ Using the openEO API to access satellite data for solar radiation in a specific 
 Tech stack
 
 frontend
-	
 	Node.js
 	React
-backend 
 
+backend 
 	Node.js
 	FastAPI
 
 openEO
-
 	python
 
-alt data sources
 nginx
 docker
-
-
-separation of work
-
-#### Tasks
-
-Joschka
-Ivan
-
-Stephen
-
-	connecting to openeo
-
-Thanakorn
-
-	building frontend
-	
-Leon
-
-	backend architecture
-	create notes repo
-
-
-#### Modules
-
-frontend
-
-	websiste design
-	
-backend
-
-	
-
-api openeo
-	
-	getting data
-	processing data
-	visualising data
-	 
-AI RAG
-
-	connecting to an api
-	local
-	
-dev ops
-
-	
-
-database
-
-	mariadb
-	postgres
-
-
-analytics dashboard
-
-laguages / screen reader
-
-2FA
-
-
-slack
-
-	meeting tomrrow/ friday
-	2 repos
+postgres

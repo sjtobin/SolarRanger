@@ -67,3 +67,71 @@ screen readers
 open street map to generate coordinates and filter urban areas for instance
 
 possible data sources for cross reference, e.g government brown sites
+
+
+alt data sources
+
+
+separation of work
+
+#### Tasks
+
+Joschka
+Ivan
+
+Stephen
+
+	connecting to openeo
+
+Thanakorn
+
+	building frontend
+	
+Leon
+
+	backend architecture
+	create notes repo
+
+
+#### Modules
+
+frontend
+
+	websiste design
+	
+backend
+
+	
+
+api openeo
+	
+	getting data
+	processing data
+	visualising data
+	 
+AI RAG
+
+	connecting to an api
+	local
+	
+dev ops
+
+	
+
+database
+
+	mariadb
+	postgres
+
+
+analytics dashboard
+
+laguages / screen reader
+
+2FA
+
+
+slack
+
+	meeting tomrrow/ friday
+	2 repos
