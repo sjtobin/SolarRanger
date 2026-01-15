@@ -1,0 +1,169 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations, useLocale } from "next-intl";
+import {
+  Map,
+  LayoutDashboard,
+  Users,
+  Settings,
+  Bell,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import { useAppStore } from "@/stores";
+import LocaleSwitcher from "@/components/LocaleSwitcher";
+import { cn } from "@/lib/utils";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}
+
+export default function Navigation() {
+  const t = useTranslations("nav");
+  const locale = useLocale();
+  const pathname = usePathname();
+  const { user, sidebarOpen, toggleSidebar } = useAppStore();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navItems: NavItem[] = [
+    {
+      href: `/${locale}/map`,
+      label: t("map"),
+      icon: <Map className="w-5 h-5" />,
+    },
+    {
+      href: `/${locale}/dashboard`,
+      label: t("dashboard"),
+      icon: <LayoutDashboard className="w-5 h-5" />,
+    },
+    {
+      href: `/${locale}/team`,
+      label: t("team"),
+      icon: <Users className="w-5 h-5" />,
+    },
+    {
+      href: `/${locale}/settings`,
+      label: t("settings"),
+      icon: <Settings className="w-5 h-5" />,
+    },
+  ];
+
+  const isActive = (href: string) => pathname === href;
+
+  return (
+    <>
+      {/* Top Header Bar */}
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between border-b border-surface-border bg-surface-darker/80 backdrop-blur-md px-6 py-3">
+        {/* Logo */}
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden flex items-center justify-center size-9 rounded-lg hover:bg-white/10 transition-colors"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
+          </button>
+          <Link href={`/${locale}`} className="flex items-center gap-3">
+            <div className="flex items-center justify-center size-8 rounded-lg bg-primary/20 text-primary">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="w-6 h-6"
+              >
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
+              </svg>
+            </div>
+            <span className="text-white text-lg font-bold tracking-tight">
+              EcoScout
+            </span>
+          </Link>
+        </div>
+
+        {/* Desktop Navigation Links */}
+        <nav className="hidden lg:flex items-center gap-8">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "text-sm font-medium transition-colors",
+                isActive(item.href)
+                  ? "text-primary border-b-2 border-primary pb-0.5"
+                  : "text-gray-300 hover:text-white"
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Right Side Actions */}
+        <div className="flex items-center gap-4">
+          {/* Language Switcher */}
+          <LocaleSwitcher />
+
+          <div className="h-4 w-px bg-white/20 hidden sm:block" />
+
+          {/* Notifications */}
+          <button className="flex items-center justify-center size-9 rounded-full hover:bg-white/10 transition-colors text-gray-300 hover:text-white relative">
+            <Bell className="w-5 h-5" />
+            <span className="absolute top-2 right-2 size-2 bg-red-500 rounded-full border border-surface-darker" />
+          </button>
+
+          {/* User Avatar */}
+          <div className="relative cursor-pointer">
+            <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-white/10">
+              {user?.fullName?.charAt(0) || "U"}
+            </div>
+            <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Menu Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Mobile Sidebar */}
+      <aside
+        className={cn(
+          "fixed top-[60px] left-0 bottom-0 z-40 w-64 bg-surface-darker border-r border-surface-border transform transition-transform duration-200 lg:hidden",
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        <nav className="flex flex-col gap-1 p-4">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
+                isActive(item.href)
+                  ? "bg-primary/10 text-primary border border-primary/20"
+                  : "text-gray-400 hover:bg-surface-dark hover:text-white"
+              )}
+            >
+              {item.icon}
+              <span className="text-sm font-medium">{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+      </aside>
+    </>
+  );
+}
