@@ -1,4 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
+import type { Polygon } from 'geojson';
 import { useMapStore, MAP_CONFIG } from '../useMapStore';
 
 describe('useMapStore', () => {
@@ -148,7 +149,7 @@ describe('useMapStore', () => {
     it('should set polygon and area', () => {
       const { result } = renderHook(() => useMapStore());
       
-      const mockPolygon: GeoJSON.Polygon = {
+      const mockPolygon: Polygon = {
         type: 'Polygon',
         coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
       };

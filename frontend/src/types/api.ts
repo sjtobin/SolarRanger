@@ -1,4 +1,5 @@
 // API request/response types
+import type { Polygon } from 'geojson';
 
 export interface ApiError {
   code: string;
@@ -21,30 +22,30 @@ export interface PaginatedResponse<T> {
 }
 
 export interface SolarAnalysisRequest {
-  polygon: GeoJSON.Polygon;
+  polygon: Polygon;
   includeTerrain?: boolean;
 }
 
 export interface WindAnalysisRequest {
-  polygon: GeoJSON.Polygon;
+  polygon: Polygon;
   hubHeights?: number[];
 }
 
 export interface ConstraintCheckRequest {
-  polygon: GeoJSON.Polygon;
+  polygon: Polygon;
 }
 
 export interface CreateAssessmentRequest {
   name: string;
   description?: string;
-  polygon: GeoJSON.Polygon;
+  polygon: Polygon;
   runSolarAnalysis?: boolean;
   runWindAnalysis?: boolean;
 }
 
 export interface SearchRequest {
   query?: string;
-  bounds?: GeoJSON.Polygon;
+  bounds?: Polygon;
   center?: [number, number];
   radiusKm?: number;
   minSolarKwh?: number;

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Polygon } from 'geojson';
 import type { AssessmentArea, ActiveLayer } from '@/types/assessment';
 
 // Note: mapboxgl.Map type is imported dynamically to avoid SSR issues
@@ -7,7 +8,7 @@ type MapboxMap = any;
 
 interface MapState {
   map: MapboxMap | null;
-  selectedPolygon: GeoJSON.Polygon | null;
+  selectedPolygon: Polygon | null;
   selectedAreaHectares: number | null;
   assessmentAreas: AssessmentArea[];
   activeLayer: ActiveLayer;
@@ -20,7 +21,7 @@ interface MapState {
   
   // Actions
   setMap: (map: MapboxMap | null) => void;
-  setSelectedPolygon: (polygon: GeoJSON.Polygon | null, areaHectares?: number) => void;
+  setSelectedPolygon: (polygon: Polygon | null, areaHectares?: number) => void;
   setAssessmentAreas: (areas: AssessmentArea[]) => void;
   addAssessmentArea: (area: AssessmentArea) => void;
   removeAssessmentArea: (id: string) => void;

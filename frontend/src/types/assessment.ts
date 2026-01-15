@@ -1,4 +1,5 @@
 // Assessment and map-related types
+import type { Polygon } from 'geojson';
 
 export interface AssessmentArea {
   id: string;
@@ -7,7 +8,7 @@ export interface AssessmentArea {
   description: string | null;
   areaHectares: number;
   centerPoint: [number, number]; // [lng, lat]
-  polygon: GeoJSON.Polygon;
+  polygon: Polygon;
   solarData: SolarData | null;
   windData: WindData | null;
   terrainData: TerrainData | null;
