@@ -126,6 +126,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -136,19 +137,35 @@
   .bg-background-dark {
     background-color: #102216;
   }
+
   .bg-surface-dark {
     background-color: #1c2e24;
   }
+
   .bg-surface-darker {
     background-color: #111813;
   }
+
   .bg-surface-border {
     background-color: #28392e;
   }
+
   .border-surface-border {
     border-color: #28392e;
   }
+
   .text-text-secondary {
     color: #9db9a6;
   }
+}
+
+/* Mapbox Customization to prevent Navbar overlap */
+.mapboxgl-ctrl-top-right {
+  top: 60px !important;
+  right: 16px !important;
+}
+
+.mapboxgl-ctrl-top-left {
+  top: 60px !important;
+  left: 16px !important;
 }

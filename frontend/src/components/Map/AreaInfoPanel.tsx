@@ -1,0 +1,92 @@
+'use client';
+
+import { useMapStore } from '@/stores/useMapStore';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { X, MapPin, Square } from 'lucide-react';
+
+/**
+ * AreaInfoPanel Component
+ * Displays information about the currently selected polygon area.
+ * Shows area in hectares and acres, with option to clear selection.
+ */
+export function AreaInfoPanel() {
+  const { selectedPolygon, selectedAreaHectares, setSelectedPolygon } = useMapStore();
+
+  // Don't render if no polygon is selected
+  if (!selectedPolygon || selectedAreaHectares === null) {
+    return null;
+  }
+
+  // Convert hectares to acres (1 hectare = 2.471 acres)
+  const areaAcres = selectedAreaHectares * 2.471;
+
+  // Get center point of polygon for display
+  const coords = selectedPolygon.coordinates[0];
+  const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+  const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
+
+  const handleClear = () => {
+    setSelectedPolygon(null);
+  };
+
+  return (
+    <Card className="absolute bottom-10 right-4 bg-background/90 backdrop-blur p-4 rounded-lg border border-border shadow-lg z-10 w-72">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Square className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold">Selected Area</h3>
+        </div>
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="h-6 w-6"
+          onClick={handleClear}
+          aria-label="Clear selection"
+        >
+          <X className="w-4 h-4" />
+        </Button>
+      </div>
+
+      {/* Area Information */}
+      <div className="space-y-3">
+        {/* Area Size */}
+        <div className="bg-surface-dark rounded-lg p-3">
+          <p className="text-xs text-muted-foreground mb-1">Area Size</p>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold text-primary">
+              {selectedAreaHectares.toFixed(2)}
+            </span>
+            <span className="text-sm text-muted-foreground">hectares</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            ({areaAcres.toFixed(2)} acres)
+          </p>
+        </div>
+
+        {/* Center Coordinates */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <MapPin className="w-3 h-3" />
+          <span>
+            {centerLat.toFixed(4)}°N, {centerLng.toFixed(4)}°E
+          </span>
+        </div>
+
+        {/* Vertices Count */}
+        <p className="text-xs text-muted-foreground">
+          {coords.length - 1} vertices
+        </p>
+      </div>
+
+      {/* Action Hint */}
+      <div className="mt-3 pt-3 border-t border-border">
+        <p className="text-xs text-muted-foreground">
+          Drag vertices to adjust the area, or click the trash icon to delete.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+export default AreaInfoPanel;
