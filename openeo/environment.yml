@@ -18,6 +18,6 @@ dependencies:
   - contextily=0.9
   - pip=25.3
   - pip:
-    - openeo>=0.47,<0.48
+    - openeo=0.47
     - python-dotenv==1.2
     - httpx==0.28
