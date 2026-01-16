@@ -1,0 +1,41 @@
+from typing import Union
+from fastapi import FastAPI
+from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # here specify your frontend domain
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class Item(BaseModel):
+    name: str
+    price: float
+    is_offer: Union[bool, None] = None
+
+# set root directory
+@app.get("/")
+def read_root():
+    return {"ai": "ba"}
+
+# set paths to resources
+@app.get("/items/{item_id}")
+def read_item(item_id: int, q: Union[str, None] = None):
+    match item_id:
+        case 0:
+            return {"name": "salsa", "style": 2}
+        case 1:
+            return {"name": "beebop", "style": 1}
+        case 2:
+            return {"name": "rocksteady", "style": 0}
+        case _:  # default case
+            return {"item_id": item_id, "q": q}
+
+# set paths for POST requests
+@app.put("/items/{item_id}")
+def update_item(item_id: int, item: Item):
+    return {"item_name": item.name, "item_id": item_id}
