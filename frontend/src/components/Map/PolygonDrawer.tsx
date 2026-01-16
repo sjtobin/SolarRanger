@@ -119,7 +119,20 @@ export function PolygonDrawer({
   enabled = true,
 }: PolygonDrawerProps) {
   const drawRef = useRef<MapboxDraw | null>(null);
-  const { setSelectedPolygon } = useMapStore();
+  
+  // Use refs to hold the latest callback values without causing re-renders
+  const onPolygonCompleteRef = useRef(onPolygonComplete);
+  const onPolygonUpdateRef = useRef(onPolygonUpdate);
+  const onPolygonDeleteRef = useRef(onPolygonDelete);
+  const maxAreaHectaresRef = useRef(maxAreaHectares);
+  
+  // Keep refs up to date
+  useEffect(() => {
+    onPolygonCompleteRef.current = onPolygonComplete;
+    onPolygonUpdateRef.current = onPolygonUpdate;
+    onPolygonDeleteRef.current = onPolygonDelete;
+    maxAreaHectaresRef.current = maxAreaHectares;
+  }, [onPolygonComplete, onPolygonUpdate, onPolygonDelete, maxAreaHectares]);
 
   // Calculate area in hectares from a GeoJSON feature
   const calculateAreaHectares = useCallback((feature: Feature<Polygon>): number => {
@@ -138,10 +151,10 @@ export function PolygonDrawer({
       }
 
       // Check area limits
-      if (areaHectares > maxAreaHectares) {
+      if (areaHectares > maxAreaHectaresRef.current) {
         return { 
           valid: false, 
-          error: `Area exceeds maximum limit of ${maxAreaHectares} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+          error: `Area exceeds maximum limit of ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
         };
       }
 
@@ -162,73 +175,10 @@ export function PolygonDrawer({
 
       return { valid: true };
     },
-    [maxAreaHectares]
+    [] // No dependencies - uses refs
   );
 
-  // Handle draw.create event
-  const handleDrawCreate = useCallback(
-    (e: { features: Feature[] }) => {
-      const feature = e.features[0] as Feature<Polygon>;
-      if (!feature || feature.geometry.type !== 'Polygon') return;
-
-      const areaHectares = calculateAreaHectares(feature);
-      const validation = validatePolygon(feature, areaHectares);
-
-      if (!validation.valid) {
-        // Remove invalid polygon
-        if (drawRef.current && feature.id) {
-          drawRef.current.delete(feature.id as string);
-        }
-        console.error('Polygon validation failed:', validation.error);
-        toast.error('Invalid Area', {
-          description: validation.error,
-        });
-        return;
-      }
-
-      // Update store
-      setSelectedPolygon(feature.geometry, areaHectares);
-
-      // Call callback
-      onPolygonComplete?.(feature.geometry, areaHectares);
-    },
-    [calculateAreaHectares, validatePolygon, setSelectedPolygon, onPolygonComplete]
-  );
-
-  // Handle draw.update event
-  const handleDrawUpdate = useCallback(
-    (e: { features: Feature[] }) => {
-      const feature = e.features[0] as Feature<Polygon>;
-      if (!feature || feature.geometry.type !== 'Polygon') return;
-
-      const areaHectares = calculateAreaHectares(feature);
-      const validation = validatePolygon(feature, areaHectares);
-
-      if (!validation.valid) {
-        console.warn('Updated polygon is invalid:', validation.error);
-        // You might want to revert the edit here
-        return;
-      }
-
-      // Update store
-      setSelectedPolygon(feature.geometry, areaHectares);
-
-      // Call callback
-      onPolygonUpdate?.(feature.geometry, areaHectares);
-    },
-    [calculateAreaHectares, validatePolygon, setSelectedPolygon, onPolygonUpdate]
-  );
-
-  // Handle draw.delete event
-  const handleDrawDelete = useCallback(() => {
-    // Clear from store
-    setSelectedPolygon(null);
-
-    // Call callback
-    onPolygonDelete?.();
-  }, [setSelectedPolygon, onPolygonDelete]);
-
-  // Initialize MapboxDraw
+  // Initialize MapboxDraw - only when map or enabled changes
   useEffect(() => {
     if (!map || !enabled) return;
 
@@ -247,6 +197,86 @@ export function PolygonDrawer({
 
     // Add control to map
     map.addControl(draw, 'top-left');
+
+    // Handle draw.create event
+    const handleDrawCreate = (e: { features: Feature[] }) => {
+      const feature = e.features[0] as Feature<Polygon>;
+      if (!feature || feature.geometry.type !== 'Polygon') return;
+
+      const areaHectares = calculateAreaHectares(feature);
+      
+      // Validate polygon
+      if (!booleanValid(feature)) {
+        if (drawRef.current && feature.id) {
+          drawRef.current.delete(feature.id as string);
+        }
+        toast.error('Invalid Area', { description: 'Polygon is self-intersecting or invalid' });
+        return;
+      }
+      
+      if (areaHectares > maxAreaHectaresRef.current) {
+        if (drawRef.current && feature.id) {
+          drawRef.current.delete(feature.id as string);
+        }
+        toast.error('Invalid Area', { 
+          description: `Area exceeds maximum limit of ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+        });
+        return;
+      }
+      
+      const bounds = MAP_CONFIG.maxBounds;
+      const coords = feature.geometry.coordinates[0];
+      const isWithinBounds = coords.every(
+        (coord) =>
+          coord[0] >= bounds[0][0] &&
+          coord[0] <= bounds[1][0] &&
+          coord[1] >= bounds[0][1] &&
+          coord[1] <= bounds[1][1]
+      );
+      
+      if (!isWithinBounds) {
+        if (drawRef.current && feature.id) {
+          drawRef.current.delete(feature.id as string);
+        }
+        toast.error('Invalid Area', { description: 'Polygon must be within Germany bounds' });
+        return;
+      }
+
+      // Update store - use getState to avoid dependency on hook
+      useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
+
+      // Call callback using ref
+      onPolygonCompleteRef.current?.(feature.geometry, areaHectares);
+    };
+
+    // Handle draw.update event
+    const handleDrawUpdate = (e: { features: Feature[] }) => {
+      const feature = e.features[0] as Feature<Polygon>;
+      if (!feature || feature.geometry.type !== 'Polygon') return;
+
+      const areaHectares = calculateAreaHectares(feature);
+      
+      // Basic validation
+      if (!booleanValid(feature)) {
+        console.warn('Updated polygon is invalid');
+        return;
+      }
+
+      // Update store
+      useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
+
+      // Call callback using ref
+      onPolygonUpdateRef.current?.(feature.geometry, areaHectares);
+    };
+
+    // Handle draw.delete event
+    const handleDrawDelete = () => {
+      // Clear from store
+      useMapStore.getState().setSelectedPolygon(null);
+
+      // Call callback using ref
+      onPolygonDeleteRef.current?.();
+    };
 
     // Add event listeners
     map.on('draw.create', handleDrawCreate);
@@ -268,7 +298,7 @@ export function PolygonDrawer({
         drawRef.current = null;
       }
     };
-  }, [map, enabled, handleDrawCreate, handleDrawUpdate, handleDrawDelete]);
+  }, [map, enabled, calculateAreaHectares]); // Removed callback dependencies!
 
   // This is a headless component - no UI to render
   return null;

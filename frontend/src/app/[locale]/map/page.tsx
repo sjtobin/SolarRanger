@@ -1,8 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import Map3D from '@/components/Map/Map3D';
 import MapControls from '@/components/Map/MapControls';
-import { SolarLegend } from '@/components/Map/SolarLegend';
-import { LayerControl } from '@/components/Map/LayerControl';
 import { DrawingToolsWrapper } from '@/components/Map/DrawingToolsWrapper';
 import { AreaInfoPanel } from '@/components/Map/AreaInfoPanel';
 
@@ -22,8 +20,6 @@ export default async function MapPage({ params }: PageProps) {
     <div className="relative w-full h-full min-h-[calc(100vh-4rem)] lg:min-h-screen">
       <Map3D className="w-full h-full" />
       <MapControls />
-      <LayerControl />
-      <SolarLegend />
       
       {/* Drawing Tools (renders polygon drawer controls) */}
       <DrawingToolsWrapper />

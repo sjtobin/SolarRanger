@@ -161,11 +161,11 @@
 
 /* Mapbox Customization to prevent Navbar overlap */
 .mapboxgl-ctrl-top-right {
-  top: 60px !important;
+  top: 100px !important;
   right: 16px !important;
 }
 
 .mapboxgl-ctrl-top-left {
-  top: 60px !important;
+  top: 100px !important;
   left: 16px !important;
 }

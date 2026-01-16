@@ -12,7 +12,7 @@ import { X, MapPin, Square } from 'lucide-react';
  */
 export function AreaInfoPanel() {
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon } = useMapStore();
-
+  
   // Don't render if no polygon is selected
   if (!selectedPolygon || selectedAreaHectares === null) {
     return null;
@@ -65,18 +65,16 @@ export function AreaInfoPanel() {
           </p>
         </div>
 
-        {/* Center Coordinates */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <MapPin className="w-3 h-3" />
-          <span>
-            {centerLat.toFixed(4)}°N, {centerLng.toFixed(4)}°E
-          </span>
+        {/* Center Coordinates & Vertices */}
+        <div className="flex justify-between items-center text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+             <MapPin className="w-3 h-3" />
+             <span>
+               {centerLat.toFixed(4)}, {centerLng.toFixed(4)}
+             </span>
+          </div>
+          <span>{coords.length - 1} pts</span>
         </div>
-
-        {/* Vertices Count */}
-        <p className="text-xs text-muted-foreground">
-          {coords.length - 1} vertices
-        </p>
       </div>
 
       {/* Action Hint */}

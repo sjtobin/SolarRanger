@@ -36,7 +36,6 @@ describe("Map3D", () => {
       setMap: mockSetMap,
       activeLayer: "satellite",
       showFeasibilityView: false,
-      showSolarHeatMap: true, // Default true
     });
     // Reset mockSetMap
     mockSetMap.mockClear();
