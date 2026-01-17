@@ -90,7 +90,20 @@
     "energyAxisLabel": "Energy (kWh)",
     "energyLabel": "Energy",
     "high": "High",
-    "info": "Info"
+    "info": "Info",
+    "emptyStateTitle": "No Assessment Yet",
+    "emptyStateDescription": "You haven't analyzed any sites yet. Draw a polygon on the map to start your first solar potential assessment.",
+    "goToMap": "Go to Map",
+    "savedAssessmentsTitle": "Your Saved Assessments",
+    "savedAssessmentsDesc": "Select an assessment to view details or create a new one.",
+    "newAssessment": "New Assessment",
+    "area": "Area",
+    "capacity": "Capacity",
+    "energy": "Energy",
+    "revenue": "Revenue",
+    "viewDetails": "View Details",
+    "saveAssessment": "Save Assessment",
+    "assessmentSaved": "Assessment saved successfully!"
   },
   "team": {
     "title": "Team Management",

@@ -73,3 +73,53 @@ export interface AssessmentEvent {
 }
 
 export type ActiveLayer = 'satellite' | 'terrain' | 'solar';
+
+// ============================================
+// Saved Assessment Types (API Contract)
+// ============================================
+
+/**
+ * A saved solar assessment with calculated results.
+ * This is the contract between Frontend and Backend.
+ */
+export interface SavedAssessment {
+  id: string;
+  name: string;
+  areaHectares: number;
+  centerLat: number;
+  centerLng: number;
+  createdAt: string;
+  updatedAt: string | null;
+  
+  // Calculated results
+  systemSizeKW: number;
+  annualEnergyMWh: number;
+  annualRevenue: number;
+  paybackYears: number;
+  co2SavingsTons: number;
+}
+
+/**
+ * Input for creating a new assessment
+ */
+export interface CreateAssessmentInput {
+  name: string;
+  areaHectares: number;
+  centerLat: number;
+  centerLng: number;
+}
+
+/**
+ * Assessment Service Interface (API Contract)
+ * Backend should implement these endpoints:
+ * - GET    /api/assessments       → list()
+ * - POST   /api/assessments       → create()
+ * - GET    /api/assessments/:id   → getById()
+ * - DELETE /api/assessments/:id   → delete()
+ */
+export interface IAssessmentService {
+  list(): Promise<SavedAssessment[]>;
+  create(input: CreateAssessmentInput): Promise<SavedAssessment>;
+  getById(id: string): Promise<SavedAssessment | null>;
+  delete(id: string): Promise<void>;
+}

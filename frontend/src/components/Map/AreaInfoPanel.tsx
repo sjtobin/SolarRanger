@@ -13,7 +13,7 @@ import { useParams, useRouter } from 'next/navigation';
  * Allows user to start analysis on the selected area.
  */
 export function AreaInfoPanel() {
-  const { selectedPolygon, selectedAreaHectares, setSelectedPolygon } = useMapStore();
+  const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map } = useMapStore();
   const router = useRouter();
   const params = useParams();
   const locale = params.locale as string;
@@ -32,6 +32,19 @@ export function AreaInfoPanel() {
   const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
 
   const handleClear = () => {
+    // Clear from MapboxDraw if exists
+    if (map) {
+      // Find and clear MapboxDraw
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const drawControl = (map as any)._controls?.find(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (control: any) => control.deleteAll
+      );
+      if (drawControl) {
+        drawControl.deleteAll();
+      }
+    }
+    // Clear from Zustand
     setSelectedPolygon(null);
   };
 

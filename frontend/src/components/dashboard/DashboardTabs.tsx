@@ -1,13 +1,16 @@
 'use client';
 
+import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Settings, Download, Share2 } from 'lucide-react';
+import { Settings, Download, Share2, Save, Check, Loader2 } from 'lucide-react';
 import { DashboardData } from '@/services/mockDashboardData';
 import { SolarChart } from './SolarChart';
 import { OverviewCards } from './OverviewCards';
 import { useTranslations } from 'next-intl';
+import { assessmentService } from '@/services/mockAssessmentService';
 
 interface DashboardTabsProps {
   data: DashboardData;
@@ -16,6 +19,28 @@ interface DashboardTabsProps {
 
 export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
+  const searchParams = useSearchParams();
+  const assessmentId = searchParams.get('id');
+  
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(!!assessmentId); // Already saved if has ID
+
+  const handleSave = async () => {
+    setSaving(true);
+    
+    // Generate a name based on current date
+    const name = `Solar Site - ${new Date().toLocaleDateString()}`;
+    
+    await assessmentService.create({
+      name,
+      areaHectares,
+      centerLat: 52.52, // Default Berlin
+      centerLng: 13.40,
+    });
+    
+    setSaving(false);
+    setSaved(true);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -28,6 +53,21 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
           </p>
         </div>
         <div className="flex gap-2">
+          {!saved ? (
+            <Button variant="default" size="sm" onClick={handleSave} disabled={saving}>
+              {saving ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              {t('saveAssessment')}
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" disabled className="text-primary">
+              <Check className="mr-2 h-4 w-4" />
+              Saved
+            </Button>
+          )}
           <Button variant="outline" size="sm">
             <Download className="mr-2 h-4 w-4" />
             {t('exportPdf')}

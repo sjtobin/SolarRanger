@@ -90,7 +90,20 @@
         "energyAxisLabel": "Énergie (kWh)",
         "energyLabel": "Énergie",
         "high": "Élevé",
-        "info": "Info"
+        "info": "Info",
+        "emptyStateTitle": "Pas encore d'évaluation",
+        "emptyStateDescription": "Vous n'avez pas encore analysé de sites. Dessinez un polygone sur la carte pour commencer votre première évaluation du potentiel solaire.",
+        "goToMap": "Aller à la carte",
+        "savedAssessmentsTitle": "Vos évaluations enregistrées",
+        "savedAssessmentsDesc": "Sélectionnez une évaluation pour voir les détails ou créez-en une nouvelle.",
+        "newAssessment": "Nouvelle évaluation",
+        "area": "Surface",
+        "capacity": "Capacité",
+        "energy": "Énergie",
+        "revenue": "Revenus",
+        "viewDetails": "Voir les détails",
+        "saveAssessment": "Enregistrer l'évaluation",
+        "assessmentSaved": "Évaluation enregistrée avec succès!"
     },
     "team": {
         "title": "Gestion d'équipe",

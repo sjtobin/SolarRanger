@@ -198,6 +198,49 @@ export function PolygonDrawer({
     // Add control to map
     map.addControl(draw, 'top-left');
 
+    // Restore existing polygon from store if exists
+    const { selectedPolygon } = useMapStore.getState();
+    if (selectedPolygon) {
+      const feature: Feature<Polygon> = {
+        id: 'restored-polygon',
+        type: 'Feature',
+        properties: {},
+        geometry: selectedPolygon,
+      };
+
+      // Restore polygon after map becomes idle (all rendering complete)
+      const restorePolygon = () => {
+        // Check if draw control is still valid
+        if (!draw) return;
+        
+        try {
+          const featureIds = draw.add(feature);
+          
+          // Auto-select the restored polygon (so trash button works like newly drawn)
+          if (featureIds && featureIds.length > 0) {
+            draw.changeMode('simple_select', { featureIds });
+          }
+          
+          // Fly to the polygon location
+          const coords = selectedPolygon.coordinates[0];
+          const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+          const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
+          
+          map.flyTo({
+            center: [centerLng, centerLat],
+            zoom: 16,
+            duration: 1000,
+          });
+        } catch (e) {
+          console.warn('Failed to restore polygon:', e);
+        }
+      };
+
+      // Use 'idle' event - fires when map has finished all rendering
+      // This ensures MapboxDraw has fully initialized its sources
+      map.once('idle', restorePolygon);
+    }
+
     // Handle draw.create event
     const handleDrawCreate = (e: { features: Feature[] }) => {
       const feature = e.features[0] as Feature<Polygon>;
