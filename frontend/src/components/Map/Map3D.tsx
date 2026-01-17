@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useMapStore, MAP_CONFIG } from "@/stores/useMapStore";
@@ -20,6 +21,7 @@ const INITIAL_VIEW_STATE = {
 };
 
 export default function Map3D({ className, onMapLoad }: Map3DProps) {
+  const t = useTranslations('map');
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -92,7 +94,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       <div ref={mapContainer} className="absolute inset-0 w-full h-full rounded-lg" />
       {!mapLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm z-10 text-primary">
-            <span>Loading Map...</span>
+            <span>{t('loadingMap')}</span>
         </div>
       )}
     </div>

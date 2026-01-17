@@ -55,7 +55,8 @@
         "legend": "Legende",
         "low": "Niedrig",
         "moderate": "Mittel",
-        "high": "Hoch"
+        "high": "Hoch",
+        "loadingMap": "Karte wird geladen..."
     },
     "dashboard": {
         "title": "Analyse-Dashboard",
