@@ -14,5 +14,5 @@ export function DashboardContent() {
   // Generate mock data based on area size
   const dashboardData = generateMockData(areaSize);
 
-  return <DashboardTabs data={dashboardData} />;
+  return <DashboardTabs data={dashboardData} areaHectares={areaSize} />;
 }

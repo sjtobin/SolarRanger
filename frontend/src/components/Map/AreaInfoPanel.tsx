@@ -36,9 +36,11 @@ export function AreaInfoPanel() {
   };
 
   const handleAnalyze = () => {
-    // Navigate to dashboard with area size - Solar analysis is now default/only option
+    // Navigate to dashboard with area size and center coordinates
     const query = new URLSearchParams();
     query.set('area', selectedAreaHectares.toFixed(2));
+    query.set('lat', centerLat.toFixed(4));
+    query.set('lng', centerLng.toFixed(4));
     
     router.push(`/${locale}/dashboard?${query.toString()}`);
   };

@@ -11,9 +11,10 @@ import { useTranslations } from 'next-intl';
 
 interface DashboardTabsProps {
   data: DashboardData;
+  areaHectares: number;
 }
 
-export function DashboardTabs({ data }: DashboardTabsProps) {
+export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
 
   return (
@@ -23,7 +24,7 @@ export function DashboardTabs({ data }: DashboardTabsProps) {
         <div>
           <h2 className="text-2xl font-bold tracking-tight">{t('assessmentResults')}</h2>
           <p className="text-muted-foreground">
-            {t('solarAnalysis')} - Berlin Plot A ({(data.solar.totalAnnualEnergy * 10 / 1000 / 1000).toFixed(2)} ha)
+            {t('solarAnalysis')} ({areaHectares.toFixed(2)} ha)
           </p>
         </div>
         <div className="flex gap-2">

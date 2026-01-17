@@ -50,7 +50,7 @@ export function OverviewCards({ data, totalEnergy }: OverviewCardsProps) {
           <TrendingUp className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{(totalEnergy / 1000).toFixed(1)} MWh</div>
+          <div className="text-2xl font-bold">{(totalEnergy / 1000).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MWh</div>
           <p className="text-xs text-muted-foreground">
             {t('pvPotential')}
           </p>
@@ -64,7 +64,7 @@ export function OverviewCards({ data, totalEnergy }: OverviewCardsProps) {
           <Leaf className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{data.co2Savings} Tons</div>
+          <div className="text-2xl font-bold">{data.co2Savings.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Tons</div>
           <p className="text-xs text-muted-foreground">
             {t('co2Desc')}
           </p>
