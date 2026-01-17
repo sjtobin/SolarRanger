@@ -55,7 +55,8 @@
     "legend": "Legend",
     "low": "Low",
     "moderate": "Moderate",
-    "high": "High"
+    "high": "High",
+    "loadingMap": "Loading Map..."
   },
   "dashboard": {
     "title": "Analysis Dashboard",

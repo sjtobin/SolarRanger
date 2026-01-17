@@ -1,4 +1,8 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import Map3D from '@/components/Map/Map3D';
+import MapControls from '@/components/Map/MapControls';
+import { DrawingToolsWrapper } from '@/components/Map/DrawingToolsWrapper';
+import { AreaInfoPanel } from '@/components/Map/AreaInfoPanel';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -6,14 +10,26 @@ interface PageProps {
 
 export default async function MapPage({ params }: PageProps) {
   const { locale } = await params;
+  
+  // Enable static rendering
   setRequestLocale(locale);
-  const t = await getTranslations("map");
+  
+  const t = await getTranslations({ locale, namespace: 'map' });
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] p-4">
-      <h1 className="text-2xl font-bold mb-4">{t("title")}</h1>
-      <div className="flex-1 bg-surface-dark border border-surface-border rounded-lg flex items-center justify-center">
-        <p className="text-text-secondary">Map Component Loading...</p>
+    <div className="relative w-full h-full min-h-[calc(100vh-4rem)] lg:min-h-screen">
+      <Map3D className="w-full h-full" />
+      <MapControls />
+      
+      {/* Drawing Tools (renders polygon drawer controls) */}
+      <DrawingToolsWrapper />
+      
+      {/* Area Info Panel (shows selected polygon info) */}
+      <AreaInfoPanel />
+      
+      {/* Overlay Title */}
+      <div className="absolute top-4 left-4 z-10 bg-background/80 backdrop-blur px-4 py-2 rounded border border-border">
+          <h1 className="text-sm font-semibold text-foreground">{t('title')}</h1>
       </div>
     </div>
   );

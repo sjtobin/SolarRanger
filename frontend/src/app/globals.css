@@ -126,6 +126,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -136,19 +137,76 @@
   .bg-background-dark {
     background-color: #102216;
   }
+
   .bg-surface-dark {
     background-color: #1c2e24;
   }
+
   .bg-surface-darker {
     background-color: #111813;
   }
+
   .bg-surface-border {
     background-color: #28392e;
   }
+
   .border-surface-border {
     border-color: #28392e;
   }
+
   .text-text-secondary {
     color: #9db9a6;
   }
+}
+
+/* Mapbox Customization to prevent Navbar overlap */
+.mapboxgl-ctrl-top-right {
+  top: 100px !important;
+  right: 16px !important;
+}
+
+.mapboxgl-ctrl-top-left {
+  top: 100px !important;
+  left: 16px !important;
+}
+
+/* Mapbox Control Size Increase */
+.mapboxgl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.mapboxgl-ctrl-icon {
+  background-size: 24px 24px !important;
+}
+
+/* Specific fix for Mapbox Draw icons ensuring they are centered and larger */
+.mapbox-gl-draw_ctrl-draw-btn {
+  background-size: 24px 24px !important;
+}
+
+/* Mapbox Geocoder Customization */
+.mapboxgl-ctrl-geocoder {
+  width: 300px !important;
+  max-width: 300px !important;
+  font-family: var(--font-sans) !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
+  border-radius: var(--radius) !important;
+}
+
+.mapboxgl-ctrl-geocoder--input {
+  height: 40px !important;
+  padding-left: 35px !important;
+}
+
+.mapboxgl-ctrl-geocoder--icon {
+  top: 8px !important;
+}
+
+.mapboxgl-ctrl-geocoder--icon-search {
+  left: 10px !important;
+}
+
+.mapboxgl-ctrl-geocoder--button {
+  top: 8px !important;
 }
