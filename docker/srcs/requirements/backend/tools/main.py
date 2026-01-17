@@ -3,6 +3,11 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 
+import redis
+
+r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
+r.set('hello', 'redis')
+
 app = FastAPI()
 
 app.add_middleware(
@@ -26,8 +31,10 @@ def read_root():
 @app.get("/items/{item_id}")
 def read_item(item_id: int, q: Union[str, None] = None):
     match item_id:
-        case 0:
-            return {"name": "salsa", "style": 2}
+        #        case 0:
+        #            return 
+        #                r.rpush('openEO_queue', 'dynamic_job_id')
+        #                r.json.set('dynamic_job_id',  {NE, NW, SE, SW})
         case 1:
             return {"name": "beebop", "style": 1}
         case 2:

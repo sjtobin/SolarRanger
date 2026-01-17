@@ -24,7 +24,14 @@ services:
     restart: always
     networks:
       - skynet
-  
+ 
+  monitor:
+    build: ./requirements/monitor
+    container_name: monitor
+    restart: always
+    networks:
+      - skynet
+
   test:
     build: ./requirements/test
     container_name: test
