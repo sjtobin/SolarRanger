@@ -26,10 +26,6 @@ export interface SolarAnalysisRequest {
   includeTerrain?: boolean;
 }
 
-export interface WindAnalysisRequest {
-  polygon: Polygon;
-  hubHeights?: number[];
-}
 
 export interface ConstraintCheckRequest {
   polygon: Polygon;
@@ -40,7 +36,6 @@ export interface CreateAssessmentRequest {
   description?: string;
   polygon: Polygon;
   runSolarAnalysis?: boolean;
-  runWindAnalysis?: boolean;
 }
 
 export interface SearchRequest {

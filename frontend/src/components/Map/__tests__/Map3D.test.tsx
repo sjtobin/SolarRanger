@@ -34,8 +34,6 @@ describe("Map3D", () => {
     process.env.NEXT_PUBLIC_MAPBOX_TOKEN = 'mock-token';
     (useMapStore as unknown as jest.Mock).mockReturnValue({
       setMap: mockSetMap,
-      activeLayer: "satellite",
-      showFeasibilityView: false,
     });
     // Reset mockSetMap
     mockSetMap.mockClear();

@@ -3,15 +3,20 @@
 import { useMapStore } from '@/stores/useMapStore';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { X, MapPin, Square } from 'lucide-react';
+import { X, MapPin, Square, Activity } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
 
 /**
  * AreaInfoPanel Component
  * Displays information about the currently selected polygon area.
  * Shows area in hectares and acres, with option to clear selection.
+ * Allows user to start analysis on the selected area.
  */
 export function AreaInfoPanel() {
-  const { selectedPolygon, selectedAreaHectares, setSelectedPolygon } = useMapStore();
+  const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map } = useMapStore();
+  const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
   
   // Don't render if no polygon is selected
   if (!selectedPolygon || selectedAreaHectares === null) {
@@ -27,7 +32,30 @@ export function AreaInfoPanel() {
   const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
 
   const handleClear = () => {
+    // Clear from MapboxDraw if exists
+    if (map) {
+      // Find and clear MapboxDraw
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const drawControl = (map as any)._controls?.find(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (control: any) => control.deleteAll
+      );
+      if (drawControl) {
+        drawControl.deleteAll();
+      }
+    }
+    // Clear from Zustand
     setSelectedPolygon(null);
+  };
+
+  const handleAnalyze = () => {
+    // Navigate to dashboard with area size and center coordinates
+    const query = new URLSearchParams();
+    query.set('area', selectedAreaHectares.toFixed(2));
+    query.set('lat', centerLat.toFixed(4));
+    query.set('lng', centerLng.toFixed(4));
+    
+    router.push(`/${locale}/dashboard?${query.toString()}`);
   };
 
   return (
@@ -75,13 +103,16 @@ export function AreaInfoPanel() {
           </div>
           <span>{coords.length - 1} pts</span>
         </div>
-      </div>
 
-      {/* Action Hint */}
-      <div className="mt-3 pt-3 border-t border-border">
-        <p className="text-xs text-muted-foreground">
-          Drag vertices to adjust the area, or click the trash icon to delete.
-        </p>
+        {/* Analyze Button */}
+        <Button 
+          className="w-full mt-2" 
+          variant="default"
+          onClick={handleAnalyze}
+        >
+          <Activity className="mr-2 h-4 w-4" />
+          Analyze Solar Potential
+        </Button>
       </div>
     </Card>
   );

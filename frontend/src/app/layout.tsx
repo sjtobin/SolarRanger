@@ -22,6 +22,7 @@ export default function RootLayout({
     <html lang="en" className="dark" suppressHydrationWarning>
       <body
         className={`${inter.variable} font-sans antialiased bg-background-dark text-white min-h-screen`}
+        suppressHydrationWarning
       >
         {children}
       </body>
