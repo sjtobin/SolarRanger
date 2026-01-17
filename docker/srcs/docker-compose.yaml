@@ -5,13 +5,6 @@ services:
     restart: always
     networks:
       - skynet
-  
-  frontend:
-    build: ./requirements/frontend
-    container_name: frontend
-    restart: always
-    networks:
-      - skynet
 
   nginx:
     build: ./requirements/nginx
@@ -24,6 +17,22 @@ services:
       - skynet
     volumes:
       - /home/${USER}/data/frontend:/usr/share/nginx/html
+
+  redis:
+    build: ./requirements/redis
+    container_name: job_queue
+    restart: always
+    networks:
+      - skynet
+  
+  test:
+    build: ./requirements/test
+    container_name: test
+    restart: always
+    depends_on:
+      - redis
+    networks:
+      - skynet
 
 networks:
   skynet:
