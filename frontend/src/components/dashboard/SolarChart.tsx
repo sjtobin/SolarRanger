@@ -38,7 +38,7 @@ export function SolarChart({ data, className }: SolarChartProps) {
   }
 
   return (
-    <div className={`min-h-[300px] w-full min-w-0 ${className || ''}`}>
+    <div className={`min-h-[300px] w-full min-w-0 [&_*]:outline-none ${className || ''}`}>
       <ResponsiveContainer width="100%" height={300} debounce={50}>
         <BarChart
           data={data}
@@ -75,13 +75,19 @@ export function SolarChart({ data, className }: SolarChartProps) {
             }} 
           />
           <Tooltip 
+            cursor={false}
             contentStyle={{ 
-              backgroundColor: 'var(--surface-dark)', 
-              borderColor: 'var(--surface-border)',
-              color: 'var(--text-primary)'
+              backgroundColor: '#1c2e24', 
+              borderColor: '#28392e',
+              borderRadius: '8px',
+              padding: '6px 10px',
+              fontSize: '12px',
             }}
-            itemStyle={{ color: 'var(--text-primary)' }}
-            formatter={(value: number | undefined) => [`${value ?? 0} kWh`, t('energyLabel')]}
+            labelStyle={{ color: '#ffffff', fontWeight: 600, marginBottom: '2px', fontSize: '13px' }}
+            itemStyle={{ color: '#9db9a6', fontSize: '13px' }}
+            formatter={(value: number | undefined) => [`${(value ?? 0).toLocaleString()} kWh`, t('energyLabel')]}
+            position={{ y: 0 }}
+            offset={20}
           />
           <Bar dataKey="energy" radius={[4, 4, 0, 0]}>
             {data.map((entry, index) => (
