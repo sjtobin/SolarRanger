@@ -25,6 +25,13 @@ export default function MapControls() {
         
         map.addControl(geocoder, "top-left");
         
+        // Fix accessibility: add id and name to geocoder input
+        const geocoderInput = document.querySelector('.mapboxgl-ctrl-geocoder input') as HTMLInputElement;
+        if (geocoderInput) {
+            geocoderInput.id = 'geocoder-search-input';
+            geocoderInput.name = 'geocoder-search';
+        }
+        
         // Add a class to identify the geocoder control for checking existence
         // (MapboxGeocoder doesn't strictly follow the IControl interface for ID, so we track it via map state if needed, but checking the container is harder. 
         // A better way is to attach the 'geocoder' id manually if the library allows, or just check if the element exists in DOM or rely on the fact we only run this once per map instance)
