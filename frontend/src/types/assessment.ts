@@ -10,7 +10,6 @@ export interface AssessmentArea {
   centerPoint: [number, number]; // [lng, lat]
   polygon: Polygon;
   solarData: SolarData | null;
-  windData: WindData | null;
   terrainData: TerrainData | null;
   status: 'pending' | 'processing' | 'completed' | 'failed';
   createdAt: string;
@@ -33,25 +32,6 @@ export interface MonthlyIrradiance {
   peakSunHours: number;
 }
 
-export interface WindData {
-  averageWindSpeed: Record<number, number>; // height -> m/s
-  windDirectionDistribution: WindDirectionData[];
-  seasonalPatterns: SeasonalWind[];
-  terrainAcceleration: number;
-  processingTimeMs: number;
-}
-
-export interface WindDirectionData {
-  direction: 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW';
-  frequencyPercent: number;
-  averageSpeedMs: number;
-}
-
-export interface SeasonalWind {
-  season: 'spring' | 'summer' | 'autumn' | 'winter';
-  averageSpeedMs: number;
-  prevailingDirection: string;
-}
 
 export interface TerrainData {
   averageElevation: number;
