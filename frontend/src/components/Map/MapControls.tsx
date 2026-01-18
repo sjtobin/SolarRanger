@@ -17,6 +17,7 @@ export default function MapControls() {
         // Initialize the geocoder
         const geocoder = new MapboxGeocoder({
             accessToken: mapboxgl.accessToken || process.env.NEXT_PUBLIC_MAPBOX_TOKEN || "",
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             mapboxgl: mapboxgl as any,
             countries: 'de', // Limit to Germany
             marker: true,

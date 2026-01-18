@@ -103,7 +103,8 @@
     "revenue": "Revenue",
     "viewDetails": "View Details",
     "saveAssessment": "Save Assessment",
-    "assessmentSaved": "Assessment saved successfully!"
+    "assessmentSaved": "Assessment saved successfully!",
+    "deleteAssessment": "Delete Assessment"
   },
   "team": {
     "title": "Team Management",

@@ -17,6 +17,7 @@ export function SolarChart({ data, className }: SolarChartProps) {
 
   // Delay chart render until after mount to ensure parent container has valid dimensions
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
   }, []);
 

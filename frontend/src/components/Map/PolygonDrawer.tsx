@@ -5,7 +5,7 @@ import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import area from '@turf/area';
 import booleanValid from '@turf/boolean-valid';
 import { useMapStore, MAP_CONFIG } from '@/stores/useMapStore';
-import type { Polygon, Feature, FeatureCollection } from 'geojson';
+import type { Polygon, Feature } from 'geojson';
 import { toast } from 'sonner';
 
 // Import Mapbox Draw CSS
@@ -142,41 +142,7 @@ export function PolygonDrawer({
     return areaM2 / 10000;
   }, []);
 
-  // Validate polygon
-  const validatePolygon = useCallback(
-    (feature: Feature<Polygon>, areaHectares: number): { valid: boolean; error?: string } => {
-      // Check if polygon is geometrically valid using @turf/boolean-valid
-      if (!booleanValid(feature)) {
-        return { valid: false, error: 'Polygon is self-intersecting or invalid' };
-      }
 
-      // Check area limits
-      if (areaHectares > maxAreaHectaresRef.current) {
-        return { 
-          valid: false, 
-          error: `Area exceeds maximum limit of ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
-        };
-      }
-
-      // Check if polygon is within Germany bounds (optional)
-      const bounds = MAP_CONFIG.maxBounds;
-      const coords = feature.geometry.coordinates[0];
-      const isWithinBounds = coords.every(
-        (coord) =>
-          coord[0] >= bounds[0][0] &&
-          coord[0] <= bounds[1][0] &&
-          coord[1] >= bounds[0][1] &&
-          coord[1] <= bounds[1][1]
-      );
-
-      if (!isWithinBounds) {
-        return { valid: false, error: 'Polygon must be within Germany bounds' };
-      }
-
-      return { valid: true };
-    },
-    [] // No dependencies - uses refs
-  );
 
   // Initialize MapboxDraw - only when map or enabled changes
   useEffect(() => {
@@ -190,6 +156,7 @@ export function PolygonDrawer({
         trash: true,
       },
       defaultMode: 'simple_select',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       styles: DRAW_STYLES as any,
     });
 
@@ -335,7 +302,7 @@ export function PolygonDrawer({
       if (drawRef.current) {
         try {
           map.removeControl(drawRef.current);
-        } catch (e) {
+        } catch {
           // Control might already be removed
         }
         drawRef.current = null;

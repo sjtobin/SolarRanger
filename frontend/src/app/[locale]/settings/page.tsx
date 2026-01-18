@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -17,7 +18,7 @@ export default async function SettingsPage({ params }: PageProps) {
         <div className="space-y-4">
           <div className="flex justify-between items-center p-4 bg-background-dark rounded border border-surface-border">
             <span>Dark Mode</span>
-            <span className="text-primary text-sm">Always On</span>
+            <ThemeToggle />
           </div>
         </div>
       </div>

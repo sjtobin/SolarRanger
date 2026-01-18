@@ -1,17 +1,25 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Settings, Download, Share2, Save, Check, Loader2, ArrowLeft } from 'lucide-react';
+import { Download, Save, Check, Loader2, ArrowLeft, FileText, Table } from 'lucide-react';
 import { DashboardData } from '@/services/mockDashboardData';
-import { SolarChart } from './SolarChart';
 import { OverviewCards } from './OverviewCards';
 import { useTranslations } from 'next-intl';
 import { assessmentService } from '@/services/mockAssessmentService';
 import { reverseGeocode } from '@/services/geocodingService';
+import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
+
+const SolarChart = dynamic(
+  () => import('./SolarChart').then((mod) => mod.SolarChart),
+  { 
+    ssr: false,
+    loading: () => <div className="h-[300px] w-full bg-muted/20 animate-pulse rounded-lg" />
+  }
+);
 
 interface DashboardTabsProps {
   data: DashboardData;
@@ -26,8 +34,11 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const lng = parseFloat(searchParams.get('lng') || '13.40');
   
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(!!assessmentId); // Already saved if has ID
+  const [saved, setSaved] = useState(!!assessmentId);
   const [locationName, setLocationName] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const chartRef = useRef<HTMLDivElement>(null);
 
   // Fetch location name on mount
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -39,10 +50,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
   const handleSave = async () => {
     setSaving(true);
-    
-    // Get location name via reverse geocoding
     const geocodeResult = await reverseGeocode(lat, lng);
-    // Use location name without date for cleaner display
     const name = geocodeResult.placeName;
     
     await assessmentService.create({
@@ -56,10 +64,43 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
     setSaved(true);
   };
 
+  // Prepare export data
+  const getExportData = (): ExportData => ({
+    locationName: locationName || 'Unknown Location',
+    areaHectares,
+    lat,
+    lng,
+    annualRevenue: data.financial.annualRevenue,
+    paybackYears: data.financial.paybackPeriod,
+    roiPercent: data.financial.roi,
+    annualEnergy: data.solar.totalAnnualEnergy,
+    co2Savings: data.financial.co2Savings,
+    monthlyEnergy: data.solar.monthly,
+    recommendations: [
+      'Excellent solar potential due to south-facing orientation.',
+      'Grid connection point identified 2.5km away.',
+    ],
+  });
+
+  const handleExportPDF = async () => {
+    setExporting(true);
+    setShowExportMenu(false);
+    try {
+      await generatePDF(getExportData(), chartRef.current || undefined);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportCSV = () => {
+    setShowExportMenu(false);
+    generateCSV(getExportData());
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Header Actions */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <a 
             href="#"
@@ -93,120 +134,88 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
               Saved
             </Button>
           )}
-          <Button variant="outline" size="sm" className="bg-white hover:bg-gray-50 shadow-sm">
-            <Download className="mr-2 h-4 w-4" />
-            {t('exportPdf')}
-          </Button>
-          <Button variant="outline" size="sm" className="bg-white hover:bg-gray-50 shadow-sm">
-            <Share2 className="mr-2 h-4 w-4" />
-            {t('share')}
-          </Button>
+          {/* Export Dropdown */}
+          <div className="relative">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="bg-white hover:bg-gray-50 shadow-sm dark:bg-muted dark:hover:bg-muted/80"
+              onClick={() => setShowExportMenu(!showExportMenu)}
+              disabled={exporting}
+            >
+              {exporting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              {t('exportPdf')}
+            </Button>
+            {showExportMenu && (
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-card rounded-lg shadow-lg border border-border z-50">
+                <button
+                  onClick={handleExportPDF}
+                  className="w-full px-4 py-2 text-left text-sm hover:bg-accent flex items-center gap-2 rounded-t-lg"
+                >
+                  <FileText className="h-4 w-4" />
+                  Export as PDF
+                </button>
+                <button
+                  onClick={handleExportCSV}
+                  className="w-full px-4 py-2 text-left text-sm hover:bg-accent flex items-center gap-2 rounded-b-lg"
+                >
+                  <Table className="h-4 w-4" />
+                  Export as CSV
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 lg:w-[400px] bg-white shadow-sm border border-border/50">
-          <TabsTrigger 
-            value="overview" 
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-          >
-            {t('overview')}
-          </TabsTrigger>
-          <TabsTrigger 
-            value="solar"
-            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-          >
-            {t('solarAnalysis')}
-          </TabsTrigger>
-        </TabsList>
-
-        {/* OVERVIEW TAB */}
-        <TabsContent value="overview" className="space-y-6">
-          <OverviewCards 
-            data={data.financial} 
-            totalEnergy={data.solar.totalAnnualEnergy} 
-          />
-          
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-            {/* Quick Solar Preview */}
-            <Card className="col-span-4 min-w-0">
-              <CardHeader>
-                <CardTitle>{t('energyForecast')}</CardTitle>
-                <CardDescription>{t('monthlyOutput')}</CardDescription>
-              </CardHeader>
-              <CardContent className="pl-2">
-                <SolarChart 
-                  data={data.solar.monthly} 
-                />
-              </CardContent>
-            </Card>
-
-            {/* Recommendations / Next Steps */}
-            <Card className="col-span-3 min-w-0">
-              <CardHeader>
-                <CardTitle>{t('recommendations')}</CardTitle>
-                <CardDescription>{t('aiInsights')}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 text-sm">
-                  <li className="flex items-start gap-2">
-                    <span className="bg-primary/20 text-primary rounded-full p-1 text-xs">{t('high')}</span>
-                    <span>Excellent solar potential due to south-facing orientation.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="bg-blue-500/20 text-blue-500 rounded-full p-1 text-xs">{t('info')}</span>
-                    <span>Grid connection point identified 2.5km away.</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* SOLAR TAB */}
-        <TabsContent value="solar" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-3">
-             <Card className="md:col-span-2 min-w-0">
-               <CardHeader>
-                 <CardTitle>{t('solarPotentialTitle')}</CardTitle>
-                 <CardDescription>
-                   {t('estimatedGeneration')}: <span className="text-primary font-bold">{data.solar.totalAnnualEnergy.toLocaleString()} kWh/year</span>
-                 </CardDescription>
-               </CardHeader>
-               <CardContent>
-                 <SolarChart 
-                   data={data.solar.monthly} 
-                 />
-               </CardContent>
-             </Card>
-             <Card>
-               <CardHeader>
-                 <CardTitle>{t('systemConfig')}</CardTitle>
-                 <CardDescription>Mocked Parameters</CardDescription>
-               </CardHeader>
-               <CardContent className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">{t('tech')}</label>
-                    <div className="font-medium">Monocrystalline PERC</div>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">{t('mounting')}</label>
-                    <div className="font-medium">Ground Mount (Fixed 30°)</div>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">{t('inverter')}</label>
-                    <div className="font-medium">1.2 DC/AC Ratio</div>
-                  </div>
-                  <Button variant="outline" className="w-full">
-                    <Settings className="mr-2 h-4 w-4" />
-                    {t('configure')}
-                  </Button>
-               </CardContent>
-             </Card>
-          </div>
-        </TabsContent>
+      {/* Assessment Content */}
+      <div className="space-y-6">
+        <OverviewCards 
+          data={data.financial} 
+          totalEnergy={data.solar.totalAnnualEnergy} 
+        />
         
-      </Tabs>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
+          {/* Solar Potential Chart */}
+          <Card className="col-span-4 min-w-0" ref={chartRef}>
+            <CardHeader>
+              <CardTitle>{t('solarPotentialTitle')}</CardTitle>
+              <CardDescription>
+                {t('estimatedGeneration')}: <span className="text-primary font-bold">{data.solar.totalAnnualEnergy.toLocaleString()} kWh/year</span>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pl-2">
+              <SolarChart 
+                data={data.solar.monthly} 
+              />
+            </CardContent>
+          </Card>
+
+          {/* Recommendations */}
+          <Card className="col-span-3 min-w-0">
+            <CardHeader>
+              <CardTitle>{t('recommendations')}</CardTitle>
+              <CardDescription>{t('aiInsights')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="bg-primary/20 text-primary rounded-full p-1 text-xs">{t('high')}</span>
+                  <span>Excellent solar potential due to south-facing orientation.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="bg-blue-500/20 text-blue-500 rounded-full p-1 text-xs">{t('info')}</span>
+                  <span>Grid connection point identified 2.5km away.</span>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
