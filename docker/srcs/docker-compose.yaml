@@ -15,19 +15,17 @@ services:
       - "80:80"
     networks:
       - skynet
-    volumes:
-      - /home/${USER}/data/frontend:/usr/share/nginx/html
-
+      
   redis:
     build: ./requirements/redis
     container_name: job_queue
     restart: always
     networks:
       - skynet
- 
-  monitor:
-    build: ./requirements/monitor
-    container_name: monitor
+
+  poll:
+    build: ./requirements/poll
+    container_name: poll
     restart: always
     networks:
       - skynet

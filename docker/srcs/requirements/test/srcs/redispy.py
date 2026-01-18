@@ -6,8 +6,7 @@ def main():
     r.set('foo', 'bar')
 
     while (True):
-        continue   
-        # print(r.get('foo'))
+        continue
 
 
 if __name__ == "__main__":
