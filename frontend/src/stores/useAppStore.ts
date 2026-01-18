@@ -33,6 +33,7 @@ export const useAppStore = create<AppState>((set) => ({
     try {
       const user = await auth.getCurrentUser();
       set({ user, isAuthenticated: !!user });
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error) {
       set({ user: null, isAuthenticated: false });
     }

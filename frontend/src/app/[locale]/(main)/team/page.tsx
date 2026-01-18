@@ -1,4 +1,5 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
+import { TeamPageClient } from "@/components/team/TeamPageClient";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -7,14 +8,13 @@ interface PageProps {
 export default async function TeamPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("team");
 
   return (
-    <div className="container mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-4">{t("title")}</h1>
-      <div className="bg-surface-dark border border-surface-border p-8 rounded-lg text-center">
-        <p className="text-text-secondary">Team management features coming soon.</p>
-      </div>
+    <div className="container mx-auto p-6 pt-20 lg:px-12 xl:px-16">
+      {/* Decorative gradient */}
+      <div className="fixed top-0 left-0 w-full h-96 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
+      
+      <TeamPageClient />
     </div>
   );
 }

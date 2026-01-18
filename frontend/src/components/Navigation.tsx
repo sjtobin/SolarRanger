@@ -43,6 +43,9 @@ export default function Navigation() {
     setUserMenuOpen(false);
   };
 
+  // Check if user is admin to show admin-only nav items
+  const isAdmin = user?.role === 'admin';
+
   const navItems: NavItem[] = [
     {
       href: `/${locale}/map`,
@@ -54,11 +57,12 @@ export default function Navigation() {
       label: t("dashboard"),
       icon: <LayoutDashboard className="w-5 h-5" />,
     },
-    {
+    // Team is only visible to Admin users
+    ...(isAdmin ? [{
       href: `/${locale}/team`,
       label: t("team"),
       icon: <Users className="w-5 h-5" />,
-    },
+    }] : []),
     {
       href: `/${locale}/settings`,
       label: t("settings"),
@@ -148,6 +152,7 @@ export default function Navigation() {
             >
               <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
                 {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
                 ) : (
                   <span>{user?.fullName?.charAt(0) || "U"}</span>

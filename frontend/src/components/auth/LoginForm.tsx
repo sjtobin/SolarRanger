@@ -53,7 +53,7 @@ export function LoginForm() {
       const searchParams = new URLSearchParams(window.location.search);
       const next = searchParams.get('next');
       
-      router.push(next || '/dashboard');
+      router.push(next || '/');
     } catch (error) {
       console.error(error);
       // In a real app, we would set a form error here

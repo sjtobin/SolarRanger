@@ -5,27 +5,44 @@ const USERS_KEY = 'ecoscout_users';
 const CURRENT_USER_KEY = 'ecoscout_current_user';
 const TOKEN_KEY = 'auth_token';
 
+// Type definitions for auth operations
+interface RegisterData {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+interface LoginData {
+  email: string;
+  password: string;
+}
+
+interface StoredUser extends User {
+  password: string;
+}
+
 // Delay to simulate API
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const auth = {
-  async register(data: any): Promise<User> {
+  async register(data: RegisterData): Promise<User> {
     await delay(800);
     
     // Get existing users
     const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
     
     // Check if email exists
-    if (users.find((u: any) => u.email === data.email)) {
+    if (users.find((u: StoredUser) => u.email === data.email)) {
       throw new Error('Email already exists');
     }
 
-    // Create new user
+    // Create new user - First user becomes Admin!
+    const isFirstUser = users.length === 0;
     const newUser: User = {
       id: Math.random().toString(36).substr(2, 9),
       fullName: data.fullName,
       email: data.email,
-      role: 'user', // Default role for now, mock doesn't support Enum strictly yet or we need to cast
+      role: isFirstUser ? 'admin' : 'user', // First user is Admin!
       locale: 'en',
       createdAt: new Date().toISOString(),
       avatarUrl: null,
@@ -47,17 +64,18 @@ export const auth = {
     return newUser;
   },
 
-  async login(data: any): Promise<User> {
+  async login(data: LoginData): Promise<User> {
     await delay(800);
 
     const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const user = users.find((u: any) => u.email === data.email && u.password === data.password);
+    const user = users.find((u: StoredUser) => u.email === data.email && u.password === data.password);
 
     if (!user) {
       throw new Error('Invalid credentials');
     }
 
-    const { password, ...userWithoutPassword } = user;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password: _, ...userWithoutPassword } = user;
     this.setSession(userWithoutPassword);
     return userWithoutPassword;
   },

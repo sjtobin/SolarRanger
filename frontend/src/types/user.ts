@@ -1,9 +1,12 @@
 // User and authentication types
 
+export type UserRole = 'admin' | 'user';
+
 export interface User {
   id: string;
   email: string;
   fullName: string;
+  role: UserRole;
   avatarUrl: string | null;
   locale: 'en' | 'de' | 'fr';
   oauthProvider: string | null;

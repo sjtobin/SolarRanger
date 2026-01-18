@@ -14,12 +14,15 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Define protected routes
-  // These regex patterns match /dashboard, /map, /settings, /assessments, /team 
-  // optionally preceded by a locale (/en, /de, /fr)
-  const protectedPathRegex = /^\/(?:(en|de|fr)\/)?(?:dashboard|map|settings|assessments|team|chat)(?:\/.*)?$/;
+  // Root path (Home) is now protected - requires login
+  // Matches: /, /en, /en/, /en/dashboard, /de/map, etc.
+  const protectedPathRegex = /^\/(en|de|fr)?\/?(?:dashboard|map|settings|assessments|team|chat)?(?:\/.*)?$/;
+  
+  // Exclude auth routes from protection
+  const isAuthRoute = /^\/(?:(en|de|fr)\/)?auth\//.test(pathname);
 
-  // Check if the current path is protected
-  const isProtected = protectedPathRegex.test(pathname);
+  // Check if the current path is protected (and not an auth route)
+  const isProtected = protectedPathRegex.test(pathname) && !isAuthRoute;
 
   // If protected, check for auth token
   if (isProtected) {
