@@ -9,7 +9,6 @@ import {
   Users,
   Settings,
   Bell,
-  LogOut,
   Menu,
   X,
 } from "lucide-react";
@@ -29,7 +28,7 @@ export default function Navigation() {
   const t = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
-  const { user, sidebarOpen, toggleSidebar } = useAppStore();
+  const { user } = useAppStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems: NavItem[] = [

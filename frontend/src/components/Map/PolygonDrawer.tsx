@@ -5,7 +5,7 @@ import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import area from '@turf/area';
 import booleanValid from '@turf/boolean-valid';
 import { useMapStore, MAP_CONFIG } from '@/stores/useMapStore';
-import type { Polygon, Feature, FeatureCollection } from 'geojson';
+import type { Polygon, Feature } from 'geojson';
 import { toast } from 'sonner';
 
 // Import Mapbox Draw CSS
@@ -335,7 +335,7 @@ export function PolygonDrawer({
       if (drawRef.current) {
         try {
           map.removeControl(drawRef.current);
-        } catch (e) {
+        } catch {
           // Control might already be removed
         }
         drawRef.current = null;

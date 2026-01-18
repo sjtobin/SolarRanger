@@ -1,16 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Download, Share2, Save, Check, Loader2, ArrowLeft } from 'lucide-react';
+import { Download, Save, Check, Loader2, ArrowLeft, FileText, Table } from 'lucide-react';
 import { DashboardData } from '@/services/mockDashboardData';
 import { SolarChart } from './SolarChart';
 import { OverviewCards } from './OverviewCards';
 import { useTranslations } from 'next-intl';
 import { assessmentService } from '@/services/mockAssessmentService';
 import { reverseGeocode } from '@/services/geocodingService';
+import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
 
 interface DashboardTabsProps {
   data: DashboardData;
@@ -25,8 +26,11 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const lng = parseFloat(searchParams.get('lng') || '13.40');
   
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(!!assessmentId); // Already saved if has ID
+  const [saved, setSaved] = useState(!!assessmentId);
   const [locationName, setLocationName] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const chartRef = useRef<HTMLDivElement>(null);
 
   // Fetch location name on mount
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -38,10 +42,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
   const handleSave = async () => {
     setSaving(true);
-    
-    // Get location name via reverse geocoding
     const geocodeResult = await reverseGeocode(lat, lng);
-    // Use location name without date for cleaner display
     const name = geocodeResult.placeName;
     
     await assessmentService.create({
@@ -53,6 +54,39 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
     
     setSaving(false);
     setSaved(true);
+  };
+
+  // Prepare export data
+  const getExportData = (): ExportData => ({
+    locationName: locationName || 'Unknown Location',
+    areaHectares,
+    lat,
+    lng,
+    annualRevenue: data.financial.annualRevenue,
+    paybackYears: data.financial.paybackPeriod,
+    roiPercent: data.financial.roi,
+    annualEnergy: data.solar.totalAnnualEnergy,
+    co2Savings: data.financial.co2Savings,
+    monthlyEnergy: data.solar.monthly,
+    recommendations: [
+      'Excellent solar potential due to south-facing orientation.',
+      'Grid connection point identified 2.5km away.',
+    ],
+  });
+
+  const handleExportPDF = async () => {
+    setExporting(true);
+    setShowExportMenu(false);
+    try {
+      await generatePDF(getExportData(), chartRef.current || undefined);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportCSV = () => {
+    setShowExportMenu(false);
+    generateCSV(getExportData());
   };
 
   return (
@@ -92,14 +126,41 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
               Saved
             </Button>
           )}
-          <Button variant="outline" size="sm" className="bg-white hover:bg-gray-50 shadow-sm">
-            <Download className="mr-2 h-4 w-4" />
-            {t('exportPdf')}
-          </Button>
-          <Button variant="outline" size="sm" className="bg-white hover:bg-gray-50 shadow-sm">
-            <Share2 className="mr-2 h-4 w-4" />
-            {t('share')}
-          </Button>
+          {/* Export Dropdown */}
+          <div className="relative">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="bg-white hover:bg-gray-50 shadow-sm dark:bg-muted dark:hover:bg-muted/80"
+              onClick={() => setShowExportMenu(!showExportMenu)}
+              disabled={exporting}
+            >
+              {exporting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              {t('exportPdf')}
+            </Button>
+            {showExportMenu && (
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-card rounded-lg shadow-lg border border-border z-50">
+                <button
+                  onClick={handleExportPDF}
+                  className="w-full px-4 py-2 text-left text-sm hover:bg-accent flex items-center gap-2 rounded-t-lg"
+                >
+                  <FileText className="h-4 w-4" />
+                  Export as PDF
+                </button>
+                <button
+                  onClick={handleExportCSV}
+                  className="w-full px-4 py-2 text-left text-sm hover:bg-accent flex items-center gap-2 rounded-b-lg"
+                >
+                  <Table className="h-4 w-4" />
+                  Export as CSV
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -112,7 +173,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
         
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
           {/* Solar Potential Chart */}
-          <Card className="col-span-4 min-w-0">
+          <Card className="col-span-4 min-w-0" ref={chartRef}>
             <CardHeader>
               <CardTitle>{t('solarPotentialTitle')}</CardTitle>
               <CardDescription>
