@@ -12,6 +12,6 @@ clean: down
 	docker system prune -af
 
 logs:
-	docker compose -f(COMPOSE) logs -f
+	docker compose -f $(COMPOSE) logs -f
 
 .PHONY: all up down clean logs
