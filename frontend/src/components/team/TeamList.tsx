@@ -4,7 +4,7 @@ import { TeamMember, UserRole } from '@/types/team';
 import { OnlineStatus } from './OnlineStatus';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreVertical } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +14,9 @@ interface TeamListProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  onMemberAction?: (memberId: string, action: 'edit' | 'remove') => void;
+  onEditMember?: (member: TeamMember) => void;
+  onDeleteMember?: (member: TeamMember) => void;
+  isAdmin?: boolean;
 }
 
 const roleColors: Record<UserRole, string> = {
@@ -35,6 +37,9 @@ export function TeamList({
   currentPage,
   totalPages,
   onPageChange,
+  onEditMember,
+  onDeleteMember,
+  isAdmin = false,
 }: TeamListProps) {
   const t = useTranslations('team');
 
@@ -138,13 +143,28 @@ export function TeamList({
 
                 {/* Actions */}
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <MoreVertical className="h-5 w-5" />
-                  </Button>
+                  {isAdmin && (
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-primary"
+                        onClick={() => onEditMember?.(member)}
+                        title="Edit user"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                        onClick={() => onDeleteMember?.(member)}
+                        title="Delete user"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}

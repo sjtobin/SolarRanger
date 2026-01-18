@@ -10,6 +10,8 @@ import { TeamStats } from './TeamStats';
 import { TeamToolbar } from './TeamToolbar';
 import { TeamList } from './TeamList';
 import { InviteModal } from './InviteModal';
+import { EditUserModal } from './EditUserModal';
+import { DeleteUserDialog } from './DeleteUserDialog';
 import { Button } from '@/components/ui/button';
 import { Plus, ShieldAlert } from 'lucide-react';
 
@@ -29,6 +31,10 @@ export function TeamPageClient() {
   const [statusFilter, setStatusFilter] = useState<OnlineStatus | 'all'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  
+  // Edit/Delete modal state
+  const [editingUser, setEditingUser] = useState<TeamMember | null>(null);
+  const [deletingUser, setDeletingUser] = useState<TeamMember | null>(null);
 
   // Admin check - redirect non-admin users
   const isAdmin = user?.role === 'admin';
@@ -117,6 +123,28 @@ export function TeamPageClient() {
     setStats(newStats);
   };
 
+  // Handle Edit User
+  const handleEditUser = async (userId: string, data: { fullName: string; department: string; role: UserRole }) => {
+    await teamService.updateUser(userId, data);
+    // Refresh members list
+    const updatedMembers = await teamService.getMembers();
+    setMembers(updatedMembers);
+    // Refresh stats
+    const newStats = await teamService.getStats();
+    setStats(newStats);
+  };
+
+  // Handle Delete User
+  const handleDeleteUser = async (userId: string) => {
+    await teamService.removeMember(userId);
+    // Refresh members list
+    const updatedMembers = await teamService.getMembers();
+    setMembers(updatedMembers);
+    // Refresh stats
+    const newStats = await teamService.getStats();
+    setStats(newStats);
+  };
+
   // Show access denied if not admin (after all hooks are called)
   if (!isLoading && isAuthenticated && !isAdmin) {
     return (
@@ -168,6 +196,9 @@ export function TeamPageClient() {
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
+        isAdmin={isAdmin}
+        onEditMember={(member) => setEditingUser(member)}
+        onDeleteMember={(member) => setDeletingUser(member)}
       />
 
       {/* Invite Modal */}
@@ -175,6 +206,22 @@ export function TeamPageClient() {
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
         onInviteSent={handleInviteSent}
+      />
+
+      {/* Edit User Modal */}
+      <EditUserModal
+        user={editingUser}
+        isOpen={!!editingUser}
+        onClose={() => setEditingUser(null)}
+        onSave={handleEditUser}
+      />
+
+      {/* Delete User Dialog */}
+      <DeleteUserDialog
+        user={deletingUser}
+        isOpen={!!deletingUser}
+        onClose={() => setDeletingUser(null)}
+        onConfirm={handleDeleteUser}
       />
     </div>
   );

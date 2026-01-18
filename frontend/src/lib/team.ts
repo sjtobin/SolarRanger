@@ -183,6 +183,26 @@ export const teamService = {
     return member;
   },
 
+  async updateUser(memberId: string, data: Partial<Pick<TeamMember, 'fullName' | 'department' | 'role'>>): Promise<TeamMember> {
+    await delay(500);
+    
+    const members = await this.getMembers();
+    const memberIndex = members.findIndex((m) => m.id === memberId);
+    
+    if (memberIndex === -1) {
+      throw new Error('Member not found');
+    }
+    
+    // Update fields
+    if (data.fullName) members[memberIndex].fullName = data.fullName;
+    if (data.department) members[memberIndex].department = data.department;
+    if (data.role) members[memberIndex].role = data.role;
+    
+    localStorage.setItem(TEAM_KEY, JSON.stringify(members));
+    
+    return members[memberIndex];
+  },
+
   // Mock real-time status updates (simulated)
   subscribeToStatusUpdates(onUpdate: (memberId: string, status: OnlineStatus) => void): () => void {
     const interval = setInterval(() => {
