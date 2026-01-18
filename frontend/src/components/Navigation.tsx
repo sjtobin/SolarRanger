@@ -65,6 +65,7 @@ export default function Navigation() {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="lg:hidden flex items-center justify-center size-9 rounded-lg hover:bg-accent transition-colors text-foreground"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" />
@@ -118,18 +119,21 @@ export default function Navigation() {
           <div className="h-4 w-px bg-border hidden sm:block" />
 
           {/* Notifications */}
-          <button className="flex items-center justify-center size-9 rounded-full hover:bg-accent transition-colors text-muted-foreground hover:text-foreground relative">
+          <button 
+            className="flex items-center justify-center size-9 rounded-full hover:bg-accent transition-colors text-muted-foreground hover:text-foreground relative"
+            aria-label="Notifications"
+          >
             <Bell className="w-5 h-5" />
             <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border border-surface-darker" />
           </button>
 
           {/* User Avatar */}
-          <div className="relative cursor-pointer">
+          <button className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full" aria-label="User profile">
             <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground">
               {user?.fullName?.charAt(0) || "U"}
             </div>
             <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />
-          </div>
+          </button>
         </div>
       </header>
 

@@ -18,20 +18,22 @@ export function DrawingToolsWrapper() {
   // Wait for map to be loaded and have required methods
   useEffect(() => {
     if (map && typeof map.addControl === 'function') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsReady(true);
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsReady(false);
     }
   }, [map]);
 
   // Event handlers - can be extended to add toast notifications, etc.
-  const handlePolygonComplete = (polygon: Polygon, areaHectares: number) => {
+  const handlePolygonComplete = (_polygon: Polygon, areaHectares: number) => {
     toast.success('Assessment Area Created', {
       description: `${areaHectares.toFixed(2)} hectares selected.`,
     });
   };
 
-  const handlePolygonUpdate = (_polygon: Polygon, _areaHectares: number) => {
+  const handlePolygonUpdate = () => {
     // Polygon updated - could add visual feedback here
   };
 

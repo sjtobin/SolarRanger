@@ -103,7 +103,8 @@
         "revenue": "Einnahmen",
         "viewDetails": "Details anzeigen",
         "saveAssessment": "Bewertung speichern",
-        "assessmentSaved": "Bewertung erfolgreich gespeichert!"
+        "assessmentSaved": "Bewertung erfolgreich gespeichert!",
+        "deleteAssessment": "Bewertung löschen"
     },
     "team": {
         "title": "Teamverwaltung",

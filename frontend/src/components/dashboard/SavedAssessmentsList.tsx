@@ -20,17 +20,18 @@ export function SavedAssessmentsList() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  // Load assessments on mount
-  useEffect(() => {
-    loadAssessments();
-  }, []);
-
   const loadAssessments = async () => {
     setLoading(true);
     const data = await assessmentService.list();
     setAssessments(data);
     setLoading(false);
   };
+
+  // Load assessments on mount
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadAssessments();
+  }, []);
 
   const handleView = (assessment: SavedAssessment) => {
     // Navigate to dashboard with area and location params
@@ -70,7 +71,7 @@ export function SavedAssessmentsList() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">{t('savedAssessmentsTitle')}</h2>
           <p className="text-muted-foreground">{t('savedAssessmentsDesc')}</p>
@@ -104,6 +105,7 @@ export function SavedAssessmentsList() {
                 className="h-8 w-8 text-muted-foreground hover:text-destructive"
                 onClick={() => handleDelete(assessment.id)}
                 disabled={deleting === assessment.id}
+                aria-label={t('deleteAssessment')}
               >
                 {deleting === assessment.id ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

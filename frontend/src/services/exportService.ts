@@ -3,9 +3,6 @@
  * Handles PDF and CSV generation for solar assessment reports
  */
 
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
-
 export interface ExportData {
   locationName: string;
   areaHectares: number;
@@ -24,6 +21,10 @@ export interface ExportData {
  * Generate PDF report from dashboard data
  */
 export async function generatePDF(data: ExportData, chartElement?: HTMLElement): Promise<void> {
+  // Dynamically import heavy libraries
+  const { default: jsPDF } = await import('jspdf');
+  const { default: html2canvas } = await import('html2canvas');
+
   const pdf = new jsPDF('p', 'mm', 'a4');
   const pageWidth = pdf.internal.pageSize.getWidth();
   const margin = 15;

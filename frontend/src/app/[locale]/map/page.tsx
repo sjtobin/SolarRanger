@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import Map3D from '@/components/Map/Map3D';
 import MapControls from '@/components/Map/MapControls';
+import LazyMap3D from '@/components/Map/LazyMap3D';
 import { DrawingToolsWrapper } from '@/components/Map/DrawingToolsWrapper';
 import { AreaInfoPanel } from '@/components/Map/AreaInfoPanel';
 
@@ -18,7 +18,7 @@ export default async function MapPage({ params }: PageProps) {
 
   return (
     <div className="relative w-full h-full min-h-[calc(100vh-4rem)] lg:min-h-screen">
-      <Map3D className="w-full h-full" />
+      <LazyMap3D className="w-full h-full" />
       <MapControls />
       
       {/* Drawing Tools (renders polygon drawer controls) */}

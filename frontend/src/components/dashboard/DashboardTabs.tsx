@@ -2,16 +2,24 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Download, Save, Check, Loader2, ArrowLeft, FileText, Table } from 'lucide-react';
 import { DashboardData } from '@/services/mockDashboardData';
-import { SolarChart } from './SolarChart';
 import { OverviewCards } from './OverviewCards';
 import { useTranslations } from 'next-intl';
 import { assessmentService } from '@/services/mockAssessmentService';
 import { reverseGeocode } from '@/services/geocodingService';
 import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
+
+const SolarChart = dynamic(
+  () => import('./SolarChart').then((mod) => mod.SolarChart),
+  { 
+    ssr: false,
+    loading: () => <div className="h-[300px] w-full bg-muted/20 animate-pulse rounded-lg" />
+  }
+);
 
 interface DashboardTabsProps {
   data: DashboardData;
@@ -92,7 +100,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   return (
     <div className="flex flex-col gap-6">
       {/* Header Actions */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <a 
             href="#"

@@ -103,7 +103,8 @@
         "revenue": "Revenus",
         "viewDetails": "Voir les détails",
         "saveAssessment": "Enregistrer l'évaluation",
-        "assessmentSaved": "Évaluation enregistrée avec succès!"
+        "assessmentSaved": "Évaluation enregistrée avec succès!",
+        "deleteAssessment": "Supprimer l'évaluation"
     },
     "team": {
         "title": "Gestion d'équipe",
