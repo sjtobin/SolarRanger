@@ -23,7 +23,8 @@
     "settings": "Settings",
     "projects": "Projects",
     "analysis": "Analysis",
-    "help": "Help"
+    "help": "Help",
+    "logout": "Log Out"
   },
   "auth": {
     "login": "Log In",
@@ -37,7 +38,9 @@
     "hasAccount": "Already have an account?",
     "signUpFree": "Sign up for free",
     "welcomeBack": "Welcome back",
-    "enterDetails": "Please enter your details to sign in."
+    "enterDetails": "Please enter your details to sign in.",
+    "marketingTitle": "Powering the Future with Renewable Intelligence.",
+    "marketingDesc": "Analyze solar and wind potential with our advanced 3D mapping technology. Join the next generation of energy pioneers."
   },
   "locale": {
     "en": "English",

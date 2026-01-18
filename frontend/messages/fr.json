@@ -23,7 +23,8 @@
         "settings": "Paramètres",
         "projects": "Projets",
         "analysis": "Analyse",
-        "help": "Aide"
+        "help": "Aide",
+        "logout": "Déconnexion"
     },
     "auth": {
         "login": "Connexion",
@@ -37,7 +38,9 @@
         "hasAccount": "Déjà un compte?",
         "signUpFree": "S'inscrire gratuitement",
         "welcomeBack": "Content de vous revoir",
-        "enterDetails": "Veuillez entrer vos informations pour vous connecter."
+        "enterDetails": "Veuillez entrer vos informations pour vous connecter.",
+        "marketingTitle": "Propulser l'avenir avec l'intelligence renouvelable.",
+        "marketingDesc": "Analysez le potentiel solaire et éolien avec notre technologie de cartographie 3D avancée. Rejoignez la prochaine génération de pionniers de l'énergie."
     },
     "locale": {
         "en": "English",
