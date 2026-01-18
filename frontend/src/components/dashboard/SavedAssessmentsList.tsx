@@ -33,10 +33,12 @@ export function SavedAssessmentsList() {
   };
 
   const handleView = (assessment: SavedAssessment) => {
-    // Navigate to dashboard with area param
+    // Navigate to dashboard with area and location params
     const query = new URLSearchParams();
     query.set('area', assessment.areaHectares.toFixed(2));
     query.set('id', assessment.id);
+    query.set('lat', assessment.centerLat.toFixed(4));
+    query.set('lng', assessment.centerLng.toFixed(4));
     router.push(`/${locale}/dashboard?${query.toString()}`);
   };
 
@@ -90,7 +92,7 @@ export function SavedAssessmentsList() {
                   <MapPin className="w-4 h-4 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold truncate max-w-[180px]">{assessment.name}</h3>
+                  <h3 className="font-semibold truncate max-w-[220px]" title={assessment.name}>{assessment.name}</h3>
                   <p className="text-xs text-muted-foreground">
                     {new Date(assessment.createdAt).toLocaleDateString()}
                   </p>

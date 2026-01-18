@@ -1,16 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Settings, Download, Share2, Save, Check, Loader2 } from 'lucide-react';
+import { Settings, Download, Share2, Save, Check, Loader2, ArrowLeft } from 'lucide-react';
 import { DashboardData } from '@/services/mockDashboardData';
 import { SolarChart } from './SolarChart';
 import { OverviewCards } from './OverviewCards';
 import { useTranslations } from 'next-intl';
 import { assessmentService } from '@/services/mockAssessmentService';
+import { reverseGeocode } from '@/services/geocodingService';
 
 interface DashboardTabsProps {
   data: DashboardData;
@@ -21,21 +22,34 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
   const searchParams = useSearchParams();
   const assessmentId = searchParams.get('id');
+  const lat = parseFloat(searchParams.get('lat') || '52.52');
+  const lng = parseFloat(searchParams.get('lng') || '13.40');
   
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId); // Already saved if has ID
+  const [locationName, setLocationName] = useState<string | null>(null);
+
+  // Fetch location name on mount
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    reverseGeocode(lat, lng).then((result) => {
+      setLocationName(result.placeName);
+    });
+  }, [lat, lng]);
 
   const handleSave = async () => {
     setSaving(true);
     
-    // Generate a name based on current date
-    const name = `Solar Site - ${new Date().toLocaleDateString()}`;
+    // Get location name via reverse geocoding
+    const geocodeResult = await reverseGeocode(lat, lng);
+    // Use location name without date for cleaner display
+    const name = geocodeResult.placeName;
     
     await assessmentService.create({
       name,
       areaHectares,
-      centerLat: 52.52, // Default Berlin
-      centerLng: 13.40,
+      centerLat: lat,
+      centerLng: lng,
     });
     
     setSaving(false);
@@ -47,9 +61,20 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       {/* Header Actions */}
       <div className="flex justify-between items-center">
         <div>
+          <a 
+            href="#"
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors w-fit mb-1"
+            onClick={(e) => {
+              e.preventDefault();
+              window.location.href = window.location.pathname.replace(/\?.*/, '');
+            }}
+          >
+            <ArrowLeft className="w-3 h-3" />
+            Back to Saved Assessments
+          </a>
           <h2 className="text-2xl font-bold tracking-tight">{t('assessmentResults')}</h2>
           <p className="text-muted-foreground">
-            {t('solarAnalysis')} ({areaHectares.toFixed(2)} ha)
+            {locationName ? `${locationName} • ` : ''}{t('solarAnalysis')} ({areaHectares.toFixed(2)} ha)
           </p>
         </div>
         <div className="flex gap-2">
