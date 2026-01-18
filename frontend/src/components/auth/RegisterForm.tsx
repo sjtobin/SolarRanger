@@ -103,7 +103,7 @@ export function RegisterForm() {
                 <Input
                 id="fullName"
                 type="text"
-                placeholder="John Doe"
+                placeholder="Firstname Lastname"
                 className="h-12 pl-4 pr-10"
                 {...register('fullName')}
                 />
@@ -212,10 +212,7 @@ export function RegisterForm() {
           className="mt-2 w-full h-12 text-base font-bold shadow-[0_0_15px_rgba(16,179,74,0.2)]"
           disabled={isLoading}
         >
-          <span>{isLoading ? 'Creating account...' : 'Create Account'}</span>
-          {!isLoading && (
-            <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          )}
+          {isLoading ? 'Creating account...' : 'Create Account'}
         </Button>
       </form>
 

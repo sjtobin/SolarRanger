@@ -110,17 +110,9 @@ export function LoginForm() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="flex justify-between items-center">
-            <Label htmlFor="password" className="text-sm font-medium text-foreground">
-              {t('password')}
-            </Label>
-            <Link
-              href="#"
-              className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
-            >
-              {t('forgotPassword')}
-            </Link>
-          </div>
+          <Label htmlFor="password" className="text-sm font-medium text-foreground">
+            {t('password')}
+          </Label>
           <div className="relative">
             <Input
               id="password"
@@ -149,24 +141,32 @@ export function LoginForm() {
         </div>
 
 
-        <div className="flex items-center space-x-2">
-          <Controller
-            control={control}
-            name="rememberMe"
-            render={({ field }) => (
-              <Checkbox
-                id="rememberMe"
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            )}
-          />
-          <Label
-            htmlFor="rememberMe"
-            className="text-sm font-medium leading-none text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Controller
+              control={control}
+              name="rememberMe"
+              render={({ field }) => (
+                <Checkbox
+                  id="rememberMe"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              )}
+            />
+            <Label
+              htmlFor="rememberMe"
+              className="text-sm font-medium leading-none text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              {t('rememberMe')}
+            </Label>
+          </div>
+          <Link
+            href="#"
+            className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
           >
-            {t('rememberMe')}
-          </Label>
+            {t('forgotPassword')}
+          </Link>
         </div>
 
         <Button
@@ -174,10 +174,7 @@ export function LoginForm() {
           className="mt-2 w-full h-12 text-base font-bold shadow-[0_0_15px_rgba(16,179,74,0.2)]"
           disabled={isLoading}
         >
-          <span>{isLoading ? 'Loading...' : t('login')}</span>
-          {!isLoading && (
-            <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          )}
+          {isLoading ? 'Loading...' : t('login')}
         </Button>
       </form>
 

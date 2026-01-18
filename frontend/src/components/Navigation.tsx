@@ -39,7 +39,7 @@ export default function Navigation() {
 
   const handleLogout = async () => {
     await logout();
-    router.push(`/${locale}/auth/login`);
+    router.replace(`/${locale}/auth/login`);
     setUserMenuOpen(false);
   };
 
