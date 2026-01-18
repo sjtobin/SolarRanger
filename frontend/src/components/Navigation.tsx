@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { useAppStore } from "@/stores";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -59,12 +60,12 @@ export default function Navigation() {
   return (
     <>
       {/* Top Header Bar */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between border-b border-surface-border bg-surface-darker/80 backdrop-blur-md px-6 py-3">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between border-b border-surface-border bg-surface-darker px-6 py-3">
         {/* Logo */}
         <div className="flex items-center gap-4">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden flex items-center justify-center size-9 rounded-lg hover:bg-white/10 transition-colors"
+            className="lg:hidden flex items-center justify-center size-9 rounded-lg hover:bg-accent transition-colors text-foreground"
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" />
@@ -83,7 +84,7 @@ export default function Navigation() {
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
               </svg>
             </div>
-            <span className="text-white text-lg font-bold tracking-tight">
+            <span className="text-foreground text-lg font-bold tracking-tight">
               EcoScout
             </span>
           </Link>
@@ -99,7 +100,7 @@ export default function Navigation() {
                 "text-sm font-medium transition-colors",
                 isActive(item.href)
                   ? "text-primary border-b-2 border-primary pb-0.5"
-                  : "text-gray-300 hover:text-white"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               {item.label}
@@ -109,20 +110,23 @@ export default function Navigation() {
 
         {/* Right Side Actions */}
         <div className="flex items-center gap-4">
+          {/* Theme Toggle */}
+          <ThemeToggle />
+          
           {/* Language Switcher */}
           <LocaleSwitcher />
 
-          <div className="h-4 w-px bg-white/20 hidden sm:block" />
+          <div className="h-4 w-px bg-border hidden sm:block" />
 
           {/* Notifications */}
-          <button className="flex items-center justify-center size-9 rounded-full hover:bg-white/10 transition-colors text-gray-300 hover:text-white relative">
+          <button className="flex items-center justify-center size-9 rounded-full hover:bg-accent transition-colors text-muted-foreground hover:text-foreground relative">
             <Bell className="w-5 h-5" />
-            <span className="absolute top-2 right-2 size-2 bg-red-500 rounded-full border border-surface-darker" />
+            <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border border-surface-darker" />
           </button>
 
           {/* User Avatar */}
           <div className="relative cursor-pointer">
-            <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-white/10">
+            <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground">
               {user?.fullName?.charAt(0) || "U"}
             </div>
             <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />

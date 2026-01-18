@@ -88,16 +88,16 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
               {t('saveAssessment')}
             </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled className="text-primary">
+            <Button size="sm" className="bg-primary text-primary-foreground shadow-sm pointer-events-none">
               <Check className="mr-2 h-4 w-4" />
               Saved
             </Button>
           )}
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="bg-white hover:bg-gray-50 shadow-sm">
             <Download className="mr-2 h-4 w-4" />
             {t('exportPdf')}
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="bg-white hover:bg-gray-50 shadow-sm">
             <Share2 className="mr-2 h-4 w-4" />
             {t('share')}
           </Button>
@@ -105,9 +105,19 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
-          <TabsTrigger value="overview">{t('overview')}</TabsTrigger>
-          <TabsTrigger value="solar">{t('solarAnalysis')}</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 lg:w-[400px] bg-white shadow-sm border border-border/50">
+          <TabsTrigger 
+            value="overview" 
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+          >
+            {t('overview')}
+          </TabsTrigger>
+          <TabsTrigger 
+            value="solar"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+          >
+            {t('solarAnalysis')}
+          </TabsTrigger>
         </TabsList>
 
         {/* OVERVIEW TAB */}

@@ -28,7 +28,7 @@ export default function LocaleSwitcher() {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="hidden sm:flex items-center gap-1 text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+        className="hidden sm:flex items-center gap-1 text-muted-foreground hover:text-foreground text-xs font-semibold uppercase tracking-wider transition-colors"
       >
         {locale.toUpperCase()}
         <ChevronDown className={cn("w-3 h-3 transition-transform", isOpen && "rotate-180")} />
@@ -43,8 +43,8 @@ export default function LocaleSwitcher() {
             className={cn(
               "flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition-colors",
               locale === loc
-                ? "bg-white/10 text-white shadow-sm"
-                : "text-gray-400 hover:bg-white/5"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-accent"
             )}
           >
             {loc.toUpperCase()}
@@ -68,7 +68,7 @@ export default function LocaleSwitcher() {
                   "w-full px-4 py-2 text-left text-sm transition-colors flex items-center justify-between",
                   locale === loc
                     ? "bg-primary/10 text-primary"
-                    : "text-gray-300 hover:bg-surface-border hover:text-white"
+                    : "text-foreground hover:bg-accent hover:text-accent-foreground"
                 )}
               >
                 <span>{t(loc)}</span>
