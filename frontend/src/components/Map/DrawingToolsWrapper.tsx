@@ -26,18 +26,16 @@ export function DrawingToolsWrapper() {
 
   // Event handlers - can be extended to add toast notifications, etc.
   const handlePolygonComplete = (polygon: Polygon, areaHectares: number) => {
-    console.log('Polygon created:', { polygon, areaHectares });
     toast.success('Assessment Area Created', {
       description: `${areaHectares.toFixed(2)} hectares selected.`,
     });
   };
 
-  const handlePolygonUpdate = (polygon: Polygon, areaHectares: number) => {
-    console.log('Polygon updated:', { polygon, areaHectares });
+  const handlePolygonUpdate = (_polygon: Polygon, _areaHectares: number) => {
+    // Polygon updated - could add visual feedback here
   };
 
   const handlePolygonDelete = () => {
-    console.log('Polygon deleted');
     toast.info('Assessment Area Removed');
   };
 
