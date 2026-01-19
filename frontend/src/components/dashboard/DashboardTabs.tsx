@@ -49,11 +49,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
   const handleSave = async () => {
     setSaving(true);
-    const geocodeResult = await reverseGeocode(lat, lng);
-    const name = geocodeResult.placeName;
     
     await assessmentService.create({
-      name,
+      name: locationName || 'Unknown Location',
       areaHectares,
       centerLat: lat,
       centerLng: lng,
@@ -97,7 +95,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 md:gap-6">
       {/* Header Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -172,22 +170,23 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       </div>
 
       {/* Assessment Content */}
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <OverviewCards 
           data={data.financial} 
           totalEnergy={data.solar.totalAnnualEnergy} 
         />
         
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
+        <div className="flex flex-col lg:grid lg:grid-cols-7 gap-3 lg:gap-6">
           {/* Solar Potential Chart */}
-          <Card className="col-span-4 min-w-0" ref={chartRef}>
-            <CardHeader>
+          <Card className="lg:col-span-4 py-3 gap-1 w-full" ref={chartRef}>
+            <CardHeader className="px-4 pb-1">
               <CardTitle>{t('solarPotentialTitle')}</CardTitle>
-              <CardDescription>
-                {t('estimatedGeneration')}: <span className="text-primary font-bold">{data.solar.totalAnnualEnergy.toLocaleString()} kWh/year</span>
+              <CardDescription className="flex flex-col sm:flex-row sm:gap-1">
+                <span>{t('estimatedGeneration')}:</span>
+                <span className="text-primary font-bold">{data.solar.totalAnnualEnergy.toLocaleString()} kWh/year</span>
               </CardDescription>
             </CardHeader>
-            <CardContent className="pl-2">
+            <CardContent className="px-4 pb-1">
               <SolarChart 
                 data={data.solar.monthly} 
               />
@@ -195,12 +194,12 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
           </Card>
 
           {/* Recommendations */}
-          <Card className="col-span-3 min-w-0">
-            <CardHeader>
+          <Card className="lg:col-span-3 py-3 gap-1 w-full">
+            <CardHeader className="px-4 pb-1">
               <CardTitle>{t('recommendations')}</CardTitle>
               <CardDescription>{t('aiInsights')}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-1">
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2">
                   <span className="bg-primary/20 text-primary rounded-full p-1 text-xs">{t('high')}</span>

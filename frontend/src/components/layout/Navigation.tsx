@@ -8,14 +8,15 @@ import {
   LayoutDashboard,
   Users,
   Settings,
-  Bell,
+
   Menu,
   X,
+  Leaf,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/stores";
-import LocaleSwitcher from "@/components/LocaleSwitcher";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import LocaleSwitcher from "./LocaleSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -70,14 +71,16 @@ export default function Navigation() {
     },
   ];
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) => {
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <>
       {/* Top Header Bar */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between border-b border-surface-border bg-surface-darker px-6 py-3">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between border-b border-surface-border bg-surface-darker px-4 lg:px-6 py-3">
         {/* Logo */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 lg:gap-4">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="lg:hidden flex items-center justify-center size-9 rounded-lg hover:bg-accent transition-colors text-foreground"
@@ -89,19 +92,10 @@ export default function Navigation() {
               <Menu className="w-5 h-5" />
             )}
           </button>
-          <Link href={`/${locale}`} className="flex items-center gap-3">
-            <div className="flex items-center justify-center size-8 rounded-lg bg-primary/20 text-primary">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="w-6 h-6"
-              >
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
-              </svg>
-            </div>
-            <span className="text-foreground text-lg font-bold tracking-tight">
-              EcoScout
+          <Link href={`/${locale}`} className="flex items-center gap-2">
+            <Leaf className="w-8 h-8 text-primary" />
+            <span className="text-foreground text-xl font-bold tracking-tight">
+              SolarScout
             </span>
           </Link>
         </div>
@@ -125,23 +119,13 @@ export default function Navigation() {
         </nav>
 
         {/* Right Side Actions */}
-        <div className="flex items-center gap-4">
-          {/* Theme Toggle */}
-          <ThemeToggle />
-          
-          {/* Language Switcher */}
-          <LocaleSwitcher />
-
-          <div className="h-4 w-px bg-border hidden sm:block" />
-
-          {/* Notifications */}
-          <button 
-            className="flex items-center justify-center size-9 rounded-full hover:bg-accent transition-colors text-muted-foreground hover:text-foreground relative"
-            aria-label="Notifications"
-          >
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border border-surface-darker" />
-          </button>
+        <div className="flex items-center gap-2 lg:gap-4">
+          {/* Desktop Only Actions */}
+          <div className="hidden lg:flex items-center gap-4">
+            <ThemeToggle />
+            <LocaleSwitcher />
+            <div className="h-4 w-px bg-border" />
+          </div>
 
           {/* User Avatar Dropdown */}
           <div className="relative">
@@ -196,11 +180,11 @@ export default function Navigation() {
       {/* Mobile Sidebar */}
       <aside
         className={cn(
-          "fixed top-[60px] left-0 bottom-0 z-40 w-64 bg-surface-darker border-r border-surface-border transform transition-transform duration-200 lg:hidden",
+          "fixed top-[60px] left-0 bottom-0 z-40 w-64 bg-surface-darker border-r border-surface-border transform transition-transform duration-200 lg:hidden flex flex-col",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <nav className="flex flex-col gap-1 p-4">
+        <nav className="flex-1 flex flex-col gap-1 p-4">
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -218,6 +202,18 @@ export default function Navigation() {
             </Link>
           ))}
         </nav>
+        
+        {/* Mobile Sidebar Footer with Controls */}
+        <div className="p-4 border-t border-surface-border flex flex-col gap-4 bg-surface-dark/50">
+           <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Theme</span>
+              <ThemeToggle />
+           </div>
+           <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Language</span>
+              <LocaleSwitcher />
+           </div>
+        </div>
       </aside>
     </>
   );

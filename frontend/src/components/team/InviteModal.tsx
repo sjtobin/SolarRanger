@@ -69,11 +69,11 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2 text-gray-900 dark:text-gray-50">
             <Mail className="h-5 w-5 text-primary" />
             {t('inviteColleague')}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="dark:text-gray-400">
             Send an invitation to join your team. They will receive an email with instructions.
           </DialogDescription>
         </DialogHeader>
@@ -81,30 +81,33 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email" className="text-gray-900 dark:text-gray-50">Email Address</Label>
               <Input
                 id="email"
+                name="email"
+                autoComplete="email"
                 type="email"
                 placeholder="colleague@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
+                className="text-gray-900 dark:text-gray-50 placeholder:text-gray-400 dark:placeholder:text-gray-500 dark:bg-muted/50"
               />
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="role">{t('role')}</Label>
+              <Label htmlFor="role" className="text-gray-900 dark:text-gray-50">{t('role')}</Label>
               <Select
                 value={role}
                 onValueChange={(value) => setRole(value as UserRole)}
                 disabled={isLoading}
               >
-                <SelectTrigger>
+                <SelectTrigger id="role" className="text-gray-900 dark:text-gray-50 dark:bg-muted/50">
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
                 <SelectContent>
                   {roleOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
+                    <SelectItem key={option.value} value={option.value} className="text-gray-900 dark:text-gray-50">
                       {option.label}
                     </SelectItem>
                   ))}
@@ -118,7 +121,7 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading} className="text-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-muted">
               Cancel
             </Button>
             <Button type="submit" disabled={isLoading}>

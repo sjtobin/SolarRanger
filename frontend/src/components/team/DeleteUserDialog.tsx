@@ -30,14 +30,14 @@ export function DeleteUserDialog({ user, isOpen, onClose, onConfirm }: DeleteUse
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Team Member</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to remove <strong>{user?.fullName}</strong> from the team?
+          <AlertDialogTitle className="text-gray-900 dark:text-gray-50">Delete Team Member</AlertDialogTitle>
+          <AlertDialogDescription className="text-gray-500 dark:text-gray-400">
+            Are you sure you want to remove <strong className="text-gray-900 dark:text-gray-50">{user?.fullName}</strong> from the team?
             This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel onClick={onClose} className="text-gray-700 dark:text-gray-300">Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

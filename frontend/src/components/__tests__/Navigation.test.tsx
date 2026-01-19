@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import Navigation from "../Navigation";
+import Navigation from "../layout/Navigation";
 
 // Mock next-intl
 jest.mock("next-intl", () => ({
@@ -42,7 +42,7 @@ jest.mock("@/stores", () => ({
 describe("Navigation", () => {
   it("renders without crashing", () => {
     render(<Navigation />);
-    expect(screen.getByText("EcoScout")).toBeInTheDocument();
+    expect(screen.getByText("SolarScout")).toBeInTheDocument();
   });
 
   it("renders navigation links", () => {

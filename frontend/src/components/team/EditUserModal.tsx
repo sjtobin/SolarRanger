@@ -111,7 +111,7 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
           <div className="space-y-2">
             <Label htmlFor="role" className="text-foreground font-medium">Role</Label>
             <Select value={role} onValueChange={(value: UserRole) => setRole(value)}>
-              <SelectTrigger className="text-foreground border-input bg-background">
+              <SelectTrigger id="role" className="text-foreground border-input bg-background">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>

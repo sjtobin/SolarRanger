@@ -45,7 +45,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
 
   // Header
   pdf.setFont('helvetica', 'bold');
-  centerText('EcoScout Solar Assessment Report', yPos, 18);
+  centerText('SolarScout Solar Assessment Report', yPos, 18);
   yPos += 10;
   
   pdf.setFont('helvetica', 'normal');
@@ -173,7 +173,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
     pdf.setFontSize(8);
     pdf.setFont('helvetica', 'normal');
     pdf.text(
-      `EcoScout - Solar Site Assessment | Page ${i} of ${pageCount}`,
+      `SolarScout - Solar Site Assessment | Page ${i} of ${pageCount}`,
       pageWidth / 2,
       pdf.internal.pageSize.getHeight() - 10,
       { align: 'center' }
@@ -181,7 +181,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
   }
 
   // Download
-  const filename = `EcoScout_Report_${data.locationName.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+  const filename = `SolarScout_Report_${data.locationName.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
   pdf.save(filename);
 }
 
@@ -190,7 +190,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
  */
 export function generateCSV(data: ExportData): void {
   const rows: string[][] = [
-    ['EcoScout Solar Assessment Report'],
+    ['SolarScout Solar Assessment Report'],
     [`Generated: ${new Date().toISOString()}`],
     [],
     ['Site Summary'],
@@ -226,7 +226,7 @@ export function generateCSV(data: ExportData): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `EcoScout_Data_${data.locationName.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+  link.download = `SolarScout_Data_${data.locationName.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

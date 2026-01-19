@@ -53,6 +53,6 @@ export const config = {
   // - favicon.ico (favicon file)
   // - assets (public assets)
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|assets).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',
   ],
 };

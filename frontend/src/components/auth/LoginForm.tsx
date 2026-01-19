@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { OAuthButtons } from './OAuthButtons';
 import { auth } from '@/lib/auth';
+import { twoFactor } from '@/lib/twoFactor';
 import { useAppStore } from '@/stores/useAppStore';
 
 const loginSchema = z.object({
@@ -48,6 +49,17 @@ export function LoginForm() {
     setIsLoading(true);
     try {
       const user = await auth.login(data);
+      
+      // Check if user has 2FA enabled
+      if (user.totpEnabled) {
+        // Store user temporarily for 2FA verification
+        twoFactor.setPending2FAUser(user);
+        // Redirect to 2FA verification page
+        router.push(`/${user.locale || 'en'}/auth/2fa/verify`);
+        return;
+      }
+      
+      // No 2FA - complete login normally
       useAppStore.getState().login(user);
       
       const searchParams = new URLSearchParams(window.location.search);

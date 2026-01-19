@@ -12,7 +12,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const t = await getTranslations({ locale, namespace: 'common' });
 
   return (
-    <div className="flex flex-col min-h-screen p-6 md:p-8 space-y-6">
+    <div className="flex flex-col min-h-screen px-6 pb-6 pt-2 md:px-8 md:pb-8 md:pt-4 space-y-6">
       <div className="flex items-center gap-4">
         <Link href={`/${locale}/map`}>
           <Button variant="ghost" size="sm">

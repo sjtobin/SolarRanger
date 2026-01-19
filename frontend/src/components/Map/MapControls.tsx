@@ -21,7 +21,7 @@ export default function MapControls() {
             mapboxgl: mapboxgl as any,
             countries: 'de', // Limit to Germany
             marker: true,
-            placeholder: 'Search location in Germany...',
+            placeholder: 'Search city...',
         });
         
         map.addControl(geocoder, "top-left");
