@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { User, Shield, LogOut } from 'lucide-react';
+import { User, Shield, ShieldCheck, LogOut } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAppStore } from '@/stores/useAppStore';
 import { cn, getInitials } from '@/lib/utils';
 
 const navItems = [
   { key: 'profile', href: '/settings', icon: User },
+  { key: 'security', href: '/settings/security', icon: ShieldCheck },
   { key: 'privacy', href: '/settings/privacy', icon: Shield },
 ];
 

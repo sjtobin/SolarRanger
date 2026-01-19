@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import { User, Shield } from 'lucide-react';
+import { User, Shield, ShieldCheck } from 'lucide-react';
 
 const navItems = [
   { key: 'profile', href: '/settings', icon: User },
+  { key: 'security', href: '/settings/security', icon: ShieldCheck },
   { key: 'privacy', href: '/settings/privacy', icon: Shield },
 ];
 

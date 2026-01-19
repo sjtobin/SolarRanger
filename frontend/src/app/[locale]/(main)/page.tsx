@@ -13,7 +13,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const tLanding = await getTranslations("landing");
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] flex flex-col justify-center overflow-hidden">
+    <div className="relative min-h-[calc(100vh-4rem)] flex flex-col justify-start pt-4 md:pt-10 overflow-hidden">
       {/* Background Decor */}
       <div className="absolute inset-0 pointer-events-none">
         {/* Dot Pattern */}

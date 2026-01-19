@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import Navigation from "../Navigation";
+import Navigation from "../layout/Navigation";
 
 // Mock next-intl
 jest.mock("next-intl", () => ({

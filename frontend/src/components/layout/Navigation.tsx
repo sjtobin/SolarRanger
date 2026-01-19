@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/stores";
-import LocaleSwitcher from "@/components/LocaleSwitcher";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import LocaleSwitcher from "./LocaleSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
 
 interface NavItem {

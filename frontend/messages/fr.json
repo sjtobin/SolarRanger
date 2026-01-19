@@ -128,6 +128,7 @@
         "signOut": "Déconnexion",
         "nav": {
             "profile": "Profil",
+            "security": "Sécurité",
             "privacy": "Confidentialité"
         },
         "profile": {
@@ -142,6 +143,15 @@
             "saveChanges": "Enregistrer",
             "saving": "Enregistrement...",
             "saved": "Enregistré !"
+        },
+        "security": {
+            "title": "Sécurité",
+            "description": "Gérez les paramètres de sécurité de votre compte et l'authentification à deux facteurs.",
+            "twoFactor": "Authentification à deux facteurs",
+            "twoFactorDescription": "Ajoutez une couche de sécurité supplémentaire à votre compte avec une application d'authentification.",
+            "enabled": "Activée",
+            "disabled": "Désactivée",
+            "setup2FA": "Configurer 2FA"
         },
         "privacy": {
             "title": "RGPD & Confidentialité",
@@ -160,6 +170,51 @@
             "confirmDelete": "Supprimer le compte",
             "deleting": "Suppression..."
         }
+    },
+    "twoFactor": {
+        "loading": "Chargement...",
+        "scanQRCode": "Scanner le code QR",
+        "scanDescription": "Utilisez votre application d'authentification pour scanner ce code QR.",
+        "orEnterManually": "Ou entrez cette clé manuellement :",
+        "copyKey": "Copier la clé",
+        "qrCodeAlt": "Code QR pour l'application d'authentification",
+        "enterCode": "Entrez le code à 6 chiffres de votre application",
+        "invalidCode": "Code invalide. Veuillez réessayer.",
+        "errorGenerating": "Impossible de générer le secret 2FA.",
+        "errorVerifying": "Impossible de vérifier le code.",
+        "cancelSetup": "Annuler la configuration",
+        "setupInstructions": "Instructions de configuration",
+        "step1Title": "Obtenir une application d'authentification",
+        "step1Description": "Téléchargez une application comme Google Authenticator, Authy ou Microsoft Authenticator depuis l'App Store.",
+        "step2Title": "Scanner le code",
+        "step2Description": "Ouvrez l'application et sélectionnez \"Ajouter un compte\" ou l'icône plus (+). Scannez le code QR avec votre caméra.",
+        "step3Title": "Vérifier la configuration",
+        "step3Description": "Entrez le code à 6 chiffres généré par l'application pour terminer le processus.",
+        "successTitle": "2FA activée !",
+        "successDescription": "Votre compte est maintenant protégé par l'authentification à deux facteurs.",
+        "backupCodes": "Codes de secours",
+        "backupCodesHint": "Enregistrez ces codes dans un endroit sûr. Vous pouvez les utiliser pour accéder à votre compte si vous perdez votre téléphone.",
+        "copied": "Copié !",
+        "copyAll": "Tout copier",
+        "done": "Terminé",
+        "verifyTitle": "Authentification à deux facteurs",
+        "verifyDescription": "Entrez le code à 6 chiffres de votre application d'authentification.",
+        "useBackupCode": "Utiliser un code de secours",
+        "backupCodeDescription": "Entrez l'un de vos codes de secours pour accéder à votre compte.",
+        "invalidBackupCode": "Code de secours invalide.",
+        "verifying": "Vérification...",
+        "verify": "Vérifier",
+        "useAuthenticatorApp": "Utiliser l'application d'authentification",
+        "cancel": "Annuler",
+        "disableTitle": "Désactiver l'authentification à deux facteurs",
+        "disableDescription": "Cela supprimera la couche de sécurité supplémentaire de votre compte. Vous devrez entrer votre mot de passe pour confirmer.",
+        "confirmPassword": "Mot de passe",
+        "enterPassword": "Entrez votre mot de passe",
+        "passwordRequired": "Le mot de passe est requis.",
+        "invalidPassword": "Mot de passe invalide.",
+        "disableFailed": "Impossible de désactiver 2FA.",
+        "disabling": "Désactivation...",
+        "disable": "Désactiver 2FA"
     },
     "landing": {
         "heroTitle": "SolarScout",

@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Leaf } from 'lucide-react';
-import LocaleSwitcher from '@/components/LocaleSwitcher';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import LocaleSwitcher from '@/components/layout/LocaleSwitcher';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 interface AuthLayoutProps {
   children: ReactNode;
