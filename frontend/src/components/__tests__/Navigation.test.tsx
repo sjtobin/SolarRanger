@@ -42,7 +42,7 @@ jest.mock("@/stores", () => ({
 describe("Navigation", () => {
   it("renders without crashing", () => {
     render(<Navigation />);
-    expect(screen.getByText("EcoScout")).toBeInTheDocument();
+    expect(screen.getByText("SolarScout")).toBeInTheDocument();
   });
 
   it("renders navigation links", () => {

@@ -103,7 +103,7 @@ export function RegisterForm() {
                 <Input
                 id="fullName"
                 type="text"
-                placeholder="Firstname Lastname"
+                placeholder={t('fullNamePlaceholder')}
                 className="h-12 pl-4 pr-10"
                 {...register('fullName')}
                 />
@@ -122,7 +122,7 @@ export function RegisterForm() {
             <Input
               id="email"
               type="email"
-              placeholder="name@company.com"
+              placeholder={t('emailPlaceholder')}
               className="h-12 pl-4 pr-10"
               {...register('email')}
             />
@@ -141,7 +141,7 @@ export function RegisterForm() {
             <Input
               id="password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Create a password"
+              placeholder={t('passwordPlaceholder')}
               className="h-12 pl-4 pr-10"
               {...register('password')}
             />
@@ -172,7 +172,7 @@ export function RegisterForm() {
             <Input
               id="confirmPassword"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Confirm your password"
+              placeholder={t('confirmPasswordPlaceholder')}
               className="h-12 pl-4 pr-10"
               {...register('confirmPassword')}
             />
@@ -184,7 +184,7 @@ export function RegisterForm() {
           )}
         </div>
 
-        <div className="flex items-start space-x-2 pt-2">
+        <div className="flex items-start gap-2 pt-2">
           <Controller
             control={control}
             name="terms"
@@ -193,14 +193,20 @@ export function RegisterForm() {
                 id="terms"
                 checked={field.value}
                 onCheckedChange={field.onChange}
+                className="mt-[2px]"
               />
             )}
           />
           <Label
             htmlFor="terms"
-            className="text-sm text-muted-foreground leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            className="text-sm text-muted-foreground leading-normal peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
           >
-            I agree to the <Link href="#" className="font-semibold text-primary hover:underline">Terms of Service</Link> and <Link href="#" className="font-semibold text-primary hover:underline">Privacy Policy</Link>
+            <span>
+              {t.rich('terms', {
+                terms: (chunks) => <Link href="#" className="font-semibold text-primary hover:underline">{chunks}</Link>,
+                privacy: (chunks) => <Link href="#" className="font-semibold text-primary hover:underline">{chunks}</Link>
+              })}
+            </span>
           </Label>
         </div>
         {errors.terms && (

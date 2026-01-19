@@ -1,6 +1,6 @@
 {
     "common": {
-        "appName": "EcoScout",
+        "appName": "SolarScout",
         "loading": "Laden...",
         "error": "Ein Fehler ist aufgetreten",
         "save": "Speichern",
@@ -40,7 +40,14 @@
         "welcomeBack": "Willkommen zurück",
         "enterDetails": "Bitte geben Sie Ihre Daten ein, um sich anzumelden.",
         "marketingTitle": "Die Zukunft mit erneuerbarer Intelligenz antreiben.",
-        "marketingDesc": "Analysieren Sie das Solar- und Windpotenzial mit unserer fortschrittlichen 3D-Kartierungstechnologie. Schließen Sie sich der nächsten Generation von Energiepionieren an."
+        "marketingDesc": "Analysieren Sie das Solarpotenzial mit unserer fortschrittlichen 3D-Kartierungstechnologie. Schließen Sie sich der nächsten Generation von Energiepionieren an.",
+        "terms": "Ich stimme den <terms>Nutzungsbedingungen</terms> und der <privacy>Datenschutzerklärung</privacy> zu",
+        "termsOfService": "Nutzungsbedingungen",
+        "privacyPolicy": "Datenschutzerklärung",
+        "fullNamePlaceholder": "Vollständigen Namen eingeben",
+        "emailPlaceholder": "name@firma.de",
+        "passwordPlaceholder": "Passwort erstellen",
+        "confirmPasswordPlaceholder": "Passwort bestätigen"
     },
     "locale": {
         "en": "English",
@@ -129,24 +136,41 @@
     },
     "settings": {
         "title": "Einstellungen",
-        "profile": "Profil",
-        "general": "Allgemein",
-        "dataPrivacy": "Datenschutz",
-        "billing": "Abrechnung",
-        "teamMembers": "Teammitglieder",
-        "gdprTitle": "DSGVO & Datenschutz",
-        "gdprDescription": "Verwalten Sie Ihre persönlichen Daten, exportieren Sie Machbarkeitsberichte und kontrollieren Sie Ihre Kontosicherheitseinstellungen gemäß der DSGVO.",
-        "yourData": "Ihre Daten",
-        "dataPortability": "Datenportabilität",
-        "downloadData": "Meine Daten herunterladen",
-        "downloadDescription": "Laden Sie eine vollständige Kopie Ihrer Solar- und Wind-Machbarkeitsberichte, 3D-Modellkonfigurationen und persönlichen Nutzungsdaten herunter.",
-        "profileVisibility": "Profilsichtbarkeit",
-        "publicProfile": "Öffentliches Profil",
-        "publicProfileDesc": "Erlauben Sie anderen Umweltingenieuren, Ihre Machbarkeitsstudien einzusehen.",
-        "searchEngineIndexing": "Suchmaschinenindexierung",
-        "searchEngineDesc": "Erlauben Sie Suchmaschinen, Ihr öffentliches Profil in den Ergebnissen anzuzeigen.",
-        "dangerZone": "Gefahrenzone",
-        "deleteAccount": "Konto löschen",
-        "deleteAccountDesc": "Entfernen Sie Ihr Konto, alle persönlichen Einstellungen und zugehörigen Machbarkeitsmodelle dauerhaft. Diese Aktion kann nicht rückgängig gemacht werden."
+        "account": "Konto",
+        "signOut": "Abmelden",
+        "nav": {
+            "profile": "Profil",
+            "privacy": "Datenschutz"
+        },
+        "profile": {
+            "title": "Profileinstellungen",
+            "description": "Verwalten Sie Ihre persönlichen Informationen und Kontoeinstellungen.",
+            "avatar": "Profilfoto",
+            "avatarHint": "Klicken Sie auf das Kamera-Symbol, um ein neues Foto hochzuladen.",
+            "personalInfo": "Persönliche Informationen",
+            "fullName": "Vollständiger Name",
+            "email": "E-Mail-Adresse",
+            "emailHint": "Die E-Mail kann nicht geändert werden. Kontaktieren Sie den Support.",
+            "saveChanges": "Änderungen speichern",
+            "saving": "Speichern...",
+            "saved": "Gespeichert!"
+        },
+        "privacy": {
+            "title": "DSGVO & Datenschutz",
+            "description": "Verwalten Sie Ihre persönlichen Daten, exportieren Sie Berichte und kontrollieren Sie Ihre Kontosicherheit gemäß DSGVO.",
+            "yourData": "Ihre Daten",
+            "dataPortability": "Datenportabilität",
+            "dataPortabilityDescription": "Laden Sie eine vollständige Kopie Ihrer Bewertungen, Einstellungen und persönlichen Nutzungsdaten im JSON-Format herunter.",
+            "downloadMyData": "Meine Daten herunterladen",
+            "dangerZone": "Gefahrenzone",
+            "deleteAccount": "Konto löschen",
+            "deleteAccountDescription": "Entfernen Sie Ihr Konto und alle zugehörigen Daten dauerhaft. Diese Aktion ist unwiderruflich.",
+            "deleteAccountConfirm": "Konto löschen?",
+            "deleteAccountWarning": "Hiermit werden Ihr Konto, alle Bewertungen und persönlichen Daten dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+            "typeDelete": "Geben Sie DELETE zur Bestätigung ein:",
+            "cancel": "Abbrechen",
+            "confirmDelete": "Konto löschen",
+            "deleting": "Löschen..."
+        }
     }
 }

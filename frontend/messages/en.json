@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "EcoScout",
+    "appName": "SolarScout",
     "loading": "Loading...",
     "error": "An error occurred",
     "save": "Save",
@@ -40,7 +40,14 @@
     "welcomeBack": "Welcome back",
     "enterDetails": "Please enter your details to sign in.",
     "marketingTitle": "Powering the Future with Renewable Intelligence.",
-    "marketingDesc": "Analyze solar and wind potential with our advanced 3D mapping technology. Join the next generation of energy pioneers."
+    "marketingDesc": "Analyze solar potential with our advanced 3D mapping technology. Join the next generation of energy pioneers.",
+    "terms": "I agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy",
+    "fullNamePlaceholder": "Enter your full name",
+    "emailPlaceholder": "name@company.com",
+    "passwordPlaceholder": "Create a password",
+    "confirmPasswordPlaceholder": "Confirm your password"
   },
   "locale": {
     "en": "English",
@@ -129,24 +136,41 @@
   },
   "settings": {
     "title": "Settings",
-    "profile": "Profile",
-    "general": "General",
-    "dataPrivacy": "Data Privacy",
-    "billing": "Billing",
-    "teamMembers": "Team Members",
-    "gdprTitle": "GDPR & Data Privacy",
-    "gdprDescription": "Manage your personal data, export feasibility reports, and control your account security settings in compliance with GDPR regulations.",
-    "yourData": "Your Data",
-    "dataPortability": "Data Portability",
-    "downloadData": "Download My Data",
-    "downloadDescription": "Download a complete copy of your solar and wind feasibility reports, 3D model configurations, and personal usage data.",
-    "profileVisibility": "Profile Visibility",
-    "publicProfile": "Public Profile",
-    "publicProfileDesc": "Allow other environmental engineers to view your feasibility case studies.",
-    "searchEngineIndexing": "Search Engine Indexing",
-    "searchEngineDesc": "Allow search engines to show your public profile in results.",
-    "dangerZone": "Danger Zone",
-    "deleteAccount": "Delete Account",
-    "deleteAccountDesc": "Permanently remove your account, all personal settings, and associated feasibility models. This action is irreversible and cannot be undone."
+    "account": "Account",
+    "signOut": "Sign Out",
+    "nav": {
+      "profile": "Profile",
+      "privacy": "Privacy & Data"
+    },
+    "profile": {
+      "title": "Profile Settings",
+      "description": "Manage your personal information and account preferences.",
+      "avatar": "Profile Photo",
+      "avatarHint": "Click the camera icon to upload a new photo.",
+      "personalInfo": "Personal Information",
+      "fullName": "Full Name",
+      "email": "Email Address",
+      "emailHint": "Email cannot be changed. Contact support if needed.",
+      "saveChanges": "Save Changes",
+      "saving": "Saving...",
+      "saved": "Saved!"
+    },
+    "privacy": {
+      "title": "GDPR & Data Privacy",
+      "description": "Manage your personal data, export reports, and control your account security settings in compliance with GDPR regulations.",
+      "yourData": "Your Data",
+      "dataPortability": "Data Portability",
+      "dataPortabilityDescription": "Download a complete copy of your assessments, settings, and personal usage data in JSON format.",
+      "downloadMyData": "Download My Data",
+      "dangerZone": "Danger Zone",
+      "deleteAccount": "Delete Account",
+      "deleteAccountDescription": "Permanently remove your account and all associated data. This action is irreversible.",
+      "deleteAccountConfirm": "Delete Your Account?",
+      "deleteAccountWarning": "This will permanently delete your account, all assessments, and personal data. This action cannot be undone.",
+      "typeDelete": "Type DELETE to confirm:",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete Account",
+      "deleting": "Deleting..."
+    }
   }
 }

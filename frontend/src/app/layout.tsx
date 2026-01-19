@@ -8,9 +8,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "EcoScout - Renewable Energy Site Assessment",
+  title: "SolarScout - Renewable Energy Site Assessment",
   description:
     "Analyze solar and wind potential with advanced 3D mapping technology for renewable energy site assessment in Germany.",
+  icons: {
+    icon: "/leaf-logo.svg?v=2",
+    shortcut: "/leaf-logo.svg?v=2",
+    apple: "/leaf-logo.svg?v=2",
+  },
 };
 
 export default function RootLayout({

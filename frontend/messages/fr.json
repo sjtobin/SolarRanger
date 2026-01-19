@@ -1,6 +1,6 @@
 {
     "common": {
-        "appName": "EcoScout",
+        "appName": "SolarScout",
         "loading": "Chargement...",
         "error": "Une erreur s'est produite",
         "save": "Enregistrer",
@@ -40,7 +40,14 @@
         "welcomeBack": "Content de vous revoir",
         "enterDetails": "Veuillez entrer vos informations pour vous connecter.",
         "marketingTitle": "Propulser l'avenir avec l'intelligence renouvelable.",
-        "marketingDesc": "Analysez le potentiel solaire et éolien avec notre technologie de cartographie 3D avancée. Rejoignez la prochaine génération de pionniers de l'énergie."
+        "marketingDesc": "Analysez le potentiel solaire avec notre technologie de cartographie 3D avancée. Rejoignez la prochaine génération de pionniers de l'énergie.",
+        "terms": "J'accepte les <terms>Conditions d'utilisation</terms> et la <privacy>Politique de confidentialité</privacy>",
+        "termsOfService": "Conditions d'utilisation",
+        "privacyPolicy": "Politique de confidentialité",
+        "fullNamePlaceholder": "Entrez votre nom complet",
+        "emailPlaceholder": "nom@entreprise.com",
+        "passwordPlaceholder": "Créer un mot de passe",
+        "confirmPasswordPlaceholder": "Confirmer le mot de passe"
     },
     "locale": {
         "en": "English",
@@ -129,24 +136,41 @@
     },
     "settings": {
         "title": "Paramètres",
-        "profile": "Profil",
-        "general": "Général",
-        "dataPrivacy": "Confidentialité des données",
-        "billing": "Facturation",
-        "teamMembers": "Membres de l'équipe",
-        "gdprTitle": "RGPD & Confidentialité",
-        "gdprDescription": "Gérez vos données personnelles, exportez des rapports de faisabilité et contrôlez les paramètres de sécurité de votre compte conformément au RGPD.",
-        "yourData": "Vos données",
-        "dataPortability": "Portabilité des données",
-        "downloadData": "Télécharger mes données",
-        "downloadDescription": "Téléchargez une copie complète de vos rapports de faisabilité solaire et éolienne, configurations de modèles 3D et données d'utilisation personnelles.",
-        "profileVisibility": "Visibilité du profil",
-        "publicProfile": "Profil public",
-        "publicProfileDesc": "Permettez aux autres ingénieurs environnementaux de consulter vos études de faisabilité.",
-        "searchEngineIndexing": "Indexation par les moteurs de recherche",
-        "searchEngineDesc": "Permettez aux moteurs de recherche d'afficher votre profil public dans les résultats.",
-        "dangerZone": "Zone de danger",
-        "deleteAccount": "Supprimer le compte",
-        "deleteAccountDesc": "Supprimez définitivement votre compte, tous les paramètres personnels et les modèles de faisabilité associés. Cette action est irréversible."
+        "account": "Compte",
+        "signOut": "Déconnexion",
+        "nav": {
+            "profile": "Profil",
+            "privacy": "Confidentialité"
+        },
+        "profile": {
+            "title": "Paramètres du profil",
+            "description": "Gérez vos informations personnelles et les préférences de votre compte.",
+            "avatar": "Photo de profil",
+            "avatarHint": "Cliquez sur l'icône caméra pour télécharger une nouvelle photo.",
+            "personalInfo": "Informations personnelles",
+            "fullName": "Nom complet",
+            "email": "Adresse e-mail",
+            "emailHint": "L'e-mail ne peut pas être modifié. Contactez le support si nécessaire.",
+            "saveChanges": "Enregistrer",
+            "saving": "Enregistrement...",
+            "saved": "Enregistré !"
+        },
+        "privacy": {
+            "title": "RGPD & Confidentialité",
+            "description": "Gérez vos données personnelles, exportez des rapports et contrôlez la sécurité de votre compte conformément au RGPD.",
+            "yourData": "Vos données",
+            "dataPortability": "Portabilité des données",
+            "dataPortabilityDescription": "Téléchargez une copie complète de vos évaluations, paramètres et données d'utilisation au format JSON.",
+            "downloadMyData": "Télécharger mes données",
+            "dangerZone": "Zone de danger",
+            "deleteAccount": "Supprimer le compte",
+            "deleteAccountDescription": "Supprimez définitivement votre compte et toutes les données associées. Cette action est irréversible.",
+            "deleteAccountConfirm": "Supprimer votre compte ?",
+            "deleteAccountWarning": "Cela supprimera définitivement votre compte, toutes vos évaluations et données personnelles. Cette action ne peut pas être annulée.",
+            "typeDelete": "Tapez DELETE pour confirmer :",
+            "cancel": "Annuler",
+            "confirmDelete": "Supprimer le compte",
+            "deleting": "Suppression..."
+        }
     }
 }

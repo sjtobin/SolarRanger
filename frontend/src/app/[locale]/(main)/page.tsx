@@ -15,10 +15,10 @@ export default async function HomePage({ params }: HomePageProps) {
       {/* Hero Section */}
       <div className="flex flex-col items-center text-center mb-16">
         <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-          <span className="text-primary">Eco</span>Scout
+          <span className="text-primary">Solar</span>Scout
         </h1>
         <p className="text-xl text-muted-foreground max-w-2xl mb-8">
-          Powering the Future with Renewable Intelligence. Analyze solar and wind potential for any location.
+          Powering the Future with Renewable Intelligence. Analyze solar potential for any location.
         </p>
         <div className="flex gap-4">
           <Link
@@ -37,7 +37,7 @@ export default async function HomePage({ params }: HomePageProps) {
       </div>
 
       {/* Feature Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16 max-w-4xl mx-auto">
         <div className="bg-surface-dark border border-surface-border rounded-xl p-6">
           <div className="text-3xl mb-4">🗺️</div>
           <h3 className="text-lg font-semibold mb-2">Interactive Map</h3>
@@ -50,13 +50,6 @@ export default async function HomePage({ params }: HomePageProps) {
           <h3 className="text-lg font-semibold mb-2">Solar Analysis</h3>
           <p className="text-muted-foreground text-sm">
             Get detailed solar irradiance data with monthly breakdowns and optimal panel orientation.
-          </p>
-        </div>
-        <div className="bg-surface-dark border border-surface-border rounded-xl p-6">
-          <div className="text-3xl mb-4">💨</div>
-          <h3 className="text-lg font-semibold mb-2">Wind Assessment</h3>
-          <p className="text-muted-foreground text-sm">
-            Analyze wind patterns with directional distribution and seasonal variations.
           </p>
         </div>
       </div>

@@ -24,7 +24,8 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         
         <div className="relative z-10 max-w-xl mb-8">
           <div className="flex items-center gap-2 mb-6">
-            <span className="text-white text-2xl font-bold tracking-tight">EcoScout</span>
+            <Leaf className="text-primary w-8 h-8" />
+            <span className="text-white text-2xl font-bold tracking-tight">SolarScout</span>
           </div>
           <h2 className="text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
             {t('marketingTitle')}
@@ -40,7 +41,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <div className="flex items-center justify-between pt-8 px-8 pb-0">
           <div className="flex items-center gap-2 md:hidden">
             <Leaf className="text-primary w-8 h-8" />
-            <span className="text-foreground text-xl font-bold">EcoScout</span>
+            <span className="text-foreground text-xl font-bold">SolarScout</span>
           </div>
           <div className="flex items-center gap-4 ml-auto">
             <ThemeToggle />
@@ -48,13 +49,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center px-8 sm:px-12 lg:px-20 py-12">
+        <div className="flex-1 flex flex-col justify-start md:justify-center px-8 sm:px-12 lg:px-20 py-12">
           {children}
         </div>
 
         <div className="mt-auto pt-10 px-8 pb-8 text-center md:text-left">
           <p className="text-xs text-muted-foreground">
-            © 2026 EcoScout Inc. All rights reserved.
+            © 2026 SolarScout Inc. All rights reserved.
           </p>
         </div>
       </div>

@@ -45,7 +45,7 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  /* EcoScout Custom Colors - Linked to CSS Variables */
+  /* SolarScout Custom Colors - Linked to CSS Variables */
   --color-background-dark: var(--background);
   /* Note: kept name for compat, mapped to dynamic bg */
   --color-surface-dark: var(--surface-dark);
@@ -69,8 +69,8 @@
   --popover: #FFFFFF;
   --popover-foreground: #0F172A;
 
-  --primary: #22C55E;
-  /* Tailwind Green-500 */
+  --primary: #10B981;
+  /* Tailwind Emerald-500 (More vivid) */
   --primary-foreground: #FFFFFF;
 
   --secondary: #F1F5F9;
@@ -170,7 +170,7 @@
   }
 }
 
-/* EcoScout Utility Classes using CSS Variables */
+/* SolarScout Utility Classes using CSS Variables */
 @layer utilities {
   .bg-background-dark {
     background-color: var(--background);
