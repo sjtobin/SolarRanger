@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MapPin, Trash2, ArrowRight, Plus, Loader2 } from 'lucide-react';
+import { MapPin, Trash2, Plus, Loader2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { assessmentService } from '@/services/mockAssessmentService';
@@ -83,7 +83,7 @@ export function SavedAssessmentsList() {
       </div>
 
       {/* Assessment Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {assessments.map((assessment) => (
           <Card key={assessment.id} className="p-4 hover:border-primary/50 transition-colors">
             {/* Header */}
@@ -116,22 +116,22 @@ export function SavedAssessmentsList() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 gap-2 mb-4 text-sm">
-              <div className="bg-surface-dark rounded p-2">
-                <p className="text-muted-foreground text-xs">{t('area')}</p>
-                <p className="font-medium">{assessment.areaHectares.toFixed(2)} ha</p>
+            <div className="grid grid-cols-2 gap-1.5 mb-2">
+              <div className="bg-surface-dark rounded-lg p-2">
+                <p className="text-muted-foreground text-sm mb-0">{t('area')}</p>
+                <p className="text-lg font-semibold text-primary">{assessment.areaHectares.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">ha</span></p>
               </div>
-              <div className="bg-surface-dark rounded p-2">
-                <p className="text-muted-foreground text-xs">{t('capacity')}</p>
-                <p className="font-medium">{(assessment.systemSizeKW / 1000).toFixed(2)} MWp</p>
+              <div className="bg-surface-dark rounded-lg p-2">
+                <p className="text-muted-foreground text-sm mb-0">{t('capacity')}</p>
+                <p className="text-lg font-semibold text-primary">{(assessment.systemSizeKW / 1000).toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MWp</span></p>
               </div>
-              <div className="bg-surface-dark rounded p-2">
-                <p className="text-muted-foreground text-xs">{t('energy')}</p>
-                <p className="font-medium">{assessment.annualEnergyMWh.toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh</p>
+              <div className="bg-surface-dark rounded-lg p-2">
+                <p className="text-muted-foreground text-sm mb-0">{t('energy')}</p>
+                <p className="text-lg font-semibold text-primary">{assessment.annualEnergyMWh.toLocaleString(undefined, { maximumFractionDigits: 0 })} <span className="text-sm font-normal text-muted-foreground">MWh</span></p>
               </div>
-              <div className="bg-surface-dark rounded p-2">
-                <p className="text-muted-foreground text-xs">{t('revenue')}</p>
-                <p className="font-medium">€{assessment.annualRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+              <div className="bg-surface-dark rounded-lg p-2">
+                <p className="text-muted-foreground text-sm mb-0">{t('revenue')}</p>
+                <p className="text-lg font-semibold text-primary">€{assessment.annualRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
               </div>
             </div>
 
@@ -142,7 +142,6 @@ export function SavedAssessmentsList() {
               onClick={() => handleView(assessment)}
             >
               {t('viewDetails')}
-              <ArrowRight className="w-4 h-4" />
             </Button>
           </Card>
         ))}

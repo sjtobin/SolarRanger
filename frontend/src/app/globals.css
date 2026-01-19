@@ -200,12 +200,12 @@
 
 /* Mapbox Customization to prevent Navbar overlap */
 .mapboxgl-ctrl-top-right {
-  top: 100px !important;
+  top: 70px !important;
   right: 16px !important;
 }
 
 .mapboxgl-ctrl-top-left {
-  top: 100px !important;
+  top: 70px !important;
   left: 16px !important;
 }
 
@@ -226,8 +226,8 @@
 
 /* Mapbox Geocoder Customization */
 .mapboxgl-ctrl-geocoder {
-  width: 300px !important;
-  max-width: 300px !important;
+  width: 240px !important;
+  max-width: 240px !important;
   font-family: var(--font-sans) !important;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
   border-radius: var(--radius) !important;

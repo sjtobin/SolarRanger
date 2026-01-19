@@ -59,9 +59,9 @@ export function AreaInfoPanel() {
   };
 
   return (
-    <Card className="absolute bottom-10 right-4 bg-background/90 backdrop-blur p-4 rounded-lg border border-border shadow-lg z-10 w-72">
+    <Card className="absolute bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-72 bg-background/90 backdrop-blur p-3 md:p-4 rounded-lg border border-border shadow-lg z-10 transition-all">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
           <Square className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-semibold">Selected Area</h3>
@@ -78,23 +78,23 @@ export function AreaInfoPanel() {
       </div>
 
       {/* Area Information */}
-      <div className="space-y-3">
+      <div className="space-y-2 md:space-y-3">
         {/* Area Size */}
-        <div className="bg-surface-dark rounded-lg p-3">
-          <p className="text-xs text-muted-foreground mb-1">Area Size</p>
+        <div className="bg-surface-dark rounded-lg p-2 md:p-3">
+          <p className="text-[10px] md:text-xs text-muted-foreground mb-1">Area Size</p>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-primary">
+            <span className="text-xl md:text-2xl font-bold text-primary">
               {selectedAreaHectares.toFixed(2)}
             </span>
-            <span className="text-sm text-muted-foreground">hectares</span>
+            <span className="text-xs md:text-sm text-muted-foreground">hectares</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-[10px] md:text-xs text-muted-foreground mt-0.5">
             ({areaAcres.toFixed(2)} acres)
           </p>
         </div>
 
         {/* Center Coordinates & Vertices */}
-        <div className="flex justify-between items-center text-xs text-muted-foreground">
+        <div className="flex justify-between items-center text-[10px] md:text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
              <MapPin className="w-3 h-3" />
              <span>
@@ -106,8 +106,9 @@ export function AreaInfoPanel() {
 
         {/* Analyze Button */}
         <Button 
-          className="w-full mt-2" 
+          className="w-full mt-1" 
           variant="default"
+          size="sm"
           onClick={handleAnalyze}
         >
           <Activity className="mr-2 h-4 w-4" />

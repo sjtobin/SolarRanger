@@ -44,36 +44,25 @@ export function SolarChart({ data, className }: SolarChartProps) {
         <BarChart
           data={data}
           margin={{
-            top: 20,
-            right: 30,
-            left: 40,
-            bottom: 5,
+            top: 10,
+            right: 0,
+            left: -20,
+            bottom: 0,
           }}
         >
           <CartesianGrid strokeDasharray="3 3" opacity={0.1} vertical={false} />
           <XAxis 
             dataKey="month" 
-            tick={{ fill: '#94a3b8', fontSize: 12 }} 
+            tick={{ fill: '#94a3b8', fontSize: 10 }} 
             axisLine={false}
             tickLine={false}
+            interval={0}
           />
           <YAxis 
             tick={{ fill: '#94a3b8', fontSize: 12 }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
-            label={{ 
-              value: t('energyAxisLabel'), 
-              position: 'insideLeft',
-              angle: -90,
-              offset: 0,
-              style: { 
-                textAnchor: 'middle', 
-                fill: '#94a3b8', 
-                fontSize: '12px', 
-                fontWeight: 500 
-              }
-            }} 
+            tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`} 
           />
           <Tooltip 
             cursor={false}
