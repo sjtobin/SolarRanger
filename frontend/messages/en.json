@@ -160,5 +160,16 @@
       "confirmDelete": "Delete Account",
       "deleting": "Deleting..."
     }
+  },
+  "landing": {
+    "heroTitle": "SolarScout",
+    "heroSubtitle": "Powering the Future with Renewable Intelligence. Analyze solar potential for any location with precision.",
+    "getStarted": "Get Started",
+    "interactiveMapTitle": "Interactive Map",
+    "interactiveMapDesc": "Draw polygons on 3D terrain to analyze any location for renewable energy potential.",
+    "solarAnalysisTitle": "Solar Analysis",
+    "solarAnalysisDesc": "Get detailed solar irradiance data with monthly breakdowns and optimal panel orientation.",
+    "roiCalcTitle": "ROI Calculation",
+    "roiCalcDesc": "Estimate energy production, financial returns, and CO2 savings for your project."
   }
 }

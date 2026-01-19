@@ -46,7 +46,7 @@ export function ProfileSettings() {
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-2 border-b border-surface-border pb-6">
-        <h1 className="text-3xl font-bold text-foreground tracking-tight">
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">
           {t('profile.title')}
         </h1>
         <p className="text-muted-foreground text-base max-w-2xl">

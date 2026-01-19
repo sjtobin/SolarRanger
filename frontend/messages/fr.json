@@ -160,5 +160,16 @@
             "confirmDelete": "Supprimer le compte",
             "deleting": "Suppression..."
         }
+    },
+    "landing": {
+        "heroTitle": "SolarScout",
+        "heroSubtitle": "Propulser l'avenir avec l'intelligence renouvelable. Analysez le potentiel solaire de n'importe quel endroit avec précision.",
+        "getStarted": "Commencer",
+        "interactiveMapTitle": "Carte Interactive",
+        "interactiveMapDesc": "Dessinez des polygones sur un terrain 3D pour analyser le potentiel d'énergie renouvelable de n'importe quel lieu.",
+        "solarAnalysisTitle": "Analyse Solaire",
+        "solarAnalysisDesc": "Obtenez des données détaillées sur l'irradiance solaire avec des répartitions mensuelles et une orientation optimale des panneaux.",
+        "roiCalcTitle": "Calcul du ROI",
+        "roiCalcDesc": "Estimez la production d'énergie, les rendements financiers et les économies de CO2 pour votre projet."
     }
 }

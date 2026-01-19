@@ -10,6 +10,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("nav");
+  const tLanding = await getTranslations("landing");
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] flex flex-col justify-center overflow-hidden">
@@ -23,12 +24,12 @@ export default async function HomePage({ params }: HomePageProps) {
 
       <div className="container relative z-10 mx-auto p-6 lg:px-12 xl:px-16">
         {/* Hero Section */}
-        <div className="flex flex-col items-center text-center mb-20">
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8">
+        <div className="flex flex-col items-center text-center mb-12">
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-8">
             <span className="text-primary">Solar</span>Scout
           </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mb-10 leading-relaxed">
-            Powering the Future with Renewable Intelligence. Analyze solar potential for any location with precision.
+          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 leading-relaxed">
+            {tLanding("heroSubtitle")}
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
@@ -58,9 +59,9 @@ export default async function HomePage({ params }: HomePageProps) {
               <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center mb-6 ring-1 ring-blue-500/20 group-hover:scale-110 transition-transform duration-300">
                 <MapIcon className="w-6 h-6 text-blue-500" />
               </div>
-              <h3 className="text-xl font-semibold mb-3">Interactive Map</h3>
+              <h3 className="text-xl font-semibold mb-3">{tLanding("interactiveMapTitle")}</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Draw polygons on 3D terrain to analyze any location for renewable energy potential.
+                {tLanding("interactiveMapDesc")}
               </p>
             </div>
           </div>
@@ -72,9 +73,9 @@ export default async function HomePage({ params }: HomePageProps) {
               <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-6 ring-1 ring-amber-500/20 group-hover:scale-110 transition-transform duration-300">
                 <Sun className="w-6 h-6 text-amber-500" />
               </div>
-              <h3 className="text-xl font-semibold mb-3">Solar Analysis</h3>
+              <h3 className="text-xl font-semibold mb-3">{tLanding("solarAnalysisTitle")}</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Get detailed solar irradiance data with monthly breakdowns and optimal panel orientation.
+                {tLanding("solarAnalysisDesc")}
               </p>
             </div>
           </div>
@@ -86,9 +87,9 @@ export default async function HomePage({ params }: HomePageProps) {
               <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-6 ring-1 ring-emerald-500/20 group-hover:scale-110 transition-transform duration-300">
                 <Zap className="w-6 h-6 text-emerald-500" />
               </div>
-              <h3 className="text-xl font-semibold mb-3">ROI Calculation</h3>
+              <h3 className="text-xl font-semibold mb-3">{tLanding("roiCalcTitle")}</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Estimate energy production, financial returns, and CO2 savings for your project.
+                {tLanding("roiCalcDesc")}
               </p>
             </div>
           </div>
