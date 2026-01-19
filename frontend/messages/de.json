@@ -23,7 +23,8 @@
         "settings": "Einstellungen",
         "projects": "Projekte",
         "analysis": "Analyse",
-        "help": "Hilfe"
+        "help": "Hilfe",
+        "logout": "Abmelden"
     },
     "auth": {
         "login": "Anmelden",
@@ -37,7 +38,9 @@
         "hasAccount": "Bereits ein Konto?",
         "signUpFree": "Kostenlos registrieren",
         "welcomeBack": "Willkommen zurück",
-        "enterDetails": "Bitte geben Sie Ihre Daten ein, um sich anzumelden."
+        "enterDetails": "Bitte geben Sie Ihre Daten ein, um sich anzumelden.",
+        "marketingTitle": "Die Zukunft mit erneuerbarer Intelligenz antreiben.",
+        "marketingDesc": "Analysieren Sie das Solar- und Windpotenzial mit unserer fortschrittlichen 3D-Kartierungstechnologie. Schließen Sie sich der nächsten Generation von Energiepionieren an."
     },
     "locale": {
         "en": "English",

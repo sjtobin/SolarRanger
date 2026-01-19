@@ -41,7 +41,6 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const chartRef = useRef<HTMLDivElement>(null);
 
   // Fetch location name on mount
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     reverseGeocode(lat, lng).then((result) => {
       setLocationName(result.placeName);

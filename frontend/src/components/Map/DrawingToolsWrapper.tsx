@@ -21,7 +21,6 @@ export function DrawingToolsWrapper() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsReady(true);
     } else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsReady(false);
     }
   }, [map]);

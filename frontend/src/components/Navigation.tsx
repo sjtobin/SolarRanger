@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import {
   Map,
@@ -12,7 +12,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAppStore } from "@/stores";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -27,9 +27,24 @@ interface NavItem {
 export default function Navigation() {
   const t = useTranslations("nav");
   const locale = useLocale();
+  const router = useRouter();
   const pathname = usePathname();
-  const { user } = useAppStore();
+  const { user, checkAuth, logout } = useAppStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace(`/${locale}/auth/login`);
+    setUserMenuOpen(false);
+  };
+
+  // Check if user is admin to show admin-only nav items
+  const isAdmin = user?.role === 'admin';
 
   const navItems: NavItem[] = [
     {
@@ -42,11 +57,12 @@ export default function Navigation() {
       label: t("dashboard"),
       icon: <LayoutDashboard className="w-5 h-5" />,
     },
-    {
+    // Team is only visible to Admin users
+    ...(isAdmin ? [{
       href: `/${locale}/team`,
       label: t("team"),
       icon: <Users className="w-5 h-5" />,
-    },
+    }] : []),
     {
       href: `/${locale}/settings`,
       label: t("settings"),
@@ -127,13 +143,45 @@ export default function Navigation() {
             <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border border-surface-darker" />
           </button>
 
-          {/* User Avatar */}
-          <button className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full" aria-label="User profile">
-            <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground">
-              {user?.fullName?.charAt(0) || "U"}
-            </div>
-            <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />
-          </button>
+          {/* User Avatar Dropdown */}
+          <div className="relative">
+            <button 
+              onClick={() => setUserMenuOpen(!userMenuOpen)}
+              className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full" 
+              aria-label="User profile"
+            >
+              <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
+                {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{user?.fullName?.charAt(0) || "U"}</span>
+                )}
+              </div>
+              <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />
+            </button>
+
+            {userMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setUserMenuOpen(false)}
+                />
+                <div className="absolute top-full right-0 mt-2 z-50 bg-surface-dark border border-surface-border rounded-lg shadow-xl overflow-hidden min-w-[160px] py-1">
+                  <div className="px-4 py-2 border-b border-surface-border">
+                    <p className="text-sm font-medium text-foreground truncate">{user?.fullName || 'User'}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-2"
+                  >
+                    <span>{t('logout') || 'Log Out'}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </header>
 

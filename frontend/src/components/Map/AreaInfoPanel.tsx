@@ -61,7 +61,7 @@ export function AreaInfoPanel() {
   return (
     <Card className="absolute bottom-10 right-4 bg-background/90 backdrop-blur p-4 rounded-lg border border-border shadow-lg z-10 w-72">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Square className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-semibold">Selected Area</h3>

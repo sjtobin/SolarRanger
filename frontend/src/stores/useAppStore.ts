@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { User } from '@/types/user';
+import { auth } from '@/lib/auth';
 
 interface AppState {
   user: User | null;
@@ -12,7 +13,9 @@ interface AppState {
   setLocale: (locale: 'en' | 'de' | 'fr') => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
-  logout: () => void;
+  login: (user: User) => void;
+  logout: () => Promise<void>;
+  checkAuth: () => Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -26,5 +29,21 @@ export const useAppStore = create<AppState>((set) => ({
   setLocale: (locale) => set({ locale }),
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  logout: () => set({ user: null, isAuthenticated: false }),
+  checkAuth: async () => {
+    try {
+      const user = await auth.getCurrentUser();
+      set({ user, isAuthenticated: !!user });
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      set({ user: null, isAuthenticated: false });
+    }
+  },
+  login: async (user: User) => {
+    // Note: Actual login API call happens in component, this just updates state
+    set({ user, isAuthenticated: true });
+  },
+  logout: async () => {
+    await auth.logout();
+    set({ user: null, isAuthenticated: false });
+  },
 }));
