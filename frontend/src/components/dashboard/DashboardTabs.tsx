@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,6 +29,7 @@ interface DashboardTabsProps {
 export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
   const searchParams = useSearchParams();
+  const router = useRouter();
   const assessmentId = searchParams.get('id');
   const lat = parseFloat(searchParams.get('lat') || '52.52');
   const lng = parseFloat(searchParams.get('lng') || '13.40');
@@ -104,7 +105,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors w-fit mb-1"
             onClick={(e) => {
               e.preventDefault();
-              window.location.href = window.location.pathname.replace(/\?.*/, '');
+              // Use router.push for client-side navigation (no full page reload)
+              const basePath = window.location.pathname.replace(/\?.*/, '');
+              router.push(basePath);
             }}
           >
             <ArrowLeft className="w-3 h-3" />
