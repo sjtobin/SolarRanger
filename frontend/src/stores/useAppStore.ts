@@ -8,11 +8,14 @@ interface AppState {
   isAuthenticated: boolean;
   locale: 'en' | 'de' | 'fr';
   sidebarOpen: boolean;
+  isChatOpen: boolean;
   setUser: (user: User | null) => void;
   setLoading: (loading: boolean) => void;
   setLocale: (locale: 'en' | 'de' | 'fr') => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  toggleChat: () => void;
+  setChatOpen: (open: boolean) => void;
   login: (user: User) => void;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
@@ -24,11 +27,14 @@ export const useAppStore = create<AppState>((set) => ({
   isAuthenticated: false,
   locale: 'en',
   sidebarOpen: true,
+  isChatOpen: false,
   setUser: (user) => set({ user, isAuthenticated: !!user }),
   setLoading: (isLoading) => set({ isLoading }),
   setLocale: (locale) => set({ locale }),
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
+  setChatOpen: (isChatOpen) => set({ isChatOpen }),
   checkAuth: async () => {
     try {
       const user = await auth.getCurrentUser();

@@ -226,5 +226,14 @@
         "solarAnalysisDesc": "Obtenez des données détaillées sur l'irradiance solaire avec des répartitions mensuelles et une orientation optimale des panneaux.",
         "roiCalcTitle": "Calcul du ROI",
         "roiCalcDesc": "Estimez la production d'énergie, les rendements financiers et les économies de CO2 pour votre projet."
+    },
+    "chat": {
+        "title": "SolarAssistant",
+        "subtitle": "Assistant solaire alimenté par l'IA",
+        "placeholder": "Posez une question sur l'énergie solaire...",
+        "send": "Envoyer",
+        "typing": "SolarAssistant écrit...",
+        "clearHistory": "Effacer l'historique",
+        "emptyState": "Posez-moi n'importe quelle question sur l'énergie solaire, les réglementations ou vos projets !"
     }
 }

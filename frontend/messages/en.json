@@ -226,5 +226,14 @@
     "solarAnalysisDesc": "Get detailed solar irradiance data with monthly breakdowns and optimal panel orientation.",
     "roiCalcTitle": "ROI Calculation",
     "roiCalcDesc": "Estimate energy production, financial returns, and CO2 savings for your project."
+  },
+  "chat": {
+    "title": "SolarAssistant",
+    "subtitle": "AI-powered solar energy assistant",
+    "placeholder": "Ask about solar energy...",
+    "send": "Send",
+    "typing": "SolarAssistant is typing...",
+    "clearHistory": "Clear history",
+    "emptyState": "Ask me anything about solar energy, regulations, or your projects!"
   }
 }

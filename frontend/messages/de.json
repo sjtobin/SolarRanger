@@ -226,5 +226,14 @@
         "solarAnalysisDesc": "Erhalten Sie detaillierte Solareinstrahlungsdaten mit monatlichen Aufschlüsselungen und optimaler Paneelausrichtung.",
         "roiCalcTitle": "ROI-Berechnung",
         "roiCalcDesc": "Schätzen Sie Energieproduktion, finanzielle Erträge und CO2-Einsparungen für Ihr Projekt."
+    },
+    "chat": {
+        "title": "SolarAssistant",
+        "subtitle": "KI-gestützter Solarenergie-Assistent",
+        "placeholder": "Fragen Sie zu Solarenergie...",
+        "send": "Senden",
+        "typing": "SolarAssistant tippt...",
+        "clearHistory": "Verlauf löschen",
+        "emptyState": "Fragen Sie mich alles über Solarenergie, Vorschriften oder Ihre Projekte!"
     }
 }

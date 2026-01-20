@@ -8,10 +8,10 @@ import {
   LayoutDashboard,
   Users,
   Settings,
-
   Menu,
   X,
   Leaf,
+  MessageSquare,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/stores";
@@ -121,11 +121,38 @@ export default function Navigation() {
         {/* Right Side Actions */}
         <div className="flex items-center gap-2 lg:gap-4">
           {/* Desktop Only Actions */}
-          <div className="hidden lg:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-2">
+            {/* Chat Toggle Button */}
+            <button
+              onClick={() => useAppStore.getState().toggleChat()}
+              className={cn(
+                "p-2 rounded-lg transition-colors",
+                useAppStore.getState().isChatOpen
+                  ? "bg-primary/20 text-primary"
+                  : "hover:bg-accent text-muted-foreground hover:text-foreground"
+              )}
+              title="SolarAssistant"
+            >
+              <MessageSquare className="w-5 h-5" />
+            </button>
             <ThemeToggle />
             <LocaleSwitcher />
             <div className="h-4 w-px bg-border" />
           </div>
+
+          {/* Mobile Chat Button (visible on all screens) */}
+          <button
+            onClick={() => useAppStore.getState().toggleChat()}
+            className={cn(
+              "lg:hidden p-2 rounded-lg transition-colors",
+              useAppStore.getState().isChatOpen
+                ? "bg-primary/20 text-primary"
+                : "hover:bg-accent text-muted-foreground hover:text-foreground"
+            )}
+            title="SolarAssistant"
+          >
+            <MessageSquare className="w-5 h-5" />
+          </button>
 
           {/* User Avatar Dropdown */}
           <div className="relative">
