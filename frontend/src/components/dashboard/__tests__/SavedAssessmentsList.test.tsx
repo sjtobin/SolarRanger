@@ -93,9 +93,9 @@ describe('SavedAssessmentsList', () => {
       expect(screen.getByText('Test Site 2')).toBeInTheDocument();
     });
     
-    // Check formatted values
-    expect(screen.getByText('10.50 ha')).toBeInTheDocument();
-    expect(screen.getByText('5.00 MWp')).toBeInTheDocument();
+    // Check formatted values - logic splits value and unit
+    expect(screen.getByText('10.50')).toBeInTheDocument();
+    expect(screen.getByText('5.00')).toBeInTheDocument();
   });
 
   it('navigates to dashboard on "View Details" click', async () => {

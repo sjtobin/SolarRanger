@@ -2,6 +2,14 @@ import { renderHook, act } from '@testing-library/react';
 import { useAppStore } from '../useAppStore';
 import type { User } from '@/types/user';
 
+// Mock auth service
+jest.mock('@/lib/auth', () => ({
+  auth: {
+    getCurrentUser: jest.fn(),
+    logout: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
 describe('useAppStore', () => {
   // Reset store before each test
   beforeEach(() => {
@@ -41,6 +49,7 @@ describe('useAppStore', () => {
       lastSeen: null,
       createdAt: new Date().toISOString(),
       updatedAt: null,
+      role: 'user',
     };
 
     act(() => {
@@ -112,7 +121,7 @@ describe('useAppStore', () => {
     expect(result.current.sidebarOpen).toBe(true);
   });
 
-  it('should logout and clear user state', () => {
+  it('should logout and clear user state', async () => {
     const { result } = renderHook(() => useAppStore());
     
     const mockUser: User = {
@@ -129,6 +138,7 @@ describe('useAppStore', () => {
       lastSeen: null,
       createdAt: new Date().toISOString(),
       updatedAt: null,
+      role: 'user',
     };
 
     act(() => {
@@ -137,8 +147,8 @@ describe('useAppStore', () => {
 
     expect(result.current.isAuthenticated).toBe(true);
 
-    act(() => {
-      result.current.logout();
+    await act(async () => {
+      await result.current.logout();
     });
 
     expect(result.current.user).toBeNull();

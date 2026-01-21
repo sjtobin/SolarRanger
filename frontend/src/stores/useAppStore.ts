@@ -22,8 +22,8 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  user: null,
-  isLoading: false,
+  user: null, // Initialize as null to match Server-Side Rendering (avoids hydration mismatch)
+  isLoading: true, // Start loading to show skeleton/loading state
   isAuthenticated: false,
   locale: 'en',
   sidebarOpen: true,
@@ -39,14 +39,14 @@ export const useAppStore = create<AppState>((set) => ({
     try {
       const user = await auth.getCurrentUser();
       set({ user, isAuthenticated: !!user });
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
+    } catch {
       set({ user: null, isAuthenticated: false });
+    } finally {
+      set({ isLoading: false });
     }
   },
   login: async (user: User) => {
-    // Note: Actual login API call happens in component, this just updates state
-    set({ user, isAuthenticated: true });
+    set({ user, isAuthenticated: true, isLoading: false });
   },
   logout: async () => {
     await auth.logout();

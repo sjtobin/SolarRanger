@@ -11,14 +11,25 @@ import { Camera } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 
 export function ProfileSettings() {
+  const { isLoading } = useAppStore();
+
+  if (isLoading) {
+    return <ProfileSettingsSkeleton />;
+  }
+
+  return <ProfileForm />;
+}
+
+function ProfileForm() {
   const t = useTranslations('settings');
   const { user, setUser } = useAppStore();
   
+  // Clean initialization: user is guaranteed to be loaded here
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-
+  // No useEffect needed anymore!
 
   const handleSave = async () => {
     if (!user) return;
@@ -118,6 +129,41 @@ export function ProfileSettings() {
         >
           {isSaving ? t('profile.saving') : saved ? t('profile.saved') : t('profile.saveChanges')}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+function ProfileSettingsSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2 border-b border-surface-border pb-6">
+        <div className="h-8 w-48 bg-surface-border animate-pulse rounded-lg" />
+        <div className="h-5 w-96 bg-surface-border animate-pulse rounded-lg" />
+      </div>
+
+      <div className="rounded-xl bg-surface-dark border border-surface-border p-6">
+        <div className="h-6 w-32 bg-surface-border animate-pulse rounded-lg mb-4" />
+        <div className="flex items-center gap-6">
+          <div className="h-20 w-20 rounded-full bg-surface-border animate-pulse" />
+          <div className="flex flex-col gap-2">
+            <div className="h-4 w-64 bg-surface-border animate-pulse rounded" />
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-surface-dark border border-surface-border p-6">
+        <div className="h-6 w-48 bg-surface-border animate-pulse rounded-lg mb-4" />
+        <div className="grid gap-6 max-w-md">
+          <div className="space-y-2">
+            <div className="h-5 w-24 bg-surface-border animate-pulse rounded" />
+            <div className="h-10 w-full bg-surface-border animate-pulse rounded-lg" />
+          </div>
+          <div className="space-y-2">
+            <div className="h-5 w-24 bg-surface-border animate-pulse rounded" />
+            <div className="h-10 w-full bg-surface-border animate-pulse rounded-lg" />
+          </div>
+        </div>
       </div>
     </div>
   );

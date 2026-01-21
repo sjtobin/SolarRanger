@@ -30,7 +30,7 @@ export default function Navigation() {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const { user, checkAuth, logout } = useAppStore();
+  const { user, checkAuth, logout, isLoading } = useAppStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
@@ -39,8 +39,9 @@ export default function Navigation() {
   }, [checkAuth]);
 
   const handleLogout = async () => {
-    await logout();
+    // Navigate first to avoid UI flash, then clear state
     router.replace(`/${locale}/auth/login`);
+    await logout();
     setUserMenuOpen(false);
   };
 
@@ -162,7 +163,9 @@ export default function Navigation() {
               aria-label="User profile"
             >
               <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
-                {user?.avatarUrl ? (
+                {isLoading ? (
+                  <div className="w-full h-full bg-surface-border animate-pulse" />
+                ) : user?.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
                 ) : (
@@ -180,8 +183,17 @@ export default function Navigation() {
                 />
                 <div className="absolute top-full right-0 mt-2 z-50 bg-surface-dark border border-surface-border rounded-lg shadow-xl overflow-hidden min-w-[160px] py-1">
                   <div className="px-4 py-2 border-b border-surface-border">
-                    <p className="text-sm font-medium text-foreground truncate">{user?.fullName || 'User'}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                    {isLoading ? (
+                      <div className="space-y-1">
+                        <div className="h-4 w-24 bg-surface-border animate-pulse rounded" />
+                        <div className="h-3 w-32 bg-surface-border animate-pulse rounded" />
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-sm font-medium text-foreground truncate">{user?.fullName || 'User'}</p>
+                        <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                      </>
+                    )}
                   </div>
                   <button
                     onClick={handleLogout}

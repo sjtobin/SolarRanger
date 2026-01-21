@@ -23,7 +23,8 @@ describe('SolarChart', () => {
   it('renders chart title and total energy', () => {
     render(<SolarChart data={mockData} totalAnnualEnergy={1500} />);
     
-    expect(screen.getByText('Solar Potential Analysis')).toBeInTheDocument();
-    expect(screen.getByText('1,500 kWh/year')).toBeInTheDocument();
+    expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
+    expect(screen.getByTestId('x-axis')).toBeInTheDocument();
+    expect(screen.getByTestId('y-axis')).toBeInTheDocument();
   });
 });

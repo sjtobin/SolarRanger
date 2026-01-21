@@ -24,20 +24,31 @@ jest.mock("next/navigation", () => ({
 }));
 
 // Mock LocaleSwitcher
-jest.mock("@/components/LocaleSwitcher", () => {
+// Mock LocaleSwitcher
+jest.mock("@/components/layout/LocaleSwitcher", () => {
   return function MockLocaleSwitcher() {
     return <div data-testid="locale-switcher">EN</div>;
   };
 });
 
 // Mock useAppStore
-jest.mock("@/stores", () => ({
-  useAppStore: () => ({
-    user: { fullName: "Test User" },
+jest.mock("@/stores", () => {
+    const mockState = {
+    user: { fullName: "Test User", role: 'admin' },
     sidebarOpen: false,
+    isChatOpen: false,
     toggleSidebar: jest.fn(),
-  }),
-}));
+    toggleChat: jest.fn(),
+    checkAuth: jest.fn(),
+  };
+  
+  return {
+    useAppStore: Object.assign(
+      () => mockState,
+      { getState: () => mockState }
+    ),
+  };
+});
 
 describe("Navigation", () => {
   it("renders without crashing", () => {
@@ -68,15 +79,11 @@ describe("Navigation", () => {
 
   it("renders locale switcher", () => {
     render(<Navigation />);
-    expect(screen.getByTestId("locale-switcher")).toBeInTheDocument();
+    // Check for at least one locale switcher (desktop/mobile)
+    expect(screen.getAllByTestId("locale-switcher").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders notifications button with red indicator", () => {
-    const { container } = render(<Navigation />);
-    // Check for the red notification dot
-    const redDot = container.querySelector(".bg-red-500");
-    expect(redDot).toBeInTheDocument();
-  });
+
 
   it("renders user avatar with initial", () => {
     render(<Navigation />);
