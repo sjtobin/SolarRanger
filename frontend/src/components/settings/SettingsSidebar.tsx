@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations, useLocale } from 'next-intl';
 import { User, Shield, ShieldCheck, LogOut } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAppStore } from '@/stores/useAppStore';
@@ -17,10 +17,14 @@ const navItems = [
 export function SettingsSidebar() {
   const t = useTranslations('settings');
   const pathname = usePathname();
+  const router = useRouter();
+  const locale = useLocale();
   const { user, logout } = useAppStore();
 
-
-
+  const handleLogout = async () => {
+    await logout();
+    router.push(`/${locale}/auth/login`);
+  };
   const isActive = (href: string) => {
     // Remove locale prefix for comparison
     const pathWithoutLocale = pathname.replace(/^\/[a-z]{2}/, '');
@@ -86,7 +90,7 @@ export function SettingsSidebar() {
       {/* Sign Out */}
       <div className="mt-auto pt-6 border-t border-surface-border">
         <button
-          onClick={() => logout()}
+          onClick={handleLogout}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-all w-full"
         >
           <LogOut className="h-5 w-5" />

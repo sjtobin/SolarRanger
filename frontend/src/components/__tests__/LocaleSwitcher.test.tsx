@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import LocaleSwitcher from "../LocaleSwitcher";
+import LocaleSwitcher from "../layout/LocaleSwitcher";
 
 // Mock next-intl
 jest.mock("next-intl", () => ({

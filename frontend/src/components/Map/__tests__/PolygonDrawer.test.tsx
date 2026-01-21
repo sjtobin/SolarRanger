@@ -20,15 +20,24 @@ jest.mock('@turf/area', () => jest.fn(() => 50000)); // 5 hectares in m²
 jest.mock('@turf/boolean-valid', () => jest.fn(() => true));
 
 // Mock useMapStore
-jest.mock('@/stores/useMapStore', () => ({
-  useMapStore: jest.fn(),
-  MAP_CONFIG: {
-    maxBounds: [
-      [5.87, 47.27],
-      [15.04, 55.06],
-    ],
-  },
-}));
+jest.mock('@/stores/useMapStore', () => {
+  const mockState = {
+    selectedPolygon: null,
+    setSelectedPolygon: jest.fn(),
+  };
+  return {
+    useMapStore: Object.assign(
+      jest.fn(),
+      { getState: () => mockState }
+    ),
+    MAP_CONFIG: {
+      maxBounds: [
+        [5.87, 47.27],
+        [15.04, 55.06],
+      ],
+    },
+  };
+});
 
 describe('PolygonDrawer', () => {
   const mockSetSelectedPolygon = jest.fn();
@@ -173,9 +182,33 @@ describe('PolygonDrawer Event Handling', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    
+    // Setup useMapStore mock with getState properly wired
+    const mockStore = {
+      selectedPolygon: null,
+      setSelectedPolygon: mockSetSelectedPolygon,
+    };
+    
     (useMapStore as unknown as jest.Mock).mockReturnValue({
       setSelectedPolygon: mockSetSelectedPolygon,
+      getState: () => mockStore,
     });
+    // Also update the module level mock's getState if possible, or just rely on the component using the hook or the store.
+    // Wait, the component imports useMapStore, so if it calls useMapStore.getState(), it needs the module export.
+    // The previous mock at top of file had its own state. 
+    // We need to override the behavior in beforeEach.
+    
+    // We need to access the module mock we defined at the top.
+    // Since we mocked the module, we can access useMapStore.getState
+    // But safely, let's redefine the mock implementation for useMapStore completely here?
+    // Actually, `useMapStore.getState` needs to return an object where `setSelectedPolygon` IS `mockSetSelectedPolygon`.
+    
+    // Redefine the getState on the mocked function?
+    (useMapStore as any).getState = () => ({
+       selectedPolygon: null,
+       setSelectedPolygon: mockSetSelectedPolygon
+    });
+
     (area as jest.Mock).mockReturnValue(50000); // 5 hectares
     (booleanValid as jest.Mock).mockReturnValue(true);
   });
