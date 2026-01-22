@@ -1,5 +1,9 @@
+import type { UserRole } from './user';
+
 export type OnlineStatus = 'online' | 'offline' | 'away';
-export type UserRole = 'admin' | 'user';
+
+// Re-export UserRole for convenience
+export type { UserRole };
 
 export interface TeamMember {
   id: string;

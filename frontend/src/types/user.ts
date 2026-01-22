@@ -19,14 +19,6 @@ export interface User {
   updatedAt: string | null;
 }
 
-export interface TeamMember {
-  id: string;
-  user: User;
-  status: 'pending' | 'accepted' | 'rejected';
-  createdAt: string;
-  acceptedAt: string | null;
-}
-
 export interface LoginEvent {
   id: string;
   timestamp: string;

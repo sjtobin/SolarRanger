@@ -64,7 +64,9 @@ export interface ChatRequest {
   conversationId?: string;
 }
 
-export interface ChatResponse {
+// Note: For Backend RAG API (extended version with sources)
+// Current mock uses simpler ChatResponse from types/chat.ts
+export interface ApiChatResponse {
   id: string;
   message: string;
   sources: string[];
