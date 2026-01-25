@@ -6,16 +6,19 @@ services:
     networks:
       - skynet
 
-  nginx:
-    build: ./requirements/nginx
-    container_name: nginx
+  frontend:
+    build: ./requirements/frontend
+    container_name: frontend
     restart: always
     ports:
-      - "443:443"
-      - "80:80"
+      - "80:3000"
+    environment:
+      - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN} 
+    cap_add:
+      - NET_BIND_SERVICE
     networks:
       - skynet
-      
+
   redis:
     build: ./requirements/redis
     container_name: job_queue
