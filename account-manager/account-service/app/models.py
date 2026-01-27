@@ -1,0 +1,25 @@
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import Column, String, Boolean, DateTime, Enum
+from sqlalchemy.dialects.postgresql import UUID
+from database import Base
+
+
+class User(Base):
+	__tablename__ = "users"
+
+	id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+	email = Column(String, unique=True, nullable=False)
+	fullName = Column(String, nullable=False)
+	role = Column(Enum("admin", "user", name="user_roles"), default="user", nullable=False)
+	avatarUrl = Column(String, nullable=True)
+	locale = Column(Enum("en", "de", "fr", name="locales"), default="en", nullable=False)
+	oauthProvider = Column(String, nullable=True)
+	totpEnabled = Column(Boolean, default=False, nullable=False)
+	isActive = Column(Boolean, default=True, nullable=False)
+	isVerified = Column(Boolean, default=False, nullable=False)
+	isOnline = Column(Boolean, default=False, nullable=False)
+	lastSeen = Column(DateTime, nullable=True)
+	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
+	hashedPassword = Column(String, nullable=False)

@@ -1,0 +1,13 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# PROD! in dev /app is mounted to make --reload in CMD possible(swagger UI)
+# COPY app ./app
+
+#for production delete --reload and change to app.main:app
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

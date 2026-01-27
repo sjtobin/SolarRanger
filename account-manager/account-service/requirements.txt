@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+passlib[bcrypt]==1.7.4
+python-jose
+bcrypt==3.2.0
+pydantic[email]
+#passlib works like this with bcrypt version
+
