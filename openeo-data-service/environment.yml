@@ -1,0 +1,24 @@
+name: openeo-data-service
+channels:
+  - conda-forge
+channel-priority: strict
+
+dependencies:
+  - python=3.12
+  - fastapi=0.127
+  - uvicorn=0.40
+  - pydantic=2.12
+  - numpy=2.4
+  - pandas=2.3
+  - scipy=1.17
+  - gdal=3.12
+  - rasterio=1.4
+  - matplotlib=3.10
+  - pillow=12.1
+  - contextily=1.7
+  - pip=25.3
+  - pip:
+    - openeo==0.47
+    - python-dotenv==1.2
+    - httpx==0.28
+    - redis==7.1
