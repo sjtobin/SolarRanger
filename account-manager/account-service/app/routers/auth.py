@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from error import AppError, create_error
 
 from database import get_db
 from models import User
 from schemas import UserCreate, UserResponse
 from utils import hash_password
+from error import create_error
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -32,6 +34,9 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 		db.refresh(user)
 	except IntegrityError:
 		db.rollback()
-		raise HTTPException(status_code=400, detail="Email already registered")
+		raise create_error(
+			AppError.EMAIL_EXISTS,
+			details={"field": "email"}
+		)
 
 	return user
