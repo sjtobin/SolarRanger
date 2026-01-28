@@ -48,14 +48,31 @@ Response – 201 Created
 
 ⚠️ The role field will be "admin" only for the first user created in an empty database.
 
-Error Responses
-400 Bad Request
+# Error Responses
 
-Returned when the email address is already registered.
+- 400 Bad Request
+  when user enters not a EmailStr in email field
 
 {
-  "detail": "Email already registered"
+  "error_key": "validation.invalid_request",
+  "message": "value is not a valid email address: An email address must have an @-sign.",
+  "details": {
+    "field": "email"
+  }
 }
+
+- 409 Conflict
+  Returned when the email address is already registered.
+
+{
+  "error_key": "auth.email_exists",
+  "message": "Email already registered",
+  "details": {
+    "field": "email"
+  }
+}
+
+
 
 * Security Notes
 
