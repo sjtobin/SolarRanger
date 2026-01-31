@@ -1,9 +1,12 @@
 // User and authentication types
 
+export type UserRole = 'admin' | 'user';
+
 export interface User {
   id: string;
   email: string;
   fullName: string;
+  role: UserRole;
   avatarUrl: string | null;
   locale: 'en' | 'de' | 'fr';
   oauthProvider: string | null;
@@ -14,14 +17,6 @@ export interface User {
   lastSeen: string | null;
   createdAt: string;
   updatedAt: string | null;
-}
-
-export interface TeamMember {
-  id: string;
-  user: User;
-  status: 'pending' | 'accepted' | 'rejected';
-  createdAt: string;
-  acceptedAt: string | null;
 }
 
 export interface LoginEvent {

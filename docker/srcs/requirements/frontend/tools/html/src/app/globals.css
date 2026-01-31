@@ -45,47 +45,79 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  /* EcoScout Custom Colors */
-  --color-background-dark: #102216;
-  --color-surface-dark: #1c2e24;
-  --color-surface-darker: #111813;
-  --color-surface-border: #28392e;
-  --color-text-secondary: #9db9a6;
+  /* SolarScout Custom Colors - Linked to CSS Variables */
+  --color-background-dark: var(--background);
+  /* Note: kept name for compat, mapped to dynamic bg */
+  --color-surface-dark: var(--surface-dark);
+  --color-surface-darker: var(--surface-darker);
+  --color-surface-border: var(--surface-border);
+  --color-text-secondary: var(--text-secondary);
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  /* Modern Clean Light Theme (Slate + Emerald) */
+  --background: #EEF2F6;
+  /* Custom Slate-150 */
+  --foreground: #0F172A;
+  /* Slate-900 */
+
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+
+  --primary: #10B981;
+  /* Tailwind Emerald-500 (More vivid) */
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #F1F5F9;
+  /* Slate-100 */
+  --secondary-foreground: #0F172A;
+
+  --muted: #F1F5F9;
+  /* Slate-100 */
+  --muted-foreground: #64748B;
+  /* Slate-500 */
+
+  --accent: #F1F5F9;
+  /* Slate-100 */
+  --accent-foreground: #10B981;
+
+  --destructive: #EF4444;
+
+  --border: #CBD5E1;
+  /* Slate-300 */
+  --input: #CBD5E1;
+  --ring: #10B981;
+
+  --chart-1: #10B981;
+  --chart-2: #3B82F6;
+  --chart-3: #F59E0B;
+  --chart-4: #EF4444;
+  --chart-5: #8B5CF6;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #10B981;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F1F5F9;
+  --sidebar-accent-foreground: #0F172A;
+  --sidebar-border: #CBD5E1;
+  /* Slate-300 */
+  --sidebar-ring: #10B981;
+
+  /* Custom Surfaces */
+  --surface-dark: #FFFFFF;
+  /* Cards */
+  --surface-darker: #FFFFFF;
+  /* Navbar */
+  --surface-border: #CBD5E1;
+  /* Borders */
+  --text-secondary: #64748B;
+  /* Muted text */
 }
 
 .dark {
@@ -120,35 +152,100 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #28392e;
   --sidebar-ring: #13ec5b;
+
+  /* Custom Surfaces for Dark Mode (Restoring original values) */
+  --surface-dark: #1c2e24;
+  --surface-darker: #111813;
+  --surface-border: #28392e;
+  --text-secondary: #9db9a6;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
 }
 
-/* EcoScout Utility Classes */
+/* SolarScout Utility Classes using CSS Variables */
 @layer utilities {
   .bg-background-dark {
-    background-color: #102216;
+    background-color: var(--background);
+    /* Adapts to theme */
   }
+
   .bg-surface-dark {
-    background-color: #1c2e24;
+    background-color: var(--surface-dark);
   }
+
   .bg-surface-darker {
-    background-color: #111813;
+    background-color: var(--surface-darker);
   }
+
   .bg-surface-border {
-    background-color: #28392e;
+    background-color: var(--surface-border);
   }
+
   .border-surface-border {
-    border-color: #28392e;
+    border-color: var(--surface-border);
   }
+
   .text-text-secondary {
-    color: #9db9a6;
+    color: var(--text-secondary);
   }
+}
+
+/* Mapbox Customization to prevent Navbar overlap */
+.mapboxgl-ctrl-top-right {
+  top: 70px !important;
+  right: 16px !important;
+}
+
+.mapboxgl-ctrl-top-left {
+  top: 70px !important;
+  left: 16px !important;
+}
+
+/* Mapbox Control Size Increase */
+.mapboxgl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.mapboxgl-ctrl-icon {
+  background-size: 24px 24px !important;
+}
+
+/* Specific fix for Mapbox Draw icons ensuring they are centered and larger */
+.mapbox-gl-draw_ctrl-draw-btn {
+  background-size: 24px 24px !important;
+}
+
+/* Mapbox Geocoder Customization */
+.mapboxgl-ctrl-geocoder {
+  width: 240px !important;
+  max-width: 240px !important;
+  font-family: var(--font-sans) !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
+  border-radius: var(--radius) !important;
+}
+
+.mapboxgl-ctrl-geocoder--input {
+  height: 40px !important;
+  padding-left: 35px !important;
+}
+
+.mapboxgl-ctrl-geocoder--icon {
+  top: 8px !important;
+}
+
+.mapboxgl-ctrl-geocoder--icon-search {
+  left: 10px !important;
+}
+
+.mapboxgl-ctrl-geocoder--button {
+  top: 8px !important;
 }

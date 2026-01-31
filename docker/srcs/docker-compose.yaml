@@ -1,4 +1,17 @@
 services:
+  nginx:
+    build: ./requirements/nginx
+    container_name: nginx
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - skynet
+      - pubnet
+
   backend:
     build: ./requirements/backend
     container_name: backend
@@ -10,8 +23,6 @@ services:
     build: ./requirements/frontend
     container_name: frontend
     restart: always
-    ports:
-      - "80:3000"
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN} 
     cap_add:
@@ -30,12 +41,14 @@ services:
     build: ./requirements/poll
     container_name: poll
     restart: always
+    depends_on:
+      - redis
     networks:
       - skynet
 
-  test:
-    build: ./requirements/test
-    container_name: test
+  control:
+    build: ./requirements/control
+    container_name: control
     restart: always
     depends_on:
       - redis
@@ -43,5 +56,8 @@ services:
       - skynet
 
 networks:
+  pubnet:
+    driver: bridge
   skynet:
     driver: bridge
+    internal: true

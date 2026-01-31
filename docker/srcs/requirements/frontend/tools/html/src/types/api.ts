@@ -26,10 +26,6 @@ export interface SolarAnalysisRequest {
   includeTerrain?: boolean;
 }
 
-export interface WindAnalysisRequest {
-  polygon: Polygon;
-  hubHeights?: number[];
-}
 
 export interface ConstraintCheckRequest {
   polygon: Polygon;
@@ -40,7 +36,6 @@ export interface CreateAssessmentRequest {
   description?: string;
   polygon: Polygon;
   runSolarAnalysis?: boolean;
-  runWindAnalysis?: boolean;
 }
 
 export interface SearchRequest {
@@ -69,7 +64,9 @@ export interface ChatRequest {
   conversationId?: string;
 }
 
-export interface ChatResponse {
+// Note: For Backend RAG API (extended version with sources)
+// Current mock uses simpler ChatResponse from types/chat.ts
+export interface ApiChatResponse {
   id: string;
   message: string;
   sources: string[];
