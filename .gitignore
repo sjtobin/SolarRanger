@@ -1,0 +1,36 @@
+# Secrets
+secrets/
+.env
+.env.*
+*.key
+*.pem
+
+# Python
+__pycache__/
+.env/
+.envs/
+.conda/
+conda-bld/
+.ipynb_checkpoints/
+.mamba/
+.pkgs/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+myenv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Docker
+*.log
+
