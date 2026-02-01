@@ -43,9 +43,24 @@ def read_item(item_id: int, q: Union[str, None] = None):
 # set paths for POST requests
 @app.put("/items/{item_id}")
 def update_item(item_id: int, item: Item):
+
     match item_id:
         case 0:
             # r.xadd('test_post_queue', item.dict())
             # rather add all items as strings explicitly
             r.xadd('test_post_queue', {k: str(v) for k, v in item.dict().items()})
 
+#@app.put("/items/{item_id}")
+#def update_item(item_id: int, item: Item):
+#    print("=== FastAPI received request ===")
+#    print("item_id (path param):", item_id)
+#    print("item (body):", item.dict())
+#    print("Raw item JSON:", item.json())
+#    print("===============================")
+#
+#    match item_id:
+#        case 0:
+#            r.xadd('test_post_queue', {k: str(v) for k, v in item.dict().items()})
+#            #pass
+#
+#    return {"status": "received"}
