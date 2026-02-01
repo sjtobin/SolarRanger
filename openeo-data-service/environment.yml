@@ -1,7 +1,7 @@
 name: openeo-data-service
 channels:
   - conda-forge
-channel-priority: strict
+channel_priority: strict
 
 dependencies:
   - python=3.12
@@ -21,4 +21,4 @@ dependencies:
     - openeo==0.47
     - python-dotenv==1.2
     - httpx==0.28
-    - redis==7.1
+    - redis>=7.1,<7.2
