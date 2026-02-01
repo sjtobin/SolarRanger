@@ -16,9 +16,6 @@ from typing import Tuple, Optional, Dict, Any
 import openeo
 import tempfile
 import logging
-logging.basicConfig(level=logging.INFO)
-logging.getLogger("openeo").setLevel(logging.DEBUG)
-logging.getLogger("urllib3").setLevel(logging.WARNING)
 import time
 import requests
 from rasterio.warp import reproject, Resampling
@@ -38,13 +35,17 @@ class SolarDataProcessor:
         'limited': (0, 45)
     }
 
-    def __init__(self, s2_conn: openeo.Connection, era5_conn: openeo.Connection):
+    def __init__(self, s2_conn: openeo.Connection, era5_conn: openeo.Connection, *, verbose: bool = False, logger: logging.Logger | None = None):
         self.s2_conn = s2_conn
         self.era5_conn = era5_conn
-        print("s2_conn job list")
-        print("era52_conn job list")
-        print(s2_conn.list_jobs()[:5])
-        print(era5_conn.list_jobs()[:5])
+        self.verbose = verbose
+        self.logger = logger or logging.getLogger(__name__)
+
+        # Keep initialization quiet unless explicitly requested.
+        if self.verbose:
+            self.logger.debug("SolarDataProcessor initialized.")
+
+
 
     def _analyze_data_quality(self, arr: np.ndarray, data_type: str) -> Dict:
         """Analyze data quality and return statistics"""
@@ -106,18 +107,6 @@ class SolarDataProcessor:
                 }
             )
             print(f"  ✓ Found DEM collection: COPERNICUS_30")
-
-            # ========================================
-            # VERIFICATION OF BAND NAMES
-            # ========================================
-            try:
-                collection_metadata = self.s2_conn.describe_collection("COPERNICUS_30")
-                print(f"  📊 Collection metadata: {collection_metadata}")
-    
-            except Exception as e:
-                print(f"  ⚠ Could not fetch band metadata: {e}")
-            # ========================================
-
         except Exception as e:
             print(f"  ⚠ DEM collection error: {e}")
             print("  Using flat terrain assumption")
@@ -372,6 +361,7 @@ class SolarDataProcessor:
             time.sleep(poll_s)
 
         return None
+
 
     def _nan_box_blur(self, arr: np.ndarray, k: int = 11) -> np.ndarray:
         """
@@ -1274,4 +1264,3 @@ class SolarDataProcessor:
             recommendation += f" (Moderate confidence: {coverage:.0f}% data coverage)"
 
         return recommendation
-
