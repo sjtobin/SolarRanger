@@ -1,9 +1,9 @@
 """
 Generate and save heat map visualization
-TRULY parallelized data fetching
+with parallelized data fetching
 """
 
-from openeo_connect import connect_cdse, connect_eo4eu
+from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
 from solar_processor_hm_slope import SolarDataProcessor
 from pathlib import Path
 import numpy as np
