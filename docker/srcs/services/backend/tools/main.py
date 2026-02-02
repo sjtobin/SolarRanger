@@ -48,7 +48,7 @@ def update_item(item_id: int, item: Item):
         case 0:
             # r.xadd('test_post_queue', item.dict())
             # rather add all items as strings explicitly
-            r.xadd('test_post_queue', {k: str(v) for k, v in item.dict().items()})
+            r.xadd('openeo:jobs', {k: str(v) for k, v in item.dict().items()})
 
 #@app.put("/items/{item_id}")
 #def update_item(item_id: int, item: Item):

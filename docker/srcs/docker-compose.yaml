@@ -1,6 +1,6 @@
 services:
   nginx:
-    build: ./requirements/nginx
+    build: ./services/nginx
     container_name: nginx
     restart: always
     ports:
@@ -13,14 +13,79 @@ services:
       - pubnet
 
   backend:
-    build: ./requirements/backend
+    build: ./services/backend
     container_name: backend
     restart: always
     networks:
       - skynet
 
+  openeo-worker:
+    build: .
+    image: openeo-data-service:latest
+    user: "mambauser"
+    working_dir: /app
+    environment:
+      REDIS_URL: "redis://redis:6379/0"
+      OPENEO_EO4EU_URL: "https://umm-api.apps.eo4eu.eu/EO"
+      OPENEO_EO4EU_PROVIDER_ID: "keycloak"
+      OPENEO_EO4EU_CLIENT_ID: "openeo-platform-client"
+      OPENEO_CDSE_URL: "https://openeo.dataspace.copernicus.eu"
+      OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
+      OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      REDIS_REQUEST_STREAM: "openeo:jobs"
+      REDIS_REQUEST_GROUP: "openeo-workers"
+      REDIS_RESULT_STREAM: "openeo:results"
+      LOG_LEVEL: "INFO"
+      MPLCONFIGDIR: "/data/.cache/matplotlib"
+    volumes:
+      - openeo_secrets:/run/secrets:ro
+      - openeo_data:/data
+    depends_on:
+      - redis
+    networks:
+      - skynet
+      - pubnet
+
+  openeo-bootstrap-eo4eu:
+    image: openeo-data-service:latest
+    user: "0"
+    working_dir: /app
+    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu"]
+    environment:
+      OPENEO_EO4EU_URL: "https://umm-api.apps.eo4eu.eu/EO"
+      OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
+      OPENEO_EO4EU_PROVIDER_ID: "keycloak"
+      OPENEO_EO4EU_CLIENT_ID: "openeo-platform-client"
+    volumes:
+      - openeo_secrets:/run/secrets
+    ports:
+      - "1410:1410"
+    stdin_open: true
+    tty: true
+    profiles: ["bootstrap"]
+    networks:
+      - skynet
+      - pubnet
+
+  openeo-bootstrap-cdse:
+    image: openeo-data-service:latest
+    user: "0"
+    working_dir: /app
+    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse"]
+    environment:
+      OPENEO_CDSE_URL: "https://openeo.dataspace.copernicus.eu"
+      OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+    volumes:
+      - openeo_secrets:/run/secrets
+    stdin_open: true
+    tty: true
+    profiles: ["bootstrap"]
+    networks:
+      - skynet
+      - pubnet
+
   frontend:
-    build: ./requirements/frontend
+    build: ./services/frontend
     container_name: frontend
     restart: always
     environment:
@@ -31,14 +96,14 @@ services:
       - skynet
 
   redis:
-    build: ./requirements/redis
+    build: ./services/redis
     container_name: job_queue
     restart: always
     networks:
       - skynet
 
   poll:
-    build: ./requirements/poll
+    build: ./services/poll
     container_name: poll
     restart: always
     depends_on:
@@ -47,7 +112,7 @@ services:
       - skynet
 
   control:
-    build: ./requirements/control
+    build: ./services/control
     container_name: control
     restart: always
     depends_on:
@@ -61,3 +126,7 @@ networks:
   skynet:
     driver: bridge
     internal: true
+
+volumes:
+  openeo_secrets:
+  openeo_data:
