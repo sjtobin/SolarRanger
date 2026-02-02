@@ -1,0 +1,228 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { TeamMember, TeamStats as TeamStatsType, UserRole, OnlineStatus } from '@/types/team';
+import { teamService } from '@/lib/team';
+import { useAppStore } from '@/stores/useAppStore';
+import { TeamStats } from './TeamStats';
+import { TeamToolbar } from './TeamToolbar';
+import { TeamList } from './TeamList';
+import { InviteModal } from './InviteModal';
+import { EditUserModal } from './EditUserModal';
+import { DeleteUserDialog } from './DeleteUserDialog';
+import { Button } from '@/components/ui/button';
+import { Plus, ShieldAlert } from 'lucide-react';
+
+const ITEMS_PER_PAGE = 5;
+
+export function TeamPageClient() {
+  const t = useTranslations('team');
+  const router = useRouter();
+  const { user, isAuthenticated } = useAppStore();
+  
+  // State
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [stats, setStats] = useState<TeamStatsType>({ totalMembers: 0, onlineNow: 0, pendingInvites: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<UserRole | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<OnlineStatus | 'all'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  
+  // Edit/Delete modal state
+  const [editingUser, setEditingUser] = useState<TeamMember | null>(null);
+  const [deletingUser, setDeletingUser] = useState<TeamMember | null>(null);
+
+  // Admin check - redirect non-admin users
+  const isAdmin = user?.role === 'admin';
+
+  useEffect(() => {
+    // If not authenticated or not admin, redirect to dashboard
+    if (!isLoading && isAuthenticated && !isAdmin) {
+      router.push('/dashboard');
+    }
+  }, [isAdmin, isAuthenticated, isLoading, router]);
+
+  // Load data
+  useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const [membersData, statsData] = await Promise.all([
+          teamService.getMembers(),
+          teamService.getStats(),
+        ]);
+        setMembers(membersData);
+        setStats(statsData);
+      } catch (error) {
+        console.error('Failed to load team data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadData();
+
+    // Subscribe to status updates
+    const unsubscribe = teamService.subscribeToStatusUpdates((memberId, status) => {
+      setMembers((prev) =>
+        prev.map((m) => (m.id === memberId ? { ...m, status } : m))
+      );
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // Filtered members
+  const filteredMembers = useMemo(() => {
+    return members.filter((member) => {
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        if (
+          !member.fullName.toLowerCase().includes(query) &&
+          !member.email.toLowerCase().includes(query)
+        ) {
+          return false;
+        }
+      }
+
+      // Role filter
+      if (roleFilter !== 'all' && member.role !== roleFilter) {
+        return false;
+      }
+
+      // Status filter
+      if (statusFilter !== 'all' && member.status !== statusFilter) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [members, searchQuery, roleFilter, statusFilter]);
+
+  // Paginated members
+  const paginatedMembers = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredMembers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredMembers, currentPage]);
+
+  const totalPages = Math.ceil(filteredMembers.length / ITEMS_PER_PAGE);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter, statusFilter]);
+
+  const handleInviteSent = async () => {
+    // Refresh stats after invitation
+    const newStats = await teamService.getStats();
+    setStats(newStats);
+  };
+
+  // Handle Edit User
+  const handleEditUser = async (userId: string, data: { fullName: string; department: string; role: UserRole }) => {
+    await teamService.updateUser(userId, data);
+    // Refresh members list
+    const updatedMembers = await teamService.getMembers();
+    setMembers(updatedMembers);
+    // Refresh stats
+    const newStats = await teamService.getStats();
+    setStats(newStats);
+  };
+
+  // Handle Delete User
+  const handleDeleteUser = async (userId: string) => {
+    await teamService.removeMember(userId);
+    // Refresh members list
+    const updatedMembers = await teamService.getMembers();
+    setMembers(updatedMembers);
+    // Refresh stats
+    const newStats = await teamService.getStats();
+    setStats(newStats);
+  };
+
+  // Show access denied if not admin (after all hooks are called)
+  if (!isLoading && isAuthenticated && !isAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+        <ShieldAlert className="h-16 w-16 text-destructive" />
+        <h2 className="text-2xl font-bold">Access Denied</h2>
+        <p className="text-muted-foreground">You need Admin privileges to access this page.</p>
+        <Button onClick={() => router.push('/dashboard')}>
+          Go to Dashboard
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl md:text-4xl font-bold tracking-tight">{t('title')}</h1>
+          <p className="text-muted-foreground text-base">{t('description')}</p>
+        </div>
+        <Button
+          onClick={() => setIsInviteModalOpen(true)}
+          className="flex items-center gap-2 shadow-[0_0_20px_rgba(19,236,91,0.2)] hover:shadow-[0_0_30px_rgba(19,236,91,0.4)]"
+        >
+          <Plus className="h-5 w-5" />
+          {t('inviteColleague')}
+        </Button>
+      </div>
+
+      {/* Stats Cards */}
+      <TeamStats stats={stats} isLoading={isLoading} />
+
+      {/* Toolbar */}
+      <TeamToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        roleFilter={roleFilter}
+        onRoleFilterChange={setRoleFilter}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+      />
+
+      {/* Team List */}
+      <TeamList
+        members={paginatedMembers}
+        isLoading={isLoading}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        isAdmin={isAdmin}
+        onEditMember={(member) => setEditingUser(member)}
+        onDeleteMember={(member) => setDeletingUser(member)}
+      />
+
+      {/* Invite Modal */}
+      <InviteModal
+        isOpen={isInviteModalOpen}
+        onClose={() => setIsInviteModalOpen(false)}
+        onInviteSent={handleInviteSent}
+      />
+
+      {/* Edit User Modal */}
+      <EditUserModal
+        user={editingUser}
+        isOpen={!!editingUser}
+        onClose={() => setEditingUser(null)}
+        onSave={handleEditUser}
+      />
+
+      {/* Delete User Dialog */}
+      <DeleteUserDialog
+        user={deletingUser}
+        isOpen={!!deletingUser}
+        onClose={() => setDeletingUser(null)}
+        onConfirm={handleDeleteUser}
+      />
+    </div>
+  );
+}

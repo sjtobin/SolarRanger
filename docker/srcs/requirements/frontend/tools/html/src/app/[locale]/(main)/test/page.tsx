@@ -1,0 +1,167 @@
+//"use client";
+//
+//export default function TestPage() {
+//  const sendData = async () => {
+//    await fetch("/api/items/0", {
+//      method: "PUT",
+//      headers: { "Content-Type": "application/json" },
+//      body: JSON.stringify({
+//        user_id: "0",
+//        data: JSON.stringify({
+//          north: { lat: 51.52 },
+//          east: { lng: -0.01 },
+//          south: { lat: 51.48 },
+//          west: { lng: -0.17 },
+//        }),
+//      }),
+//    });
+//  };
+//
+//  return (
+//    <div style={{ padding: 20 }}>
+//      <h1>Backend Test Page</h1>
+//
+//      <button onClick={sendData}>Send test data</button>
+//    </div>
+//  );
+//}
+"use client";
+import { useEffect, useState } from "react";
+
+export default function TestPage() {
+  const [coordinates, setCoordinates] = useState(null);
+
+  useEffect(() => {
+    // Dynamically load Leaflet CSS
+    const leafletCSS = document.createElement("link");
+    leafletCSS.rel = "stylesheet";
+    leafletCSS.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    leafletCSS.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+    leafletCSS.crossOrigin = "";
+    document.head.appendChild(leafletCSS);
+
+    const drawCSS = document.createElement("link");
+    drawCSS.rel = "stylesheet";
+    drawCSS.href = "https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css";
+    document.head.appendChild(drawCSS);
+
+    // Dynamically load Leaflet JS
+    const leafletScript = document.createElement("script");
+    leafletScript.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    leafletScript.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+    leafletScript.crossOrigin = "";
+    
+    leafletScript.onload = () => {
+      const drawScript = document.createElement("script");
+      drawScript.src = "https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js";
+      
+      drawScript.onload = () => {
+        initMap();
+      };
+      
+      document.body.appendChild(drawScript);
+    };
+    
+    document.body.appendChild(leafletScript);
+
+    function initMap() {
+      const L = window.L;
+      const map = L.map('map').setView([51.505, -0.09], 13);
+      
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+
+      const items = new L.FeatureGroup();
+      map.addLayer(items);
+
+      const drawControl = new L.Control.Draw({
+        draw: {
+          rectangle: true,
+          polygon: false,
+          circle: false,
+          marker: false,
+          polyline: false,
+          circlemarker: false
+        },
+        edit: {
+          featureGroup: items,
+          edit: false
+        }
+      });
+      
+      map.addControl(drawControl);
+
+      map.on(L.Draw.Event.CREATED, function(e) {
+        items.clearLayers();
+        const layer = e.layer;
+        items.addLayer(layer);
+        
+        const bounds = layer.getBounds();
+        const ne = bounds.getNorthEast();
+        const sw = bounds.getSouthWest();
+        
+        const coords = {
+          north: { lat: parseFloat(ne.lat.toFixed(6)) },
+          east: { lng: parseFloat(ne.lng.toFixed(6)) },
+          south: { lat: parseFloat(sw.lat.toFixed(6)) },
+          west: { lng: parseFloat(sw.lng.toFixed(6)) }
+        };
+        
+        setCoordinates(coords);
+      });
+    }
+
+    return () => {
+      // Cleanup
+      const mapDiv = document.getElementById('map');
+      if (mapDiv) mapDiv.innerHTML = '';
+    };
+  }, []);
+
+  const sendData = async () => {
+    if (!coordinates) {
+      alert("Please draw a rectangle on the map first!");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/items/0", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: "0",
+          data: JSON.stringify(coordinates),
+        }),
+      });
+      
+      if (response.ok) {
+        alert("Data sent successfully!");
+      } else {
+        alert("Failed to send data");
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      alert("Error sending data");
+    }
+  };
+
+  return (
+    <div style={{ padding: 20 }}>
+      <h1>Map Coordinate Selector</h1>
+      <div id="map" style={{ height: 500, border: "2px solid #ddd", marginBottom: 15 }}></div>
+      <div style={{ padding: 15, background: "#f5f5f5", marginBottom: 15 }}>
+        <p>Use the rectangle tool in the top-left of the map to draw a rectangle</p>
+        {coordinates ? (
+          <pre>{JSON.stringify(coordinates, null, 2)}</pre>
+        ) : (
+          <p>Draw a rectangle to see coordinates</p>
+        )}
+      </div>
+      <button onClick={sendData} style={{ padding: "10px 20px", fontSize: 16 }}>
+        Send coordinates to API
+      </button>
+    </div>
+  );
+}
