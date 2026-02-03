@@ -8,6 +8,10 @@ WORKER_SERVICES = redis openeo-worker
 bootstrap: bootstrap-eo4eu bootstrap-cdse
 	@echo "✔ OpenEO authentication bootstrapped for EO4EU and CDSE"
 
+.PHONY: bootstrap-force
+bootstrap-force: bootstrap-eo4eu-force bootstrap-cdse-force
+	@echo "✔ OpenEO authentication force-bootstrapped for EO4EU and CDSE"
+
 .PHONY: bootstrap-eo4eu
 bootstrap-eo4eu:
 	@echo "▶ Bootstrapping EO4EU refresh token..."
@@ -36,7 +40,7 @@ up:
 	$(DCOMPOSE) -f $(COMPOSE) up -d
 
 down:
-	$(DCOMPOSE) -f $(COMPOSE) down
+	$(DCOMPOSE) -f $(COMPOSE) down --timeout 5
 
 clean: down
 	docker system prune -af
