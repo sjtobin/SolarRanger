@@ -40,7 +40,7 @@ def read_item(item_id: int, q: Union[str, None] = None):
         case _:  # default case
             return {"item_id": item_id, "q": q}
 
-# set paths for POST requests
+# set paths for PUT requests
 @app.put("/items/{item_id}")
 def update_item(item_id: int, item: Item):
 
