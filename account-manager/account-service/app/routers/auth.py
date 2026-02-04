@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from error import AppError, create_error
 
+from error import AppError, create_error
 from database import get_db
 from models import User
 from schemas import UserCreate, UserResponse, UserLogin
-from utils import hash_password, verify_password, create_access_token
+from utils import hash_password, verify_password, create_access_token, create_2fa_token
 from error import create_error
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -47,21 +48,43 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 
 #-----------------------LOGIN----------------------
 
-@router.post("/login", response_model=UserResponse)
-def login(user_in: UserLogin, response: Response, db: Session = Depends(get_db)):
+@router.post("/login")
+def login(user_in: UserLogin, db: Session = Depends(get_db)):
 	user = db.query(User).filter(User.email == user_in.email).first()
 	if not user or not verify_password(user_in.password, user.hashedPassword):
 		raise create_error(AppError.INVALID_CREDENTIALS)
 
 	if user.totpEnabled:
-		return Response(
-			content=f'{{"require2fa": true, "userId": "{user.id}"}}',
-			media_type="application/json",
-			status_code=status.HTTP_202_ACCEPTED
+		twofa_token = create_2fa_token({"sub": str(user.id)})
+		response = JSONResponse(
+			status_code=202,
+			content={"require2fa": True,
+					"userId": str(user.id)
+			}
 		)
+		response.set_cookie(
+			"2fa_token",
+			twofa_token,
+			httponly=True,
+			secure=True,
+			samesite="lax",
+			max_age=300
+		)
+		return response
+
+
+		# return Response(
+		# 	content=f'{{"require2fa": true, "userId": "{user.id}"}}',
+		# 	media_type="application/json",
+		# 	status_code=status.HTTP_202_ACCEPTED
+		# )
 
 	token_data = {"sub": str(user.id), "role": user.role}
 	token = create_access_token(token_data)
+	response = JSONResponse(
+		status_code=status.HTTP_200_OK,
+		content=UserResponse.model_validate(user).model_dump()
+	)
 	response.set_cookie(
 		key="auth_token",
 		value=token,
@@ -71,4 +94,4 @@ def login(user_in: UserLogin, response: Response, db: Session = Depends(get_db))
 		max_age=60*60*24
 	)
 
-	return user
+	return response

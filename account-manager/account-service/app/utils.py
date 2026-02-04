@@ -25,12 +25,22 @@ if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable not set")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
+TWOFA_TOKEN_EXPIRE_MINUTES = 5
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def create_2fa_token(data: dict) -> str:
+    payload = data.copy()
+    payload.update({
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=TWOFA_TOKEN_EXPIRE_MINUTES),
+        "type": "2fa"
+    })
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 def verify_totp_code(secret: str, code: str) -> bool:
     totp = pyotp.TOTP(secret)
@@ -48,6 +58,21 @@ def generate_backup_codes(n=10, length=8) -> list[str]:
         )
         codes.append(code)
     return codes
+
+def get_2fa_user(request: Request, db: Session = Depends(get_db)):
+    token = request.cookies.get("2fa_token")
+    if not token:
+        raise create_error(AppError.INVALID_2FA)
+################## stopped here
+    payload = decode_token(token)
+    if payload.get("type") != "2fa":
+        raise create_error(AppError.INVALID_2FA)
+
+    user = db.query(User).get(payload["sub"])
+    if not user:
+        raise create_error(AppError.INVALID_2FA)
+
+    return user
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     token = request.cookies.get("auth_token")
