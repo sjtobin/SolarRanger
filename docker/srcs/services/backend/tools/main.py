@@ -48,7 +48,7 @@ def _result_stream_poller():
                         continue
 
                     # Store status summary
-                    r.hset(f"job:{job_id}", mapping={
+                    r.hmset(f"job:{job_id}", {
                         "status": status,
                         "error_code": error_code or "",
                         "error_message": error_message or "",
@@ -109,7 +109,7 @@ def create_job(req: JobRequestIn):
     job_id = str(uuid.uuid4())
 
     now = str(time.time())
-    r.hset(f"job:{job_id}", mapping={
+    r.hmset(f"job:{job_id}", {
         "status": "QUEUED",
         "created_at": now,
         "updated_at": now,
@@ -190,6 +190,43 @@ def get_job_results(job_id: str):
         "metadata": result.get("metadata", {}),
     }
 
+@app.get("/jobs/{job_id}/results/{artifact_id}")
+def get_job_artifact(job_id: str, artifact_id: int):
+    data = r.hgetall(f"job:{job_id}")
+    if not data:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    payload = data.get("result_payload")
+    if not payload:
+        raise HTTPException(status_code=202, detail="Result not ready")
+
+    try:
+        result = json.loads(payload)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Invalid stored result payload")
+
+    artifacts = result.get("artifacts", [])
+    if artifact_id < 0 or artifact_id >= len(artifacts):
+        raise HTTPException(status_code=404, detail="Artifact not found")
+
+    a = artifacts[artifact_id]
+    path = a.get("path")
+    if not path:
+        raise HTTPException(status_code=500, detail="Malformed artifact")
+
+    # Minimal ownership check stub (dev-only)
+    current_user = os.getenv("DEFAULT_USER_ID", "dev-user")
+    job_user = result.get("user_id") or data.get("user_id")
+    if job_user and job_user != current_user:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    # Convert absolute /data/... path to /downloads/... URL
+    if not path.startswith("/data/"):
+        raise HTTPException(status_code=500, detail="Unexpected artifact path")
+
+    rel = path[len("/data/"):]
+    return {"download_url": f"/downloads/{quote(rel)}"}
+
 # # set paths to resources
 # @app.get("/items/{item_id}")
 # def read_item(item_id: int, q: Union[str, None] = None):
@@ -212,7 +249,7 @@ def cancel_job(job_id: str):
         raise HTTPException(status_code=404, detail="Job not found")
 
     now = str(time.time())
-    r.hset(f"job:{job_id}", mapping={
+    r.hmset(f"job:{job_id}", {
         "status": "CANCELLED",
         "updated_at": now,
     })
