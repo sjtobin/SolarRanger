@@ -1,14 +1,64 @@
 from typing import Union
-from fastapi import FastAPI
 from pydantic import BaseModel
+from urllib.parse import quote
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 import os
 import json
 import redis
+import time
 import uuid
+import logging
+import threading
 
 r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
+
+RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
+logger = logging.getLogger("backend")
+
+def _result_stream_poller():
+    last_id = "$"  # only new messages (no replays)
+    while True:
+        try:
+            msgs = r.xread({RESULT_STREAM: last_id}, count=1, block=5000)
+            if not msgs:
+                continue
+            for _stream, entries in msgs:
+                for msg_id, fields in entries:
+                    last_id = msg_id
+                    payload = fields.get("payload")
+                    job_id = fields.get("job_id")
+                    if not job_id or not payload:
+                        logger.warning("Result missing fields: id=%s fields=%s", msg_id, fields)
+                        continue
+                    try:
+                        result = json.loads(payload)
+                    except Exception:
+                        result = {}
+
+                    now = str(time.time())
+                    status = result.get("status", "UNKNOWN")
+                    error_code = result.get("error_code")
+                    error_message = result.get("error_message")
+
+                    # Cancelled status overrides!
+                    current_status = r.hget(f"job:{job_id}", "status")
+                    if current_status == "CANCELLED":
+                        continue
+
+                    # Store status summary
+                    r.hset(f"job:{job_id}", mapping={
+                        "status": status,
+                        "error_code": error_code or "",
+                        "error_message": error_message or "",
+                        "result_payload": payload,
+                        "finished_at": now,
+                        "updated_at": now,
+                    })
+        except Exception as exc:
+            logger.exception("Result poller error: %s", exc)
+            time.sleep(2)
 
 app = FastAPI()
 
@@ -29,28 +79,145 @@ class Item(BaseModel):
     user_id: str
     data: BBox
 
+class JobOptions(BaseModel):
+    basemap_zoom: int | None = None
+    use_local_scale: bool | None = None
+    fetch_concurrency: int | None = None
+    provider_delay_seconds: float | None = None
+    write_geotiff: bool | None = None
+    verbose: bool | None = None
+
 class JobRequestIn(BaseModel):
     bbox: BBox
+    product: str = "solar_potential"
+    options: JobOptions | None = None
+
+## HTTP routes
+@app.on_event("startup")
+def start_result_poller():
+    t = threading.Thread(target=_result_stream_poller, daemon=True)
+    t.start()
 
 # set root directory
 @app.get("/")
 def read_root():
     return {"ai": "ba"}
 
-# set paths to resources
-@app.get("/items/{item_id}")
-def read_item(item_id: int, q: Union[str, None] = None):
-    match item_id:
-        #        case 0:
-        #            return 
-        #                r.rpush('openEO_queue', 'dynamic_job_id')
-        #                r.json.set('dynamic_job_id',  {NE, NW, SE, SW})
-        case 1:
-            return {"name": "beebop", "style": 1}
-        case 2:
-            return {"name": "rocksteady", "style": 0}
-        case _:  # default case
-            return {"item_id": item_id, "q": q}
+@app.post("/jobs")
+def create_job(req: JobRequestIn):
+    user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
+    job_id = str(uuid.uuid4())
+
+    now = str(time.time())
+    r.hset(f"job:{job_id}", mapping={
+        "status": "QUEUED",
+        "created_at": now,
+        "updated_at": now,
+    })
+
+    payload = {
+        "schema_version": "1.0",
+        "user_id": user_id,
+        "job_id": job_id,
+        "bbox": req.bbox.model_dump(),
+        "product": req.product,
+    }
+
+    if req.options is not None:
+        payload["options"] = req.options.model_dump(exclude_none=True)
+
+    r.xadd("openeo:jobs", {"payload": json.dumps(payload)})
+    return {"job_id": job_id, "status": "QUEUED"}
+
+@app.get("/jobs/{job_id}")
+def get_job_status(job_id: str):
+    data = r.hgetall(f"job:{job_id}")
+    if not data:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return {
+        "job_id": job_id,
+        "status": data.get("status"),
+        "created_at": data.get("created_at"),
+#        "started_at": data.get("started_at"),
+        "finished_at": data.get("finished_at"),
+        "updated_at": data.get("updated_at"),
+        "error_code": data.get("error_code"),
+        "error_message": data.get("error_message"),
+    }
+
+@app.get("/jobs/{job_id}/results")
+def get_job_results(job_id: str):
+    data = r.hgetall(f"job:{job_id}")
+    if not data:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    status = data.get("status")
+    payload = data.get("result_payload")
+
+    if not payload:
+        # Job exists but no result yet
+        raise HTTPException(status_code=202, detail="Result not ready")
+
+    try:
+        result = json.loads(payload)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Invalid stored result payload")
+
+    artifacts = []
+    for idx, a in enumerate(result.get("artifacts", [])):
+        if not isinstance(a, dict):
+            raise HTTPException(status_code=500, detail=f"Invalid artifact at index {idx}")
+        # Worker artifact has: kind, path, mime
+        mime = a.get("mime")
+        kind = a.get("kind")
+        path = a.get("path")
+        if not mime or not kind or not path:
+            raise HTTPException(status_code=500, detail=f"Malformed artifact at index {idx}")
+        artifacts.append({
+            "id": str(idx),
+            "name": os.path.basename(path),
+            "type": mime,
+            "kind": kind,
+            "path": path,
+            # Placeholder:
+            "href": f"/jobs/{job_id}/results/{idx}",
+        })
+
+    return {
+        "job_id": job_id,
+        "status": result.get("status", status),
+        "artifacts": artifacts,
+        "metadata": result.get("metadata", {}),
+    }
+
+# # set paths to resources
+# @app.get("/items/{item_id}")
+# def read_item(item_id: int, q: Union[str, None] = None):
+#     match item_id:
+#         #        case 0:
+#         #            return 
+#         #                r.rpush('openEO_queue', 'dynamic_job_id')
+#         #                r.json.set('dynamic_job_id',  {NE, NW, SE, SW})
+#         case 1:
+#             return {"name": "beebop", "style": 1}
+#         case 2:
+#             return {"name": "rocksteady", "style": 0}
+#         case _:  # default case
+#             return {"item_id": item_id, "q": q}
+
+@app.delete("/jobs/{job_id}")
+def cancel_job(job_id: str):
+    data = r.hgetall(f"job:{job_id}")
+    if not data:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    now = str(time.time())
+    r.hset(f"job:{job_id}", mapping={
+        "status": "CANCELLED",
+        "updated_at": now,
+    })
+
+    return {"job_id": job_id, "status": "CANCELLED"}
 
 #    r.xadd(
 #            "openeo:jobs",
@@ -75,26 +242,26 @@ def read_item(item_id: int, q: Union[str, None] = None):
 #              }
 #            })
 
-@app.post("/items/{item_id}")
-# def create_job(req: JobRequestIn):
-def create_job(item_id: int, item: Item):
-    match item_id:
-        case 0:
-            user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
-            job_id = str(uuid.uuid4())
-
-            payload = {
-                "schema_version": "1.0",
-                "user_id": user_id,
-                "job_id": job_id,
-                "bbox": item.data.model_dump(),
-
-                "product": "solar_potential",
-            }
-
-            r.xadd("openeo:jobs", {"payload": json.dumps(payload)})
-
-    return {"job_id": job_id, "status": "QUEUED"}
+# @app.post("/items/{item_id}")
+# # def create_job(req: JobRequestIn):
+# def create_job(item_id: int, item: Item):
+#     match item_id:
+#         case 0:
+#             user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
+#             job_id = str(uuid.uuid4())
+# 
+#             payload = {
+#                 "schema_version": "1.0",
+#                 "user_id": user_id,
+#                 "job_id": job_id,
+#                 "bbox": item.data.model_dump(),
+# 
+#                 "product": "solar_potential",
+#             }
+# 
+#             r.xadd("openeo:jobs", {"payload": json.dumps(payload)})
+# 
+#     return {"job_id": job_id, "status": "QUEUED"}
 
 
 ## set paths for PUT requests
