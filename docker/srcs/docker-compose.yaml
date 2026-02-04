@@ -8,6 +8,8 @@ services:
     depends_on:
       - frontend
       - backend
+    volumes:
+      - openeo_data:/data:ro
     networks:
       - skynet
       - pubnet
