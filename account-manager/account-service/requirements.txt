@@ -6,5 +6,6 @@ passlib[bcrypt]==1.7.4
 python-jose
 bcrypt==3.2.0
 pydantic[email]
+pyotp
 #passlib works like this with bcrypt version
 

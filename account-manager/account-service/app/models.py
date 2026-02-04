@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Enum
+from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from database import Base
 
@@ -23,3 +23,5 @@ class User(Base):
 	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
 	hashedPassword = Column(String, nullable=False)
+	backupCodes = Column(JSON, nullable=True)
+	totpSecret = Column(String, nullable=True)

@@ -11,11 +11,48 @@ class AppError(Enum):
     EMAIL_EXISTS = {
         "error_key": "auth.email_exists",
         "message": "Email already registered",
-        "status_code": 409,
+        "status_code": 409
+    }
+
+    INVALID_CREDENTIALS = {
+        "error_key": "auth.invalid_credentials",
+        "message": "Invalid email or password",
+        "status_code": 401
+    }
+
+    USER_NOT_FOUND = {
+        "error_key": "auth.user_not_found",
+        "message": "User not found",
+        "status_code": 404
+    }
+
+    MISSING_AUTH_TOKEN = {
+        "error_key": "auth.missing_auth_token",
+        "message": "Missing auth token",
+        "status_code": 401
+    }
+
+    INVALID_TOKEN = {
+        "error_key": "auth.invalid_token",
+        "message": "Invalid auth token",
+        "status_code": 401
+    }
+
+    TWOFA_NOT_SETUP = {
+        "error_key": "auth.2fa_not_setup",
+        "message": "Two-factor authentication is not configured for this user",
+        "status_code": 400
+    }
+
+    INVALID_2FA = {
+        "error_key": "auth.2fa_invalid",
+        "message": "Code does not match",
+        "status_code": 401
     }
 
 
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
+
+def validation_exception_handler(request: Request, exc: RequestValidationError):
     # convert Pydantic errors into contract errors.
     # pydantic returns a list of errors so we just take first error
     # and get the last field.
@@ -35,7 +72,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     # This is maybe a bit too much and not needed but it makes
     # sure there is a fallback error in the contract format.
-async def http_exception_handler(request: Request, exc: HTTPException):
+def http_exception_handler(request: Request, exc: HTTPException):
     # if it already follows the contract, send as is
     if isinstance(exc.detail, dict) and "error_key" in exc.detail:
         return JSONResponse(
@@ -71,10 +108,3 @@ def create_error(
             "details": details or {},
         },
     )
-
-# def create_error(error_key: str, message: str, details: dict = {}, status_code: int = 400):
-#    return HTTPException(
-#        status_code=status_code,
-#        detail={"error_key": error_key, "message": message, "details": details}
-#     )
-

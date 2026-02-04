@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 from uuid import UUID
 
@@ -29,3 +29,21 @@ class UserResponse(BaseModel):
 	model_config = {
 		"from_attributes": True
 	}
+
+class UserLogin(BaseModel):
+	email: EmailStr
+	password: str
+
+class TwoFAVerify(BaseModel):
+	code: str
+
+class TwoFAEnable(BaseModel):
+	userId: UUID
+
+class TwoFADisable(BaseModel):
+	userId: UUID
+	password: str
+
+class TwoFABackupCodes(BaseModel):
+	codes: List[str]
+	createdAt: str

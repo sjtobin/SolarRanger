@@ -1,19 +1,23 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from error import AppError, create_error
 
 from database import get_db
 from models import User
-from schemas import UserCreate, UserResponse
-from utils import hash_password
+from schemas import UserCreate, UserResponse, UserLogin
+from utils import hash_password, verify_password, create_access_token
 from error import create_error
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
+#-----------------------REGISTER----------------------
+
 @router.post("/register", response_model=UserResponse, status_code=201)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
 	# Check if first user to assign admin role
+	# Attention: there could be data race for two 
+	# simultanous Requests for first User
 	is_first_user = db.query(User).count() == 0
 	role = "admin" if is_first_user else "user"
 
@@ -38,5 +42,33 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 			AppError.EMAIL_EXISTS,
 			details={"field": "email"}
 		)
+
+	return user
+
+#-----------------------LOGIN----------------------
+
+@router.post("/login", response_model=UserResponse)
+def login(user_in: UserLogin, response: Response, db: Session = Depends(get_db)):
+	user = db.query(User).filter(User.email == user_in.email).first()
+	if not user or not verify_password(user_in.password, user.hashedPassword):
+		raise create_error(AppError.INVALID_CREDENTIALS)
+
+	if user.totpEnabled:
+		return Response(
+			content=f'{{"require2fa": true, "userId": "{user.id}"}}',
+			media_type="application/json",
+			status_code=status.HTTP_202_ACCEPTED
+		)
+
+	token_data = {"sub": str(user.id), "role": user.role}
+	token = create_access_token(token_data)
+	response.set_cookie(
+		key="auth_token",
+		value=token,
+		httponly=True,
+		secure=True,
+		samesite="lax",
+		max_age=60*60*24
+	)
 
 	return user
