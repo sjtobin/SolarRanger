@@ -73,17 +73,11 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 		return response
 
 
-		# return Response(
-		# 	content=f'{{"require2fa": true, "userId": "{user.id}"}}',
-		# 	media_type="application/json",
-		# 	status_code=status.HTTP_202_ACCEPTED
-		# )
-
 	token_data = {"sub": str(user.id), "role": user.role}
 	token = create_access_token(token_data)
 	response = JSONResponse(
 		status_code=status.HTTP_200_OK,
-		content=UserResponse.model_validate(user).model_dump()
+		content=UserResponse.model_validate(user).model_dump(mode="json")
 	)
 	response.set_cookie(
 		key="auth_token",

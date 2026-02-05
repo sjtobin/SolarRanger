@@ -59,18 +59,26 @@ def generate_backup_codes(n=10, length=8) -> list[str]:
         codes.append(code)
     return codes
 
+def decode_token(token: str) -> dict:
+    return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+
 def get_2fa_user(request: Request, db: Session = Depends(get_db)):
     token = request.cookies.get("2fa_token")
     if not token:
-        raise create_error(AppError.INVALID_2FA)
-################## stopped here
+        raise create_error(AppError.MISSING_AUTH_TOKEN,
+                            details={"field": "2fa_token"}
+        )
     payload = decode_token(token)
     if payload.get("type") != "2fa":
-        raise create_error(AppError.INVALID_2FA)
+        raise create_error(AppError.INVALID_TOKEN,
+                            details={"field": "2fa_token"}
+        )
 
     user = db.query(User).get(payload["sub"])
     if not user:
-        raise create_error(AppError.INVALID_2FA)
+        raise create_error(AppError.USER_NOT_FOUND,
+                            details={ "field": "userId" }
+        )
 
     return user
 
@@ -78,7 +86,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     token = request.cookies.get("auth_token")
     if not token:
         raise create_error(AppError.MISSING_AUTH_TOKEN,
-                           detail={"field": "auth_token"}
+                           details={"field": "auth_token"}
         )
 
     try:
@@ -86,16 +94,16 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
         user_id: str = payload.get("sub")
         if user_id is None:
             raise create_error(AppError.INVALID_TOKEN,
-                               detail={"field": "auth_token"}
+                               details={"field": "auth_token"}
             )
     except JWTError:
         raise create_error(AppError.INVALID_TOKEN,
-                    detail={"field": "auth_token"}
+                            details={"field": "auth_token"}
         )
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise create_error(AppError.USER_NOT_FOUND,
-                    details={ "field": "userId" }
+                            details={ "field": "userId" }
         )
     return user
 
