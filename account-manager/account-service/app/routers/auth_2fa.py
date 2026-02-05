@@ -53,13 +53,14 @@ def verify_2fa_code(data: TwoFAVerify, current_user: User = Depends(get_2fa_user
         content=UserResponse.model_validate(current_user).model_dump(mode="json")
     )
     response.set_cookie(
-        "auth_token",
-        token,
+        key="auth_token",
+        value=token,
         httponly=True,
         secure=True,
         samesite="lax",
         max_age=60 * 60 * 24
     )
+    response.delete_cookie("2fa_token")
     return response
 
 # ----------------- ENABLE 2FA -----------------

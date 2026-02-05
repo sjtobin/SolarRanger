@@ -156,7 +156,6 @@ All 2FA endpoints are grouped under the following base path:
 
 /api/v1/auth/2fa
 
----
 
 ## Generate 2FA Secret
 
@@ -216,6 +215,17 @@ Response – 200 OK
   "createdAt": "2026-01-27T12:00:00Z",
   "updatedAt": null
 }
+
+and a cookie gets set
+
+    response.set_cookie(
+        key="auth_token",
+        value=token,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=60 * 60 * 24
+    )
 
 # Error Responses
 

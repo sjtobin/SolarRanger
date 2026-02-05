@@ -7,8 +7,9 @@ from error import AppError, create_error
 from database import get_db
 from models import User
 from schemas import UserCreate, UserResponse, UserLogin
-from utils import hash_password, verify_password, create_access_token, create_2fa_token
+from utils import hash_password, verify_password, create_access_token, create_2fa_token, get_current_user
 from error import create_error
+# from datetime import datetime, timezone
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -63,8 +64,8 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 			}
 		)
 		response.set_cookie(
-			"2fa_token",
-			twofa_token,
+			key="2fa_token",
+			value=twofa_token,
 			httponly=True,
 			secure=True,
 			samesite="lax",
@@ -89,3 +90,25 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 	)
 
 	return response
+
+#-----------------------ME----------------------
+
+@router.get("/me", response_model=UserResponse)
+def me(current_user: User = Depends(get_current_user)):
+	return current_user
+
+#-----------------------LOGOUT----------------------
+
+@router.post("/logout")
+def logout(response: Response):
+	response.delete_cookie(
+		key="auth_token",
+		secure=True,
+		samesite="lax"
+	)
+	response.delete_cookie(
+		key="2fa_token",
+		secure=True,
+		samesite="lax"
+	)
+	return

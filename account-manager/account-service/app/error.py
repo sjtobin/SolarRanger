@@ -53,7 +53,7 @@ class AppError(Enum):
 
 
 def validation_exception_handler(request: Request, exc: RequestValidationError):
-    # convert Pydantic errors into contract errors.
+    # convert Pydantic validation errors into contract errors.
     # pydantic returns a list of errors so we just take first error
     # and get the last field.
     first_error = exc.errors()[0]
