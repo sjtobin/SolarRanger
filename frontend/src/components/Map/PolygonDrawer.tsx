@@ -17,6 +17,8 @@ export interface PolygonDrawerProps {
   onPolygonUpdate?: (polygon: Polygon, areaHectares: number) => void;
   onPolygonDelete?: () => void;
   maxAreaHectares?: number;
+  minAreaHectares?: number;
+  maxVertices?: number;
   enabled?: boolean;
 }
 
@@ -115,7 +117,9 @@ export function PolygonDrawer({
   onPolygonComplete,
   onPolygonUpdate,
   onPolygonDelete,
-  maxAreaHectares = 1000,
+  maxAreaHectares = 100,
+  minAreaHectares = 0.01,
+  maxVertices = 5,
   enabled = true,
 }: PolygonDrawerProps) {
   const drawRef = useRef<MapboxDraw | null>(null);
@@ -125,6 +129,8 @@ export function PolygonDrawer({
   const onPolygonUpdateRef = useRef(onPolygonUpdate);
   const onPolygonDeleteRef = useRef(onPolygonDelete);
   const maxAreaHectaresRef = useRef(maxAreaHectares);
+  const minAreaHectaresRef = useRef(minAreaHectares);
+  const maxVerticesRef = useRef(maxVertices);
   
   // Keep refs up to date
   useEffect(() => {
@@ -132,7 +138,9 @@ export function PolygonDrawer({
     onPolygonUpdateRef.current = onPolygonUpdate;
     onPolygonDeleteRef.current = onPolygonDelete;
     maxAreaHectaresRef.current = maxAreaHectares;
-  }, [onPolygonComplete, onPolygonUpdate, onPolygonDelete, maxAreaHectares]);
+    minAreaHectaresRef.current = minAreaHectares;
+    maxVerticesRef.current = maxVertices;
+  }, [onPolygonComplete, onPolygonUpdate, onPolygonDelete, maxAreaHectares, minAreaHectares, maxVertices]);
 
   // Calculate area in hectares from a GeoJSON feature
   const calculateAreaHectares = useCallback((feature: Feature<Polygon>): number => {
@@ -213,14 +221,36 @@ export function PolygonDrawer({
       const feature = e.features[0] as Feature<Polygon>;
       if (!feature || feature.geometry.type !== 'Polygon') return;
 
+      const coordinates = feature.geometry.coordinates[0];
       const areaHectares = calculateAreaHectares(feature);
+
+
+
+      // Check vertex count (coordinates length includes the closing point, so we check > maxVertices + 1)
+      if (coordinates.length > maxVerticesRef.current + 1) {
+        if (drawRef.current && feature.id) {
+          drawRef.current.delete(feature.id as string);
+        }
+        toast.error('Too many corners', { 
+          description: `Please limit your area to ${maxVerticesRef.current} corners for better processing.` 
+        });
+        return;
+      }
+
+      // Delete all other features (only allow one polygon at a time)
+      const allFeatures = draw.getAll();
+      allFeatures.features.forEach((f) => {
+        if (f.id !== feature.id) {
+          draw.delete(f.id as string);
+        }
+      });
       
       // Validate polygon
       if (!booleanValid(feature)) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Invalid Area', { description: 'Polygon is self-intersecting or invalid' });
+        toast.error('Invalid Polygon', { description: 'The polygon intersects with itself. Please draw a simple shape.' });
         return;
       }
       
@@ -228,8 +258,18 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Invalid Area', { 
-          description: `Area exceeds maximum limit of ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+        toast.error('Area too large', { 
+          description: `Maximum area is ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+        });
+        return;
+      }
+
+      if (areaHectares < minAreaHectaresRef.current) {
+        if (drawRef.current && feature.id) {
+          drawRef.current.delete(feature.id as string);
+        }
+        toast.error('Area too small', { 
+          description: `Minimum area is ${minAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
         });
         return;
       }
