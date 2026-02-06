@@ -30,6 +30,9 @@ import { useEffect, useState } from "react";
 
 export default function TestPage() {
   const [coordinates, setCoordinates] = useState(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
   useEffect(() => {
     // Dynamically load Leaflet CSS
@@ -120,6 +123,28 @@ export default function TestPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!jobId) return;
+
+    const id = setInterval(async () => {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      const data = await res.json();
+      setJobStatus(data.status);
+
+      if (["SUCCEEDED", "FAILED", "CANCELLED"].includes(data.status)) {
+        clearInterval(id);
+        if (data.status === "SUCCEEDED") {
+          const r = await fetch(`/api/jobs/${jobId}/results`);
+          const rd = await r.json();
+          const first = rd.artifacts?.[0];
+          if (first?.download_url) setDownloadUrl(first.download_url);
+        }
+      }
+    }, 5000);
+
+    return () => clearInterval(id);
+  }, [jobId]);
+
   const sendData = async () => {
     if (!coordinates) {
       alert("Please draw a rectangle on the map first!");
@@ -127,15 +152,31 @@ export default function TestPage() {
     }
 
     try {
-      const response = await fetch("/api/items/0", {
-        method: "PUT",
+//      const response = await fetch("/api/items/0", {
+//        method: "PUT",
+//        headers: { "Content-Type": "application/json" },
+//        body: JSON.stringify({
+//          user_id: "0",
+//          data: JSON.stringify(coordinates),
+//        }),
+//      });
+      const response = await fetch("/api/jobs", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_id: "0",
-          data: JSON.stringify(coordinates),
+          bbox: {
+            north: coordinates.north.lat,
+            east: coordinates.east.lng,
+            south: coordinates.south.lat,
+            west: coordinates.west.lng,
+          },
         }),
       });
-      
+
+      const data = await response.json();
+      setJobId(data.job_id);
+      setJobStatus(data.status);
+
       if (response.ok) {
         alert("Data sent successfully!");
       } else {
@@ -157,6 +198,12 @@ export default function TestPage() {
           <pre>{JSON.stringify(coordinates, null, 2)}</pre>
         ) : (
           <p>Draw a rectangle to see coordinates</p>
+        )}
+	{jobStatus &&
+	  <p>Job status: {jobStatus}</p>
+	}
+      	{downloadUrl && (
+	  <p> Download: <a href={downloadUrl}>artifact</a> </p>
         )}
       </div>
       <button onClick={sendData} style={{ padding: "10px 20px", fontSize: 16 }}>
