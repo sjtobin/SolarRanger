@@ -7,9 +7,16 @@ from error import AppError, create_error
 from database import get_db
 from models import User
 from schemas import UserCreate, UserResponse, UserLogin
-from utils import hash_password, verify_password, create_access_token, create_2fa_token, get_current_user
+from utils import (
+	hash_password,
+	verify_password,
+	create_access_token,
+	create_2fa_token,
+	get_current_user,
+	optional_current_user
+)
 from error import create_error
-# from datetime import datetime, timezone
+from datetime import datetime, timezone
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -74,6 +81,11 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 		return response
 
 
+
+	user.isVerified = True
+	user.isOnline = True
+	db.commit()
+
 	token_data = {"sub": str(user.id), "role": user.role}
 	token = create_access_token(token_data)
 	response = JSONResponse(
@@ -100,7 +112,14 @@ def me(current_user: User = Depends(get_current_user)):
 #-----------------------LOGOUT----------------------
 
 @router.post("/logout")
-def logout(response: Response):
+def logout(response: Response, current_user: User | None = Depends(optional_current_user), db: Session = Depends(get_db)):
+	
+	if current_user:
+		current_user.isVerified = False
+		current_user.isOnline = False
+		current_user.lastSeen = datetime.now(timezone.utc)
+		db.commit()
+	
 	response.delete_cookie(
 		key="auth_token",
 		secure=True,

@@ -3,8 +3,23 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from database import get_db
 from models import User
-from utils import generate_totp_secret, verify_totp_code, generate_backup_codes, verify_password, format_totp_secret_for_display, get_current_user, get_2fa_user, create_access_token
-from schemas import TwoFAVerify, TwoFAEnable, TwoFADisable, TwoFABackupCodes, UserResponse
+from utils import (
+    generate_totp_secret,
+    verify_totp_code,
+    generate_backup_codes,
+    verify_password,
+    format_totp_secret_for_display,
+    get_current_user,
+    get_2fa_user,
+    create_access_token
+)
+from schemas import (
+    TwoFAVerify,
+    TwoFAEnable,
+    TwoFADisable,
+    TwoFABackupCodes,
+    UserResponse
+)
 from error import AppError, create_error
 from datetime import datetime, timezone
 import pyotp
@@ -45,6 +60,10 @@ def verify_2fa_code(data: TwoFAVerify, current_user: User = Depends(get_2fa_user
                            details={"field": "code"}
         )
 
+    current_user.isVerified = True
+    current_user.isOnline = True
+    db.commit()
+
     token_data = {"sub": str(current_user.id), "role": current_user.role}
     token = create_access_token(token_data)
 
@@ -61,6 +80,7 @@ def verify_2fa_code(data: TwoFAVerify, current_user: User = Depends(get_2fa_user
         max_age=60 * 60 * 24
     )
     response.delete_cookie("2fa_token")
+
     return response
 
 # ----------------- ENABLE 2FA -----------------
