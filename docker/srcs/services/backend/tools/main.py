@@ -173,14 +173,16 @@ def get_job_results(job_id: str):
         path = a.get("path")
         if not mime or not kind or not path:
             raise HTTPException(status_code=500, detail=f"Malformed artifact at index {idx}")
+        rel = path[len("/data/"):] if path.startswith("/data/") else None
+        if not rel:
+            raise HTTPException(status_code=500, detail=f"Unexpected artifact path at index {idx}")
         artifacts.append({
             "id": str(idx),
             "name": os.path.basename(path),
             "type": mime,
             "kind": kind,
             "path": path,
-            # Placeholder:
-            "href": f"/jobs/{job_id}/results/{idx}",
+            "download_url": f"/downloads/{quote(rel)}",
         })
 
     return {
