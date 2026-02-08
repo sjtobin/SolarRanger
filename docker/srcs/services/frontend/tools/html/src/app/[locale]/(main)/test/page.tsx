@@ -26,13 +26,15 @@
 //  );
 //}
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function TestPage() {
   const [coordinates, setCoordinates] = useState(null);
   const [jobId, setJobId] = useState<string | null>(null);
   const [jobStatus, setJobStatus] = useState<string | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const mapRef = useRef<any | null>(null);
+  const overlayRef = useRef<any | null>(null);
 
   useEffect(() => {
     // Dynamically load Leaflet CSS
@@ -70,7 +72,8 @@ export default function TestPage() {
     function initMap() {
       const L = window.L;
       const map = L.map('map').setView([51.505, -0.09], 13);
-      
+      mapRef.current = map;
+
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -136,14 +139,36 @@ export default function TestPage() {
         if (data.status === "SUCCEEDED") {
           const r = await fetch(`/api/jobs/${jobId}/results`);
           const rd = await r.json();
-          const first = rd.artifacts?.[0];
-          if (first?.download_url) setDownloadUrl(first.download_url);
+//          const first = rd.artifacts?.[0];
+//          if (first?.download_url) setDownloadUrl(first.download_url);
+          const overlay = rd.artifacts?.find((a: any) => a.name === "overlay_local.png");
+          if (overlay?.download_url) setDownloadUrl(overlay.download_url);
         }
       }
     }, 5000);
 
     return () => clearInterval(id);
   }, [jobId]);
+
+  useEffect(() => {
+    if (!downloadUrl || !coordinates) return;
+    const L = (window as any).L;
+    if (!L || !mapRef.current) return;
+
+    if (overlayRef.current) {
+      mapRef.current.removeLayer(overlayRef.current);
+      overlayRef.current = null;
+    }
+
+    const bounds = L.latLngBounds(
+      [coordinates.south.lat, coordinates.west.lng],
+      [coordinates.north.lat, coordinates.east.lng]
+    );
+
+    const absoluteUrl = new URL(downloadUrl, window.location.origin).toString();
+    overlayRef.current = L.imageOverlay(absoluteUrl, bounds, { opacity: 0.7 });
+    overlayRef.current.addTo(mapRef.current);
+  }, [downloadUrl, coordinates]);
 
   const sendData = async () => {
     if (!coordinates) {
