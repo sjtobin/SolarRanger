@@ -5,7 +5,9 @@ WORKDIR /app
 # Create env first for build cache reuse
 COPY --chown=1000:1000 --chmod=0644 environment.yml /tmp/environment.yml
 RUN micromamba create -y -p /opt/conda/envs/app -f /tmp/environment.yml \
-  && test -x python && python --version && micromamba clean -a -y
+  && test -x /opt/conda/envs/app/bin/python \
+  && /opt/conda/envs/app/bin/python --version \
+  && micromamba clean -a -y
 
 # Make the env's binaries the default, so python is PID1 (no shell, no micromamba run)
 ENV PATH=/opt/conda/envs/app/bin:$PATH
