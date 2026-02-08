@@ -88,6 +88,7 @@ def main():
                 bbox_display_4326=bbox_display,
                 job_dir=job_dir,
                 options=req.options.model_dump(),
+                polygon=req.polygon.model_dump() if req.polygon else None,
             )
 
             jr = JobResult(
