@@ -1,4 +1,4 @@
-from typing import Union
+from typing import Union, Literal
 from pydantic import BaseModel
 from urllib.parse import quote
 from fastapi import FastAPI, HTTPException
@@ -75,6 +75,11 @@ class BBox(BaseModel):
     south: float
     west: float
 
+class Polygon(BaseModel):
+    # GeoJSON Polygon
+    type: Literal["Polygon"] = "Polygon"
+    coordinates: list[list[list[float]]]
+
 class Item(BaseModel):
     user_id: str
     data: BBox
@@ -88,7 +93,8 @@ class JobOptions(BaseModel):
     verbose: bool | None = None
 
 class JobRequestIn(BaseModel):
-    bbox: BBox
+    bbox: BBox | None = None
+    polygon: Polygon | None = None
     product: str = "solar_potential"
     options: JobOptions | None = None
 
@@ -119,9 +125,45 @@ def create_job(req: JobRequestIn):
         "schema_version": "1.0",
         "user_id": user_id,
         "job_id": job_id,
-        "bbox": req.bbox.model_dump(),
+        "bbox": req.bbox.model_dump() if req.bbox else None,
         "product": req.product,
     }
+
+    def _polygon_from_bbox(b: BBox) -> dict:
+        return {
+            "type": "Polygon",
+            "coordinates": [[
+                [b.west, b.south],
+                [b.east, b.south],
+                [b.east, b.north],
+                [b.west, b.north],
+                [b.west, b.south],
+            ]]
+        }
+
+    def _bbox_from_polygon(p: Polygon) -> BBox:
+        coords = p.coordinates[0]
+        lons = [c[0] for c in coords]
+        lats = [c[1] for c in coords]
+        return BBox(
+            west=min(lons),
+            south=min(lats),
+            east=max(lons),
+            north=max(lats),
+        )
+
+    if (req.bbox is None) == (req.polygon is None):
+        raise HTTPException(status_code=400, detail="Provide exactly one of bbox or polygon")
+
+    if req.polygon is not None:
+        payload["polygon"] = req.polygon.model_dump()
+        if req.bbox is None:
+            req = req.model_copy(update={"bbox": _bbox_from_polygon(req.polygon)})
+    else:
+        # bbox-only request
+        payload["polygon"] = _polygon_from_bbox(req.bbox)
+
+    payload["bbox"] = req.bbox.model_dump()
 
     if req.options is not None:
         payload["options"] = req.options.model_dump(exclude_none=True)
