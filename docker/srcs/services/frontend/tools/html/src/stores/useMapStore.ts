@@ -9,11 +9,21 @@ interface MapState {
   map: MapboxMap | null;
   selectedPolygon: Polygon | null;
   selectedAreaHectares: number | null;
-  
+  jobId: string | null;
+  jobStatus: string | null;
+  downloadUrl: string | null;
+  overlayBBox: { west: number; south: number; east: number; north: number } | null;
+
   // Actions
   setMap: (map: MapboxMap | null) => void;
   setSelectedPolygon: (polygon: Polygon | null, areaHectares?: number) => void;
   resetMap: () => void;
+  setJobId: (jobId: string | null) => void;
+  setJobStatus: (jobStatus: string | null) => void;
+  setDownloadUrl: (downloadUrl: string | null) => void;
+  setOverlayBBox: (
+    overlayBBox: { west: number; south: number; east: number; north: number } | null
+  ) => void;
 }
 
 // Map configuration constants (Germany-centric)
@@ -31,6 +41,10 @@ const initialState = {
   map: null,
   selectedPolygon: null,
   selectedAreaHectares: null,
+  jobId: null,
+  downloadUrl: null,
+  jobStatus: null,
+  overlayBBox: null,
 };
 
 export const useMapStore = create<MapState>((set) => ({
@@ -42,8 +56,12 @@ export const useMapStore = create<MapState>((set) => ({
     selectedPolygon,
     selectedAreaHectares: areaHectares ?? null,
   }),
-  
+ 
+  setJobId: (jobId) => set({ jobId }),
+  setJobStatus: (jobStatus) => set({ jobStatus }),
+  setDownloadUrl: (downloadUrl) => set({ downloadUrl }),
+  setOverlayBBox: (overlayBBox) => set({ overlayBBox }),
+
   resetMap: () => set(initialState),
 }));
-
 
