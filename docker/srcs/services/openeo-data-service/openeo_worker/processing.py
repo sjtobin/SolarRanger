@@ -7,6 +7,9 @@ import numpy as np
 
 from pathlib import Path
 from typing import Dict, Any, Tuple
+from rasterio.features import geometry_mask
+from rasterio.windows import from_bounds
+from rasterio.warp import transform_bounds, transform_geom, reproject, Resampling
 
 from openeo_worker.util_bbox import bbox_fetch_from_basemap_tiles
 from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
@@ -23,9 +26,8 @@ def run_solar_potential_job(
     bbox_display_4326: Tuple[float, float, float, float],
     job_dir: Path,
     options: Dict[str, Any],
+    polygon: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
-    from rasterio.windows import from_bounds
-    from rasterio.warp import transform_bounds, reproject, Resampling
     verbose = bool(options.get("verbose", False))
     basemap_zoom = int(options.get("basemap_zoom", 12))
     use_local_scale = bool(options.get("use_local_scale", False))
@@ -131,6 +133,19 @@ def run_solar_potential_job(
     # radiation_grid is already kWh/m²/day from get_solar_radiation_grid
     radiation_kwh = radiation_grid
 
+    # Mask to polygon if provided
+    if polygon:
+        geom_4326 = polygon
+        geom_s2 = transform_geom("EPSG:4326", s2_crs, geom_4326, precision=6)
+        mask = geometry_mask(
+            [geom_s2],
+            out_shape=solar_potential.shape,
+            transform=s2_transform,
+            invert=True,
+        )
+        solar_potential = np.where(mask, solar_potential, np.nan)
+        radiation_kwh = np.where(mask, radiation_kwh, np.nan)
+
     # Debug: log crop window stats for display bbox to explain empty heatmaps.
     def _log_bbox_window(label: str, bbox_4326: Tuple[float, float, float, float]) -> None:
         west_m, south_m, east_m, north_m = transform_bounds(
@@ -176,14 +191,21 @@ def run_solar_potential_job(
     heatmap_abs_path = artifacts_dir / "heatmap_absolute.png"
     heatmap_abs_path.write_bytes(heatmap_abs_bytes)
 
+    # Overlay is used in the map: no title/legend/grid, transparent background.
     overlay_abs_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
         data_transform=s2_transform,
         data_crs=s2_crs,
-        include_basemap=True,
+#        include_basemap=True,
+        include_basemap=False, # overlay at requested bounds
+        draw_basemap=False,
         use_local_scale=False,
         basemap_zoom=basemap_zoom,
+        include_colorbar=False,
+        include_title=False,
+        include_grid=False,
+        transparent=True,
     )
     overlay_abs_path = artifacts_dir / "overlay_absolute.png"
     overlay_abs_path.write_bytes(overlay_abs_bytes)
@@ -201,14 +223,21 @@ def run_solar_potential_job(
     heatmap_local_path = artifacts_dir / "heatmap_local.png"
     heatmap_local_path.write_bytes(heatmap_local_bytes)
 
+    # Overlay is used in the map: no title/legend/grid, transparent background.
     overlay_local_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
         data_transform=s2_transform,
         data_crs=s2_crs,
-        include_basemap=True,
+#        include_basemap=True,
+        include_basemap=False, # overlay at requested bounds
+        draw_basemap=False,
         use_local_scale=True,
         basemap_zoom=basemap_zoom,
+        include_colorbar=False,
+        include_title=False,
+        include_grid=False,
+        transparent=True,
     )
     overlay_local_path = artifacts_dir / "overlay_local.png"
     overlay_local_path.write_bytes(overlay_local_bytes)
@@ -220,6 +249,16 @@ def run_solar_potential_job(
 
     stats = processor.get_statistics(solar_potential)
 
+    # Legend payload for UI: absolute is fixed, local uses percentile scaling.
+    valid_src = solar_potential[~np.isnan(solar_potential)]
+    if valid_src.size > 0:
+        local_vmin = float(np.percentile(valid_src, 2))
+        local_vmax = float(np.percentile(valid_src, 98))
+        if (local_vmax - local_vmin) < 5:
+            local_vmin, local_vmax = float(valid_src.min()), float(valid_src.max())
+    else:
+        local_vmin, local_vmax = None, None
+
     artifacts = [
         {"kind": "heatmap_absolute", "path": str(heatmap_abs_path), "mime": "image/png"},
         {"kind": "overlay_absolute", "path": str(overlay_abs_path), "mime": "image/png"},
@@ -229,6 +268,8 @@ def run_solar_potential_job(
     if geotiff_path:
         artifacts.append({"kind": "geotiff", "path": str(geotiff_path), "mime": "image/tiff"})
 
+#    overlay_extent = processor.get_basemap_extent_4326(bbox_display_4326, basemap_zoom)
+    overlay_extent = bbox_display_4326 # overlay at requested bounds
     metadata = {
         "bbox_display_4326": {"west": bbox_display_4326[0], "south": bbox_display_4326[1], "east": bbox_display_4326[2], "north": bbox_display_4326[3]},
         "bbox_fetch_4326": {"west": bbox_fetch_4326[0], "south": bbox_fetch_4326[1], "east": bbox_fetch_4326[2], "north": bbox_fetch_4326[3]},
@@ -239,7 +280,21 @@ def run_solar_potential_job(
             "fetch_concurrency": fetch_concurrency,
             "provider_delay_seconds": provider_delay_seconds,
             "write_geotiff": write_geotiff,
-        }
+        },
+        # Tile-aligned bounds used to render overlays; use these for placement.
+        "overlay_bbox_4326": {
+            "west": overlay_extent[0],
+            "south": overlay_extent[1],
+            "east": overlay_extent[2],
+            "north": overlay_extent[3],
+        },
+        "legend": {
+            "colormap": "solar_potential_index",
+            "units": "index",
+            "absolute": {"vmin": 0.0, "vmax": 100.0},
+            "local": {"vmin": local_vmin, "vmax": local_vmax},
+            "labels": ["Low", "Medium", "High"],
+        },
     }
 
     return {"artifacts": artifacts, "stats": stats, "metadata": metadata}
