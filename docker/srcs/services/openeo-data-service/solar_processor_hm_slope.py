@@ -5,20 +5,22 @@ With proper boolean logic and energy production estimates
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 import rasterio
-from rasterio.transform import from_bounds
-# import contextily as ctx
-from contextily import add_basemap, providers
 import io
-from pathlib import Path
-from typing import Tuple, Optional, Dict, Any
 import openeo
 import tempfile
 import logging
 import time
 import requests
+import contextily as ctx
+
+from PIL import Image
+from pathlib import Path
+from rasterio.transform import from_bounds
+from contextily import add_basemap, providers
+from typing import Tuple, Optional, Dict, Any
 from rasterio.warp import reproject, Resampling
+from matplotlib.colors import LinearSegmentedColormap
 
 class SolarDataProcessor:
     """Process solar potential using Sentinel-2 data only"""
@@ -991,8 +993,13 @@ class SolarDataProcessor:
         data_transform,
         data_crs,
         include_basemap: bool = True,
+        draw_basemap: bool = True,
         use_local_scale: bool = False,
         basemap_zoom: int = 12,   # <= 19 for OSM
+        include_colorbar: bool = True,
+        include_title: bool = True,
+        include_grid: bool = True,
+        transparent: bool = False,
     ) -> bytes:
         import io
         import numpy as np
@@ -1071,6 +1078,10 @@ class SolarDataProcessor:
         if valid_src.size == 0:
             return b""
 
+        # Otherwise the cropped data gets stretched to the full grid size.
+        if not include_basemap:
+            # dst_transform = transform_from_bounds(bx0, by0, bx1, by1, out_w, out_h)
+            out_h, out_w = arr_utm.shape
         # ------------------------------------------------------------
         # (D) Color scale
         # ------------------------------------------------------------
@@ -1105,9 +1116,20 @@ class SolarDataProcessor:
         # ------------------------------------------------------------
         # (F) Plot
         # ------------------------------------------------------------
-        fig, ax = plt.subplots(figsize=(14, 12), dpi=150)
+        save_dpi = 150
+        if transparent:
+            # For overlays, make the figure pixel size match the raster size exactly
+            # to avoid any letterboxing/padding shifts.
+            fig, ax = plt.subplots(
+                figsize=(out_w / save_dpi, out_h / save_dpi),
+                dpi=save_dpi,
+            )
+        else:
+            fig, ax = plt.subplots(figsize=(14, 12), dpi=save_dpi)
 
-        if include_basemap:
+        # Draw the basemap only if explicitly requested. We still use its extent
+        # for alignment even when we skip drawing (for clean overlays).
+        if include_basemap and draw_basemap:
             ax.imshow(
                 basemap_img,
                 extent=[bx0, bx1, by0, by1],
@@ -1129,29 +1151,100 @@ class SolarDataProcessor:
 
         ax.set_xlim(bx0, bx1)
         ax.set_ylim(by0, by1)
-        ax.set_aspect("equal")
+        # For overlays, avoid aspect-driven padding that shifts content
+        ax.set_aspect("auto" if transparent else "equal")
 
-        cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, shrink=0.8)
-        cbar.set_label("Solar Potential Index", rotation=270, labelpad=25, fontsize=13, weight="bold")
+        if include_colorbar:
+            cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, shrink=0.8)
+            cbar.set_label("Solar Potential Index", rotation=270, labelpad=25, fontsize=13, weight="bold")
 
         mean_potential = float(np.nanmean(valid_src))
         energy = self.estimate_energy_production(mean_potential)
-        title_text = (
-            f"Solar Energy Production Potential Heat Map\n"
-            f'Estimated Annual Output: {energy["annual_production_kwh"]:.0f} kWh per m² of solar panels '
-            f'(≈ €{energy["annual_value_eur"]:.0f}/year)\n'
-            f"{scale_type} | Sentinel-2"
-        )
-        ax.set_title(title_text, fontsize=13, weight="bold", pad=20)
+        if include_title:
+            title_text = (
+                f"Solar Energy Production Potential Heat Map\n"
+                f'Estimated Annual Output: {energy["annual_production_kwh"]:.0f} kWh per m² of solar panels '
+                f'(≈ €{energy["annual_value_eur"]:.0f}/year)\n'
+                f"{scale_type} | Sentinel-2"
+            )
+            ax.set_title(title_text, fontsize=13, weight="bold", pad=20)
 
-        ax.grid(True, alpha=0.25, linestyle="--", linewidth=0.5, zorder=3)
+        if include_grid:
+            ax.grid(True, alpha=0.25, linestyle="--", linewidth=0.5, zorder=3)
 
-        plt.tight_layout()
+        # For overlays, remove axes/margins and keep transparent background to avoid
+        # any padding around the bbox.
+        if transparent:
+            ax.set_axis_off()
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+            ax.set_position([0, 0, 1, 1])
+        else:
+            plt.tight_layout()
         buf = io.BytesIO()
-        plt.savefig(buf, format="png", bbox_inches="tight", dpi=150, facecolor="white")
+        plt.savefig(
+            buf,
+            format="png",
+            bbox_inches="tight" if not transparent else None,
+            dpi=save_dpi,
+            facecolor="none" if transparent else "white",
+            transparent=transparent,
+            pad_inches=0 if transparent else 0.1,
+        )
+
+        # Regression check: overlay PNG size should match raster size exactly.
+        if transparent:
+            import logging
+            from PIL import Image
+
+            buf.seek(0)
+            with Image.open(buf) as img:
+                w, h = img.size
+            if (w, h) != (out_w, out_h):
+                logging.getLogger(__name__).warning(
+                    "Overlay PNG size mismatch: got %sx%s, expected %sx%s",
+                    w, h, out_w, out_h
+                )
+            buf.seek(0)
         plt.close(fig)
         buf.seek(0)
         return buf.read()
+
+    def get_basemap_extent_4326(
+        self,
+        bbox_display_4326: Tuple[float, float, float, float],
+        basemap_zoom: int = 12,
+    ) -> Tuple[float, float, float, float]:
+        """
+        Compute the actual tile-aligned extent (in EPSG:4326) used by the basemap.
+        This is needed so image overlays are placed at the exact same bounds as the
+        raster we render.
+        """
+        from rasterio.warp import transform_bounds
+        import contextily as ctx
+        from contextily import providers
+
+        dst_crs = "EPSG:3857"
+        x0, y0, x1, y1 = transform_bounds(
+            "EPSG:4326",
+            dst_crs,
+            bbox_display_4326[0], bbox_display_4326[1],
+            bbox_display_4326[2], bbox_display_4326[3],
+            densify_pts=21,
+        )
+        _img, ext = ctx.bounds2img(
+            x0, y0, x1, y1,
+            zoom=min(int(basemap_zoom), 19),
+            source=providers.OpenStreetMap.Mapnik,
+            ll=False,
+        )
+        bx0, bx1, by0, by1 = ext[0], ext[1], ext[2], ext[3]
+        lon_w, lat_s, lon_e, lat_n = transform_bounds(
+            dst_crs, "EPSG:4326",
+            bx0, by0, bx1, by1,
+            densify_pts=21,
+        )
+        return (lon_w, lat_s, lon_e, lat_n)
 
     def generate_geotiff(
         self,
