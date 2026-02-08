@@ -22,7 +22,7 @@ services:
       - skynet
 
   openeo-worker:
-    build: .
+    build: ./services/openeo-data-service
     image: openeo-data-service:latest
     user: "mambauser"
     working_dir: /app
@@ -47,6 +47,10 @@ services:
     networks:
       - skynet
       - pubnet
+    dns:
+      - 9.9.9.9
+      - 1.1.1.1
+      - 8.8.8.8
 
   openeo-bootstrap-eo4eu:
     image: openeo-data-service:latest
