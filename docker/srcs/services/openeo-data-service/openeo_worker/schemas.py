@@ -60,6 +60,10 @@ class TimeRange(BaseModel):
     start_date: date
     end_date: date
 
+class PolygonGeoJSON(BaseModel):
+    type: Literal["Polygon"] = "Polygon"
+    coordinates: list[list[list[float]]]
+
 class JobOptions(BaseModel):
     basemap_zoom: int = 12
     use_local_scale: bool = False
@@ -81,6 +85,7 @@ class JobRequest(BaseModel):
     schema_version: str = Field(default="1.0")
     user_id: str
     job_id: str
+    polygon: Optional[PolygonGeoJSON] = None
     bbox: BBox4326
 
     product: Literal["solar_potential"] = "solar_potential"
