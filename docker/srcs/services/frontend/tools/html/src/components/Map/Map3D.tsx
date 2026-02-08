@@ -25,7 +25,22 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const { setMap } = useMapStore();
+  const { setMap, selectedPolygon, downloadUrl, overlayBBox } = useMapStore();
+
+/*
+  // Derive the bounding box from the selected polygon for overlay placement.
+  const computeBBox = (polygon: GeoJSON.Polygon) => {
+    const coords = polygon.coordinates[0];
+    const lons = coords.map((c) => c[0]);
+    const lats = coords.map((c) => c[1]);
+    return {
+      west: Math.min(...lons),
+      east: Math.max(...lons),
+      south: Math.min(...lats),
+      north: Math.max(...lats),
+    };
+  };
+ */
 
   useEffect(() => {
     if (map.current) return;
@@ -88,6 +103,45 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
         }
     };
   }, [setMap, onMapLoad]);
+
+  // Apply the job result overlay when a download URL is available.
+  useEffect(() => {
+    if (!map.current || !mapLoaded) return;
+
+    const id = "solar-overlay";
+
+    // Remove any existing overlay if inputs are missing.
+    if (!downloadUrl || !overlayBBox) {
+      if (map.current.getLayer(id)) map.current.removeLayer(id);
+      if (map.current.getSource(id)) map.current.removeSource(id);
+      return;
+    }
+
+    const { west, east, south, north } = overlayBBox;
+    const absoluteUrl = new URL(downloadUrl, window.location.origin).toString();
+
+    // Replace overlay to avoid duplicates/stale bounds.
+    if (map.current.getLayer(id)) map.current.removeLayer(id);
+    if (map.current.getSource(id)) map.current.removeSource(id);
+
+    map.current.addSource(id, {
+      type: "image",
+      url: absoluteUrl,
+      coordinates: [
+        [west, north],
+        [east, north],
+        [east, south],
+        [west, south],
+      ],
+    });
+
+    map.current.addLayer({
+      id,
+      type: "raster",
+      source: id,
+      paint: { "raster-opacity": 0.7 },
+    });
+  }, [downloadUrl, overlayBBox, mapLoaded]);
 
   return (
     <div className={`relative w-full h-full ${className}`}>
