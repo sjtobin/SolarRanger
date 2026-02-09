@@ -16,7 +16,7 @@ import { useParams, useRouter } from 'next/navigation';
 export function AreaInfoPanel() {
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
 	  jobId, jobStatus, downloadUrl, setJobId, setJobStatus,
-      	  setDownloadUrl, overlayBBox, setOverlayBBox } = useMapStore();
+      	  setDownloadUrl, overlayBBox, setOverlayBBox, legend, setLegend } = useMapStore();
   const router = useRouter();
   const params = useParams();
   const locale = params.locale as string;
@@ -49,6 +49,7 @@ export function AreaInfoPanel() {
     // Clear from Zustand
     setSelectedPolygon(null);
     setOverlayBBox(null);
+    setLegend(null);
   };
 
 /*
@@ -71,20 +72,12 @@ export function AreaInfoPanel() {
     setJobStatus("QUEUED");
     setDownloadUrl(null);
     setOverlayBBox(null);
-
-/*    
-    const res = await fetch("/api/jobs", {
-          method: "POST",
-          headers: { "Content-Type" : "application/json" },
-          body: JSON.stringify({ bbox }),
-    });
-*/
+    setLegend(null);
 
     const res = await fetch("/api/jobs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-//        bbox,
         polygon: selectedPolygon, // include polygon
       }),
     }); 
@@ -110,11 +103,11 @@ export function AreaInfoPanel() {
           const rd = await r.json();
           const overlay = rd.artifacts?.find((a: any) => a.name === "overlay_local.png");
           if (overlay?.download_url) setDownloadUrl(overlay.download_url);
-//              // use backend bbox for placement
-//              const b = rd.metadata?.overlay_bbox_4326 || rd.metadata?.bbox_display_4326;
 	      // use requested display bbox for placement
 	      const b = rd.metadata?.bbox_display_4326;
               if (b) setOverlayBBox(b);
+	      const legendPayload = rd.metadata?.legend;
+	      if (legendPayload) setLegend(legendPayload);
         }
       }
     }, 5000);
