@@ -852,7 +852,7 @@ class SolarDataProcessor:
         solar_potential = np.full_like(radiation_proxy, np.nan, dtype=np.float32)
         
         if not np.any(valid_mask):
-            quality = self._analyze_data_quality(solar_potential, "Solar Potential Index")
+            quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m²/day")
             return solar_potential, quality
         
         print("  Applying multi-scale blurring...")
@@ -873,39 +873,58 @@ class SolarDataProcessor:
         terrain_smooth = self._nan_gaussian_blur(terrain_factor, sigma=2.0)
         print(f"    Terrain blur: sigma=2 (20m)")
         
+##        # ========================================
+##        # Normalize layers to 0-1
+##        # ========================================
+##        
+##        # Radiation: percentile normalization (handles outliers)
+##        valid_rad = rad_smooth[valid_mask]
+##        rad_p2, rad_p98 = np.percentile(valid_rad, [2, 98])
+##        rad_norm = np.clip((rad_smooth - rad_p2) / (rad_p98 - rad_p2 + 1e-9), 0, 1)
+##        
+##        # Clear sky: simple 0-100 to 0-1
+##        clr_norm = np.clip(clr_smooth / 100.0, 0, 1)
+##        
+##        # Terrain: already 0.7-1.2, normalize to 0-1
+##        terrain_norm = np.clip((terrain_smooth - 0.7) / 0.5, 0, 1)
+##        
+##        # ========================================
+##        # Geometric mean combination
+##        # ========================================
+##        
+##        print("  Combining layers with geometric mean...")
+##        solar_potential[valid_mask] = (
+##            rad_norm[valid_mask] ** 0.50 *      # 50%: Smooth radiation
+##            clr_norm[valid_mask] ** 0.30 *      # 30%: Cloud detail
+##            terrain_norm[valid_mask] ** 0.20    # 20%: Terrain sharp
+##        ) * 100.0
+
         # ========================================
-        # Normalize layers to 0-1
+        # Combine layers in kWh/m²/day space
         # ========================================
-        
-        # Radiation: percentile normalization (handles outliers)
-        valid_rad = rad_smooth[valid_mask]
-        rad_p2, rad_p98 = np.percentile(valid_rad, [2, 98])
-        rad_norm = np.clip((rad_smooth - rad_p2) / (rad_p98 - rad_p2 + 1e-9), 0, 1)
-        
-        # Clear sky: simple 0-100 to 0-1
+
+        # Normalize clear sky to 0–1
         clr_norm = np.clip(clr_smooth / 100.0, 0, 1)
-        
-        # Terrain: already 0.7-1.2, normalize to 0-1
-        terrain_norm = np.clip((terrain_smooth - 0.7) / 0.5, 0, 1)
-        
-        # ========================================
-        # Geometric mean combination
-        # ========================================
-        
-        print("  Combining layers with geometric mean...")
+
+        # Terrain factor already ~0.7–1.2
+        terrain_norm = terrain_smooth
+
+        # Use ERA5 radiation as magnitude, and apply S2 + terrain as modifiers.
+        # Exponents preserve the same weight intuition (50/30/20).
         solar_potential[valid_mask] = (
-            rad_norm[valid_mask] ** 0.50 *      # 50%: Smooth radiation
-            clr_norm[valid_mask] ** 0.30 *      # 30%: Cloud detail
-            terrain_norm[valid_mask] ** 0.20    # 20%: Terrain sharp
-        ) * 100.0
-        
+            rad_smooth[valid_mask] *
+            (clr_norm[valid_mask] ** 0.30) *
+            (terrain_norm[valid_mask] ** 0.20)
+        )
+
         # ========================================
         # Final polish blur
         # ========================================
         
         solar_potential = self._nan_gaussian_blur(solar_potential, sigma=2.0)
         
-        quality = self._analyze_data_quality(solar_potential, "Solar Potential Index (3-layer)")
+#        quality = self._analyze_data_quality(solar_potential, "Solar Potential Index (3-layer)")
+        quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m²/day (3-layer)")
         
         return solar_potential, quality
 
@@ -927,46 +946,79 @@ class SolarDataProcessor:
         Returns:
             dict with energy estimates
         """
-        # Estimate average daily solar radiation based on index
-        # Index of 100 ≈ 5.5 kWh/m²/day (excellent location)
-        # Index of 0 ≈ 2.0 kWh/m²/day (poor location)
-        avg_daily_radiation_kwh_m2 = 2.0 + (solar_potential_index / 100) * 3.5
+        # Input is already kWh/m²/day
+        avg_daily_radiation_kwh_m2 = max(float(solar_potential_index), 0.0)
 
         # Annual radiation (kWh/m²/year)
-        annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365
+        annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365.0
 
         # Energy production with panel efficiency and system losses
         annual_production_kwh = (
             annual_radiation_kwh_m2 *
             panel_area_m2 *
-            self.PANEL_EFFICIENCY *
-            self.SYSTEM_LOSSES
+            0.20 *  # panel efficiency
+            0.85    # system losses
         )
 
-        # Cost estimates (typical residential electricity)
         electricity_price_eur_kwh = 0.30  # €0.30/kWh (EU average)
         annual_value_eur = annual_production_kwh * electricity_price_eur_kwh
 
-        # CO2 savings (EU grid average: 0.3 kg CO2/kWh)
         co2_savings_kg = annual_production_kwh * 0.3
 
         return {
-            "panel_area_m2": panel_area_m2,
-            "solar_potential_index": solar_potential_index,
-            "avg_daily_radiation_kwh_m2": round(avg_daily_radiation_kwh_m2, 2),
+            "mean_daily_radiation_kwh_m2": round(avg_daily_radiation_kwh_m2, 2),
             "annual_radiation_kwh_m2": round(annual_radiation_kwh_m2, 1),
             "annual_production_kwh": round(annual_production_kwh, 1),
             "daily_production_kwh": round(annual_production_kwh / 365, 2),
             "monthly_production_kwh": round(annual_production_kwh / 12, 1),
-            "annual_value_eur": round(annual_value_eur, 2),
-            "monthly_value_eur": round(annual_value_eur / 12, 2),
-            "co2_savings_kg_year": round(co2_savings_kg, 1),
+            "annual_value_eur": round(annual_value_eur, 0),
+            "co2_savings_kg": round(co2_savings_kg, 1),
             "assumptions": {
-                "panel_efficiency": f"{self.PANEL_EFFICIENCY*100:.0f}%",
-                "system_efficiency": f"{self.SYSTEM_LOSSES*100:.0f}%",
+                "panel_efficiency": 0.20,
+                "system_losses": 0.15,
                 "electricity_price_eur_kwh": electricity_price_eur_kwh
             }
         }
+##        # Estimate average daily solar radiation based on index
+##        # Index of 100 ≈ 5.5 kWh/m²/day (excellent location)
+##        # Index of 0 ≈ 2.0 kWh/m²/day (poor location)
+##        avg_daily_radiation_kwh_m2 = 2.0 + (solar_potential_index / 100) * 3.5
+##
+##        # Annual radiation (kWh/m²/year)
+##        annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365
+##
+##        # Energy production with panel efficiency and system losses
+##        annual_production_kwh = (
+##            annual_radiation_kwh_m2 *
+##            panel_area_m2 *
+##            self.PANEL_EFFICIENCY *
+##            self.SYSTEM_LOSSES
+##        )
+##
+##        # Cost estimates (typical residential electricity)
+##        electricity_price_eur_kwh = 0.30  # €0.30/kWh (EU average)
+##        annual_value_eur = annual_production_kwh * electricity_price_eur_kwh
+##
+##        # CO2 savings (EU grid average: 0.3 kg CO2/kWh)
+##        co2_savings_kg = annual_production_kwh * 0.3
+##
+##        return {
+##            "panel_area_m2": panel_area_m2,
+##            "solar_potential_index": solar_potential_index,
+##            "avg_daily_radiation_kwh_m2": round(avg_daily_radiation_kwh_m2, 2),
+##            "annual_radiation_kwh_m2": round(annual_radiation_kwh_m2, 1),
+##            "annual_production_kwh": round(annual_production_kwh, 1),
+##            "daily_production_kwh": round(annual_production_kwh / 365, 2),
+##            "monthly_production_kwh": round(annual_production_kwh / 12, 1),
+##            "annual_value_eur": round(annual_value_eur, 2),
+##            "monthly_value_eur": round(annual_value_eur / 12, 2),
+##            "co2_savings_kg_year": round(co2_savings_kg, 1),
+##            "assumptions": {
+##                "panel_efficiency": f"{self.PANEL_EFFICIENCY*100:.0f}%",
+##                "system_efficiency": f"{self.SYSTEM_LOSSES*100:.0f}%",
+##                "electricity_price_eur_kwh": electricity_price_eur_kwh
+##            }
+##        }
 
     def create_colormap(self):
         """Fixed colormap for solar potential"""
@@ -1013,6 +1065,9 @@ class SolarDataProcessor:
 
         cmap = self.create_colormap()
         cmap.set_bad(color="gray", alpha=0.0)
+
+        ABS_KWH_MIN = 0.0
+        ABS_KWH_MAX = 8.0  # kWh/m²/day upper bound (very high, clear-sky)
 
         dst_crs = "EPSG:3857"
 
@@ -1091,9 +1146,12 @@ class SolarDataProcessor:
             if (vmax - vmin) < 5:
                 vmin, vmax = float(valid_src.min()), float(valid_src.max())
             scale_type = f"Local Scale: {vmin:.1f}-{vmax:.1f}"
+#        else:
+#            vmin, vmax = 0, 100
+#            scale_type = "Absolute Scale: 0-100"
         else:
-            vmin, vmax = 0, 100
-            scale_type = "Absolute Scale: 0-100"
+            vmin, vmax = ABS_KWH_MIN, ABS_KWH_MAX
+            scale_type = f"Absolute Scale: {vmin}-{vmax} kWh/m²/day"
 
         # ------------------------------------------------------------
         # (E) Warp heatmap into EXACT basemap pixel grid + extent
@@ -1156,7 +1214,7 @@ class SolarDataProcessor:
 
         if include_colorbar:
             cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, shrink=0.8)
-            cbar.set_label("Solar Potential Index", rotation=270, labelpad=25, fontsize=13, weight="bold")
+            cbar.set_label("Solar Potential kWh/m²/day", rotation=270, labelpad=25, fontsize=13, weight="bold")
 
         mean_potential = float(np.nanmean(valid_src))
         energy = self.estimate_energy_production(mean_potential)
@@ -1275,9 +1333,9 @@ class SolarDataProcessor:
         ) as dst:
             dst.write(solar_potential_grid.astype(rasterio.float32), 1)
             dst.update_tags(
-                description='Solar Potential Index (0-100) - Sentinel-2 Based',
-                units='index',
-                data_source='Sentinel-2 L2A (SCL + NIR bands)'
+                description='Solar Potential (kWh/m²/day) - Sentinel-2 + ERA5',
+                units='kwh_m2_day',
+                data_source='ERA5 + Sentinel-2 + DEM'
             )
 
         return output_path
@@ -1307,6 +1365,7 @@ class SolarDataProcessor:
         total_valid = len(valid_data)
 
         return {
+            "units": "kwh_m2_day",
             "mean": float(np.mean(valid_data)),
             "max": float(np.max(valid_data)),
             "min": float(np.min(valid_data)),
