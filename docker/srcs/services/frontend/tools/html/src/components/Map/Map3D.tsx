@@ -25,7 +25,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const { setMap, selectedPolygon, downloadUrl, overlayBBox } = useMapStore();
+  const { setMap, selectedPolygon, downloadUrl, overlayBBox, legend } = useMapStore();
 
 /*
   // Derive the bounding box from the selected polygon for overlay placement.
@@ -143,14 +143,45 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     });
   }, [downloadUrl, overlayBBox, mapLoaded]);
 
+ const fmt = (v: number | null | undefined) =>
+   v === null || v === undefined ? "?" : v.toFixed(2);
+
+  const legendMode: "local" | "absolute" = "local";
+
   return (
     <div className={`relative w-full h-full ${className}`}>
       <div ref={mapContainer} className="absolute inset-0 w-full h-full rounded-lg" />
       {!mapLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm z-10 text-primary">
-            <span>{t('loadingMap')}</span>
+          <span>{t('loadingMap')}</span>
         </div>
       )}
+        {legend && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-border rounded-md px-3 py-2 text-xs text-foreground shadow">
+            <div className="font-semibold mb-1">Legend</div>
+            <div className="text-muted-foreground">Units: {legend.units}</div>
+
+            <div className="mt-2">
+              <div
+                className="h-2 w-40 rounded-sm border border-border"
+                style={{ background: "linear-gradient(90deg, #2b83ba, #abdda4, #fdae61, #d7191c)" }}
+              />
+              {legendMode === "local" && legend.local && (
+                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                  <span>{fmt(legend.local.vmin)}</span>
+                  <span>{fmt(legend.local.vmax)}</span>
+                </div>
+              )}
+              {legendMode === "absolute" && legend.absolute && (
+                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                  <span>{fmt(legend.absolute.vmin)}</span>
+                  <span>{fmt(legend.absolute.vmax)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
     </div>
   );
 }
+
