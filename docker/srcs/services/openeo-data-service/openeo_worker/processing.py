@@ -288,13 +288,20 @@ def run_solar_potential_job(
             "east": overlay_extent[2],
             "north": overlay_extent[3],
         },
+#        "legend": {
+#            "colormap": "solar_potential_index",
+#            "units": "index",
+#            "absolute": {"vmin": 0.0, "vmax": 100.0},
+#            "local": {"vmin": local_vmin, "vmax": local_vmax},
+#            "labels": ["Low", "Medium", "High"],
+#        },
         "legend": {
-            "colormap": "solar_potential_index",
-            "units": "index",
-            "absolute": {"vmin": 0.0, "vmax": 100.0},
-            "local": {"vmin": local_vmin, "vmax": local_vmax},
-            "labels": ["Low", "Medium", "High"],
-        },
+              "colormap": "solar_potential_kwh_m2_day",
+              "units": "kwh_m2_day",
+              "absolute": {"vmin": 0.0, "vmax": 8.0},
+              "local": {"vmin": local_vmin, "vmax": local_vmax},
+              "labels": ["Low", "Medium", "High"],
+        }
     }
 
     return {"artifacts": artifacts, "stats": stats, "metadata": metadata}
