@@ -14,6 +14,13 @@ interface MapState {
   downloadUrl: string | null;
   overlayBBox: { west: number; south: number; east: number; north: number } | null;
 
+  legend: {
+    units: string;
+    absolute?: { vmin: number; vmax: number };
+    local?: { vmin: number | null; vmax: number | null };
+    labels?: string[];
+  } | null;
+    
   // Actions
   setMap: (map: MapboxMap | null) => void;
   setSelectedPolygon: (polygon: Polygon | null, areaHectares?: number) => void;
@@ -23,6 +30,14 @@ interface MapState {
   setDownloadUrl: (downloadUrl: string | null) => void;
   setOverlayBBox: (
     overlayBBox: { west: number; south: number; east: number; north: number } | null
+  ) => void;
+  setLegend: (
+    legend: {
+      units: string;
+      absolute?: { vmin: number; vmax: number };
+      local?: { vmin: number | null; vmax: number | null };
+      labels?: string[];
+    } | null
   ) => void;
 }
 
@@ -45,6 +60,7 @@ const initialState = {
   downloadUrl: null,
   jobStatus: null,
   overlayBBox: null,
+  legend: null,
 };
 
 export const useMapStore = create<MapState>((set) => ({
@@ -61,6 +77,7 @@ export const useMapStore = create<MapState>((set) => ({
   setJobStatus: (jobStatus) => set({ jobStatus }),
   setDownloadUrl: (downloadUrl) => set({ downloadUrl }),
   setOverlayBBox: (overlayBBox) => set({ overlayBBox }),
+  setLegend: (legend) => set({ legend }),
 
   resetMap: () => set(initialState),
 }));
