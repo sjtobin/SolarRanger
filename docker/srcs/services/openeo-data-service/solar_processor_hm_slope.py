@@ -16,6 +16,7 @@ import contextily as ctx
 
 from PIL import Image
 from pathlib import Path
+from openeo.rest import OpenEoApiError
 from rasterio.transform import from_bounds
 from contextily import add_basemap, providers
 from typing import Tuple, Optional, Dict, Any
@@ -84,6 +85,22 @@ class SolarDataProcessor:
 
         return quality
 
+    def _download_with_retry(self, result_cube, target_path: str, *, retries: int = 3, base_delay: float = 2.0) -> None:
+        """
+        Download with retry for transient openEO backend errors.
+        """
+        for attempt in range(1, retries + 1):
+            try:
+                result_cube.download(target_path)
+                return
+            except OpenEoApiError as e:
+                msg = str(e)
+                if "SparkContext was shut down" in msg or "[500]" in msg:
+                    if attempt < retries:
+                        time.sleep(base_delay * attempt)
+                        continue
+                raise
+
     def get_terrain_factor_raw(
         self,
         bbox: Tuple[float, float, float, float]
@@ -119,8 +136,14 @@ class SolarDataProcessor:
         result_cube = dem_cube.save_result(format="GTiff")
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
-            result_cube.download(tmp.name)
-            
+            try:
+                self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+            except Exception as e:
+                print(f"  ⚠ DEM download failed after retries: {e}")
+                print("  Using flat terrain assumption")
+                dummy = np.ones((100, 100), dtype=np.float32)
+                return dummy, {"data_type": "Terrain (unavailable)"}, None, None
+
             with rasterio.open(tmp.name) as src:
                 dem_arr = src.read(1).astype(np.float32)
                 dem_transform = src.transform
@@ -198,7 +221,15 @@ class SolarDataProcessor:
         result_cube = dem_cube.save_result(format="GTiff")
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
-            result_cube.download(tmp.name)
+            try:
+                self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+            except Exception as e:
+                print(f"  ⚠ DEM download failed after retries: {e}")
+                print("  Using flat terrain assumption")
+                return np.ones(target_shape, dtype=np.float32), {
+                    "data_type": "Terrain Factor (DEM unavailable)",
+                    "message": "Using flat terrain assumption"
+                }
             
             with rasterio.open(tmp.name) as src:
                 dem_arr = src.read(1).astype(np.float32)
@@ -803,8 +834,7 @@ class SolarDataProcessor:
         result_cube = result_pct.save_result(format="GTiff")
 
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
-            result_cube.download(tmp.name)
-
+            self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
             # Read with rasterio
             with rasterio.open(tmp.name) as src:
                 arr = src.read(1).astype(float)
