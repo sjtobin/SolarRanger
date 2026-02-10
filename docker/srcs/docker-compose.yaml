@@ -22,7 +22,7 @@ services:
       - skynet
 
   openeo-worker:
-    build: .
+    build: ./services/openeo-data-service
     image: openeo-data-service:latest
     user: "mambauser"
     working_dir: /app
@@ -99,23 +99,19 @@ services:
 
   redis:
     build: ./services/redis
-    container_name: job_queue
+    container_name: redis
+    volumes:
+      - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
+      - ./services/redis/tools:/tls:ro
     restart: always
-    networks:
-      - skynet
-
-  poll:
-    build: ./services/poll
-    container_name: poll
-    restart: always
-    depends_on:
-      - redis
     networks:
       - skynet
 
   control:
     build: ./services/control
     container_name: control
+    volumes:
+      - ./services/redis/tools/ca.crt:/app/certs/ca.crt:ro
     restart: always
     depends_on:
       - redis

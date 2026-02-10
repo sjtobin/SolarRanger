@@ -1,8 +1,8 @@
-
 from __future__ import annotations
 import time
 import redis
 from typing import Dict, Any, Optional, Tuple
+
 
 def ensure_group(r: redis.Redis, stream: str, group: str):
     try:
@@ -13,8 +13,11 @@ def ensure_group(r: redis.Redis, stream: str, group: str):
         if "BUSYGROUP" not in str(e):
             raise
 
-def read_one(r: redis.Redis, stream: str, group: str, consumer: str, block_ms: int = 5000) -> Optional[Tuple[str, Dict[str, Any]]]:
-    resp = r.xreadgroup(groupname=group, consumername=consumer, streams={stream: ">"}, count=1, block=block_ms)
+
+def read_one(r: redis.Redis, stream: str, group: str, consumer: str,
+             block_ms: int = 5000) -> Optional[Tuple[str, Dict[str, Any]]]:
+    resp = r.xreadgroup(groupname=group, consumername=consumer,
+                        streams={stream: ">"}, count=1, block=block_ms)
     if not resp:
         return None
     # resp = [(stream_name, [(msg_id, {field: value, ...})])]
@@ -22,8 +25,10 @@ def read_one(r: redis.Redis, stream: str, group: str, consumer: str, block_ms: i
     msg_id, fields = messages[0]
     return msg_id, fields
 
+
 def ack(r: redis.Redis, stream: str, group: str, msg_id: str):
     r.xack(stream, group, msg_id)
+
 
 def add(r: redis.Redis, stream: str, fields: Dict[str, Any]) -> str:
     # Streams require string/bytes field values

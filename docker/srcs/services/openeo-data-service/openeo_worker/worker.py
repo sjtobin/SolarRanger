@@ -24,8 +24,10 @@ CONSUMER_NAME = os.getenv("REDIS_CONSUMER_NAME", os.getenv("HOSTNAME", "worker-1
 
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 
+
 def job_base_dir(user_id: str, job_id: str) -> Path:
     return DATA_ROOT / "users" / user_id / "jobs" / job_id
+
 
 def main():
     configure_logging()
@@ -132,6 +134,7 @@ def main():
             add(r, RESULT_STREAM, {"job_id": job_id, "payload": jr.model_dump_json()})
             # Ack request to avoid infinite retry storms; backend-manager can re-enqueue if desired.
             ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
+
 
 if __name__ == "__main__":
     main()
