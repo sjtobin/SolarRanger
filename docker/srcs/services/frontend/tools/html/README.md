@@ -36,7 +36,7 @@ This project serves as the frontend client for the SolarScout platform. It provi
    npm run dev
    ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser.
+3. Open [http://127.0.0.1:3000](http://127.0.0.1:3000) in your browser.
 
 ## Project Structure
 
