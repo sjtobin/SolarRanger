@@ -1,0 +1,128 @@
+services:
+  nginx:
+    image: srcs-nginx:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - backend
+    volumes:
+      - openeo_data:/data:ro
+    networks:
+      - skynet
+      - pubnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  backend:
+    image: srcs-backend:latest
+    environment:
+      REDIS_HOST: "${REDIS_HOST:-redis}"
+      REDIS_PORT: "${REDIS_PORT:-6379}"
+      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
+    networks:
+      skynet:
+        aliases:
+          - backend
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  openeo-worker:
+    image: openeo-data-service:latest
+    user: "0:0"
+    working_dir: /app
+    environment:
+      REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
+      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
+      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
+      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
+      OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
+      OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
+      REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
+      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      MPLCONFIGDIR: "/data/.cache/matplotlib"
+    volumes:
+      - openeo_data:/data
+    secrets:
+      - openeo_eo4eu_refresh_token
+      - openeo_cdse_refresh_token
+    networks:
+      - skynet
+      - pubnet
+    dns:
+      - 9.9.9.9
+      - 1.1.1.1
+      - 8.8.8.8
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  frontend:
+    image: srcs-frontend:latest
+    environment:
+      NEXT_PUBLIC_MAPBOX_TOKEN: "${NEXT_PUBLIC_MAPBOX_TOKEN}"
+    networks:
+      skynet:
+        aliases:
+          - frontend
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  redis:
+    image: srcs-redis:latest
+    networks:
+      skynet:
+        aliases:
+          - redis
+          - job_queue
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  poll:
+    image: srcs-poll:latest
+    networks:
+      - skynet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  control:
+    image: srcs-control:latest
+    networks:
+      - skynet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+networks:
+  pubnet:
+    driver: overlay
+    attachable: true
+  skynet:
+    driver: overlay
+    attachable: true
+    internal: true
+
+volumes:
+  openeo_data:
+
+secrets:
+  openeo_eo4eu_refresh_token:
+    external: true
+  openeo_cdse_refresh_token:
+    external: true
