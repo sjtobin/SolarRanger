@@ -72,7 +72,7 @@ services:
   squid:
     image: ubuntu/squid:latest
     volumes:
-      - ./services/egress-proxy:/etc/squid:ro 
+      - ./services/squid:/etc/squid:ro 
     networks:
       - squidnet
       - pubnet
