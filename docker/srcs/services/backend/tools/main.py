@@ -12,7 +12,10 @@ import uuid
 import logging
 import threading
 
-r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
+# r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
+REDIS_HOST = os.getenv("REDIS_HOST", "redis")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 logger = logging.getLogger("backend")
