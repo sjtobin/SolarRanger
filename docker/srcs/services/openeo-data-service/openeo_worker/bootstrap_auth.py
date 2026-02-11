@@ -182,7 +182,11 @@ def _chown_secret_to_worker_user(path: Path) -> None:
         pw = pwd.getpwnam("mambauser")
     except KeyError:
         return
-    os.chown(path, pw.pw_uid, pw.pw_gid)
+    try:
+        os.chown(path, pw.pw_uid, pw.pw_gid)
+    except PermissionError:
+        # Non-root bootstrap (e.g. docker run --user uid:gid): keep current ownership.
+        return
 
 
 def _print_browser_url(url: str) -> None:
