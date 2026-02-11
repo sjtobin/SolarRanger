@@ -1,6 +1,7 @@
 services:
   nginx:
     build: ./services/nginx
+    image: srcs-nginx:latest
     container_name: nginx
     restart: always
     ports:
@@ -16,10 +17,18 @@ services:
 
   backend:
     build: ./services/backend
+    image: srcs-backend:latest
     container_name: backend
     restart: always
+    environment:
+      REDIS_HOST: "${REDIS_HOST:-redis}"
+      REDIS_PORT: "${REDIS_PORT:-6379}"
+      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
     networks:
-      - skynet
+      skynet:
+        aliases:
+          - backend
 
   openeo-worker:
     build: ./services/openeo-data-service
@@ -27,17 +36,17 @@ services:
     user: "mambauser"
     working_dir: /app
     environment:
-      REDIS_URL: "redis://redis:6379/0"
-      OPENEO_EO4EU_URL: "https://umm-api.apps.eo4eu.eu/EO"
-      OPENEO_EO4EU_PROVIDER_ID: "keycloak"
-      OPENEO_EO4EU_CLIENT_ID: "openeo-platform-client"
-      OPENEO_CDSE_URL: "https://openeo.dataspace.copernicus.eu"
+      REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
+      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
+      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
+      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
-      REDIS_REQUEST_STREAM: "openeo:jobs"
-      REDIS_REQUEST_GROUP: "openeo-workers"
-      REDIS_RESULT_STREAM: "openeo:results"
-      LOG_LEVEL: "INFO"
+      REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
+      REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
+      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
     volumes:
       - openeo_secrets:/run/secrets:ro
@@ -58,10 +67,10 @@ services:
     working_dir: /app
     command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu"]
     environment:
-      OPENEO_EO4EU_URL: "https://umm-api.apps.eo4eu.eu/EO"
+      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
-      OPENEO_EO4EU_PROVIDER_ID: "keycloak"
-      OPENEO_EO4EU_CLIENT_ID: "openeo-platform-client"
+      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
+      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
     volumes:
       - openeo_secrets:/run/secrets
     ports:
@@ -79,7 +88,7 @@ services:
     working_dir: /app
     command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse"]
     environment:
-      OPENEO_CDSE_URL: "https://openeo.dataspace.copernicus.eu"
+      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
     volumes:
       - openeo_secrets:/run/secrets
@@ -92,24 +101,31 @@ services:
 
   frontend:
     build: ./services/frontend
+    image: srcs-frontend:latest
     container_name: frontend
     restart: always
     environment:
-      - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN} 
+      - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
     cap_add:
       - NET_BIND_SERVICE
     networks:
-      - skynet
+      skynet:
+        aliases:
+          - frontend
 
   redis:
     build: ./services/redis
+    image: srcs-redis:latest
     container_name: job_queue
     restart: always
     networks:
-      - skynet
+      skynet:
+        aliases:
+          - redis
 
   poll:
     build: ./services/poll
+    image: srcs-poll:latest
     container_name: poll
     restart: always
     depends_on:
@@ -119,6 +135,7 @@ services:
 
   control:
     build: ./services/control
+    image: srcs-control:latest
     container_name: control
     restart: always
     depends_on:
