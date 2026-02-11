@@ -11,11 +11,13 @@ import openeo
 import tempfile
 import logging
 import time
+import random
 import requests
 import contextily as ctx
 
 from PIL import Image
 from pathlib import Path
+from requests.exceptions import RequestException
 from openeo.rest import OpenEoApiError
 from rasterio.transform import from_bounds
 from contextily import add_basemap, providers
@@ -101,6 +103,47 @@ class SolarDataProcessor:
                         continue
                 raise
 
+    def _sleep_backoff(self, attempt: int, base_delay: float) -> None:
+        time.sleep(base_delay * attempt + random.random())
+
+    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 3, base_delay: float = 2.0, **kwargs):
+        """
+        Retry wrapper for openEO calls (connect/load/post/get).
+        Retries on transient server/network errors only.
+        """
+        for attempt in range(1, retries + 1):
+            try:
+                return fn(*args, **kwargs)
+            except OpenEoApiError as e:
+                msg = str(e)
+                if ("SparkContext was shut down" in msg or "[500]" in msg or "[502]" in msg or
+                    "[503]" in msg or "[504]" in msg):
+                    if attempt < retries:
+                        self._sleep_backoff(attempt, base_delay)
+                        continue
+                raise
+            except RequestException as e:
+                # network timeouts / DNS / connection resets
+                if attempt < retries:
+                    self._sleep_backoff(attempt, base_delay)
+                    continue
+                raise
+
+    def _http_get_with_retry(self, url: str, *, retries: int = 3, base_delay: float = 2.0, **kwargs):
+        """
+        Retry wrapper for raw HTTP downloads (STAC links, assets).
+        """
+        for attempt in range(1, retries + 1):
+            try:
+                r = requests.get(url, **kwargs)
+                r.raise_for_status()
+                return r
+            except RequestException:
+                if attempt < retries:
+                    self._sleep_backoff(attempt, base_delay)
+                    continue
+                raise
+
     def get_terrain_factor_raw(
         self,
         bbox: Tuple[float, float, float, float]
@@ -115,7 +158,9 @@ class SolarDataProcessor:
         print("  Fetching Copernicus DEM...")
         
         try:
-            dem_cube = self.s2_conn.load_collection(
+            dem_cube = self._openeo_call_with_retry(
+                "load_collection:COPERNICUS_30",
+                self.s2_conn.load_collection,
                 "COPERNICUS_30",
                 spatial_extent={
                     "west": bbox[0],
@@ -192,8 +237,10 @@ class SolarDataProcessor:
         dem_cube = None
         for collection_name in dem_collections:
             try:
-                dem_cube = self.s2_conn.load_collection(
-                    collection_name,
+                dem_cube = self._openeo_call_with_retry(
+                      f"load_collection:{collection_name}",
+                      self.s2_conn.load_collection,
+                      collection_name,
                     spatial_extent={
                         "west": bbox[0],
                         "south": bbox[1],
@@ -459,7 +506,9 @@ class SolarDataProcessor:
         collection_id = "ECMWF/ERA5_LAND/HOURLY"
         band = "surface_solar_radiation_downwards_hourly"
 
-        cube = self.era5_conn.load_collection(
+        cube = self._openeo_call_with_retry(
+            "load_collection:ERA5_LAND",
+            self.era5_conn.load_collection,
             collection_id,
             spatial_extent={
                 "west": bbox[0],
@@ -503,8 +552,9 @@ class SolarDataProcessor:
                 "title": unique_title,
                 "description": "Solar radiation data"
             }
-            
-            response = self.era5_conn.post("/jobs", json=job_data, expected_status=201)
+
+            # EO4EU returns 500 on job creation success! Therefore, no retries in this case. 
+            response = self.era5_conn.post("/jobs", json=job_data, expected_status=[201, 202, 204, 500])
                         
             print(f"  Response status: {response.status_code}")
             print(f"  Response headers: {dict(response.headers)}")
@@ -546,7 +596,8 @@ class SolarDataProcessor:
 
             # Start the job
             try:
-                self.era5_conn.post(f"/jobs/{job_id}/results", json={}, expected_status=[202, 201, 204])
+                # eo4eu returns 500 on job success! Thus, retries not advisable here.
+                self.era5_conn.post(f"/jobs/{job_id}/results", json={}, expected_status=[201, 202, 204, 500])
                 print(f"  Job {job_id} start request sent")
             except Exception as e:
                 print(f"  Warning: Job start returned unusual status: {e}")
@@ -558,7 +609,11 @@ class SolarDataProcessor:
             waited = 0
             
             while waited < max_wait:
-                status_resp = self.era5_conn.get(f"/jobs/{job_id}")
+                status_resp = self._openeo_call_with_retry(
+                    f"get:/jobs/{job_id}",
+                    self.era5_conn.get,
+                    f"/jobs/{job_id}",
+                )
                 status_data = status_resp.json()
                 status = status_data.get('status')
                 
@@ -580,7 +635,11 @@ class SolarDataProcessor:
                 raise RuntimeError(f"Job timed out after {max_wait}s")
             
             # Get results and download
-            results_resp = self.era5_conn.get(f"/jobs/{job_id}/results")
+            results_resp = self._openeo_call_with_retry(
+                f"get:/jobs/{job_id}/results",
+                self.era5_conn.get,
+                f"/jobs/{job_id}/results",
+            )
             results = results_resp.json()
 
             # Find download URL
@@ -639,8 +698,16 @@ class SolarDataProcessor:
             
             # Download the file
             print(f"  Downloading from: {download_url}")
-            r = requests.get(download_url, stream=True, allow_redirects=True, timeout=300)
-            r.raise_for_status()
+#            r = requests.get(download_url, stream=True, allow_redirects=True, timeout=300)
+#            r.raise_for_status()
+            r = self._http_get_with_retry(
+                download_url,
+                retries=3,
+                base_delay=2.0,
+                stream=True,
+                allow_redirects=True,
+                timeout=300,
+            )
 
             with open(tmp_path, "wb") as f:
                 for chunk in r.iter_content(chunk_size=8192):
@@ -669,8 +736,16 @@ class SolarDataProcessor:
 
                 if href2:
                     print("  JSON STAC detected; downloading asset:", href2)
-                    r = requests.get(href2, stream=True, allow_redirects=True, timeout=300)
-                    r.raise_for_status()
+#                    r = requests.get(href2, stream=True, allow_redirects=True, timeout=300)
+#                    r.raise_for_status()
+                    r = self._http_get_with_retry(
+                        href2,
+                        retries=3,
+                        base_delay=2.0,
+                        stream=True,
+                        allow_redirects=True,
+                        timeout=300,
+                    )
                     with open(tmp_path, "wb") as f:
                         for chunk in r.iter_content(chunk_size=8192):
                             if chunk:
@@ -793,7 +868,9 @@ class SolarDataProcessor:
         Returns:
             tuple: (clear sky percentage array 0-100, quality metrics dict)
         """
-        s2_cube = self.s2_conn.load_collection(
+        s2_cube = self._openeo_call_with_retry(
+            "load_collection:SENTINEL2_L2A",
+            self.s2_conn.load_collection,
             "SENTINEL2_L2A",
             spatial_extent={
                 "west": bbox[0],
