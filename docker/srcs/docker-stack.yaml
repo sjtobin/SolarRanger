@@ -49,6 +49,9 @@ services:
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx"
     volumes:
       - openeo_data:/data
     secrets:
@@ -56,11 +59,23 @@ services:
       - openeo_cdse_refresh_token
     networks:
       - skynet
-      - pubnet
+      - squidnet
     dns:
       - 9.9.9.9
       - 1.1.1.1
       - 8.8.8.8
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  squid:
+    image: ubuntu/squid:latest
+    volumes:
+      - ./services/egress-proxy:/etc/squid:ro 
+    networks:
+      - squidnet
+      - pubnet
     deploy:
       replicas: 1
       restart_policy:
@@ -116,6 +131,9 @@ networks:
   skynet:
     driver: overlay
     attachable: true
+    internal: true
+  squidnet:
+    driver: overlay
     internal: true
 
 volumes:
