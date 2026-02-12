@@ -18,6 +18,9 @@ help:
 	@echo "SolarScout Swarm Operations"
 	@echo ""
 	@echo "Setup:"
+	@echo "  make build              Build all images from Dockerfiles --no-cache"
+	@echo "  make build-fast         Build all images from Dockerfiles (using cache)"
+	@echo "  make deploy             Full deploy (build + bootstrap-if-missing + secrets + stack)"
 	@echo "  make bootstrap          Run both bootstraps"
 	@echo "  make bootstrap-eo4eu    Interactive EO4EU token bootstrap"
 	@echo "  make bootstrap-cdse     Interactive CDSE token bootstrap"
@@ -35,6 +38,19 @@ help:
 
 
 # SETUP COMMANDS
+.PHONY: deploy
+deploy: check-env init bootstrap-if-missing check-secrets build secrets
+	@$(MAKE) swarm-deploy
+	@echo "Deploy complete: $(STACK_NAME)" 
+
+.PHONY: build
+build:
+	@docker compose -f srcs/docker-compose.yaml build --no-cache
+
+.PHONY: build-fast
+build-fast:
+	@docker compose -f srcs/docker-compose.yaml build
+	
 .PHONY: bootstrap
 bootstrap: bootstrap-eo4eu bootstrap-cdse
 
@@ -46,10 +62,21 @@ bootstrap-eo4eu:
 bootstrap-cdse:
 	@bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh
 
+.PHONY: bootstrap-if-missing
+bootstrap-if-missing:
+	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
+		echo "EO4EU token missing -> running bootstrap-eo4eu"; \
+		bash $(SCRIPTS_DIR)/bootstrap-eo4eu-token.sh; \
+	fi
+	@if [ ! -s "$(CDSE_SECRET)" ]; then \
+		echo "CDSE token missing -> running bootstrap-cdse"; \
+		bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh; \
+	fi
+
 
 # WORKFLOW COMMANDS
 .PHONY: up
-up: check-env init check-secrets secrets deploy
+up: check-env init check-secrets secrets swarm-deploy
 	@echo "Stack is up: $(STACK_NAME)"
 
 .PHONY: down
@@ -96,8 +123,8 @@ health:
 init:
 	@bash $(SCRIPTS_DIR)/swarm-init.sh
 
-.PHONY: deploy
-deploy:
+.PHONY: swarm-deploy
+swarm-deploy:
 	@bash $(SCRIPTS_DIR)/swarm-deploy.sh
 
 .PHONY: secrets
