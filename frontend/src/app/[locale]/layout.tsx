@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
+import { Toaster } from "sonner";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales, type Locale } from "@/i18n";
@@ -57,6 +58,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages} locale={locale}>
           <ThemeProvider>
             {children}
+            <Toaster position="bottom-left" richColors />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

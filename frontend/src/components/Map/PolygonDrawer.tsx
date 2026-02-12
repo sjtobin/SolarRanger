@@ -226,6 +226,7 @@ export function PolygonDrawer({
 
 
 
+
       // Check vertex count (coordinates length includes the closing point, so we check > maxVertices + 1)
       if (coordinates.length > maxVerticesRef.current + 1) {
         if (drawRef.current && feature.id) {
@@ -264,14 +265,31 @@ export function PolygonDrawer({
         return;
       }
 
+      // Helper to format area for display
+      const formatArea = (ha: number) => {
+        if (ha < 0.1) {
+          return `${Math.round(ha * 10000)} m² (${ha.toFixed(4)} ha)`;
+        }
+        return `${ha.toFixed(2)} ha`;
+      };
+
       if (areaHectares < minAreaHectaresRef.current) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
         toast.error('Area too small', { 
-          description: `Minimum area is ${minAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+          description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})` 
         });
         return;
+      }
+
+      // Warning for small areas (0.01 - 0.09 ha) where data might be less accurate
+      const warningThreshold = 0.09;
+      if (areaHectares >= minAreaHectaresRef.current && areaHectares < warningThreshold) {
+        toast.warning('Small area detected', {
+          description: `Data accuracy may be lower for areas under 0.09 ha due to resolution limits. (Current: ${formatArea(areaHectares)})`,
+          duration: 10000,
+        });
       }
       
       const bounds = MAP_CONFIG.maxBounds;

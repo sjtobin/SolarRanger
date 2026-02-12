@@ -4,6 +4,17 @@ import PolygonDrawer from '../PolygonDrawer';
 import { useMapStore } from '@/stores/useMapStore';
 import area from '@turf/area';
 import booleanValid from '@turf/boolean-valid';
+import { toast } from 'sonner';
+
+// Mock Sonner toast
+jest.mock('sonner', () => ({
+  toast: {
+    error: jest.fn(),
+    warning: jest.fn(),
+    success: jest.fn(),
+    info: jest.fn(),
+  },
+}));
 
 // Mock Mapbox GL Draw
 jest.mock('@mapbox/mapbox-gl-draw', () => {
@@ -308,5 +319,46 @@ describe('PolygonDrawer Event Handling', () => {
       mockPolygon.geometry,
       5
     );
+  });
+
+  it('shows warning toast for small areas (0.01 - 0.09 ha)', () => {
+    (area as jest.Mock).mockReturnValue(500); // 500 m² = 0.05 hectares (Warning range)
+
+    render(
+      <PolygonDrawer
+        map={mockMap as any}
+        onPolygonComplete={mockOnPolygonComplete}
+      />
+    );
+
+    const createHandler = mockMap.on.mock.calls.find(
+      (call: any[]) => call[0] === 'draw.create'
+    )?.[1];
+
+    const mockPolygon = {
+      id: 'small-polygon',
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [13.0, 52.0],
+            [13.001, 52.0],
+            [13.001, 52.001],
+            [13.0, 52.001],
+            [13.0, 52.0],
+          ],
+        ],
+      },
+    };
+
+    createHandler({ features: [mockPolygon] });
+
+    expect(toast.warning).toHaveBeenCalledWith('Small area detected', expect.objectContaining({
+      description: expect.stringContaining('(Current: 500 m² (0.0500 ha))'),
+    }));
+    
+    // Should still proceed to complete the polygon (it's a warning, not an error)
+    expect(mockOnPolygonComplete).toHaveBeenCalled();
   });
 });
