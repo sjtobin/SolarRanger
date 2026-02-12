@@ -32,25 +32,9 @@ function ProfileForm() {
   // No useEffect needed anymore!
 
   const handleSave = async () => {
-    if (!user) return;
-    
-    setIsSaving(true);
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    
-    // Update user in store
-    setUser({ ...user, fullName });
-    
-    // Also update in localStorage
-    const storedUsers = JSON.parse(localStorage.getItem('ecoscout_users') || '[]');
-    const updatedUsers = storedUsers.map((u: { email: string }) => 
-      u.email === user.email ? { ...u, fullName } : u
-    );
-    localStorage.setItem('ecoscout_users', JSON.stringify(updatedUsers));
-    
-    setIsSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    // Backend update not yet implemented
+    alert("Profile update feature is coming soon!");
+    // In a real app, we would use a toast notification here
   };
 
   return (
