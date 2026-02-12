@@ -51,7 +51,9 @@ export function DrawingToolsWrapper() {
       onPolygonComplete={handlePolygonComplete}
       onPolygonUpdate={handlePolygonUpdate}
       onPolygonDelete={handlePolygonDelete}
-      maxAreaHectares={1000}
+      maxAreaHectares={100}
+      minAreaHectares={0.01}
+      maxVertices={5}
       enabled={true}
     />
   );
