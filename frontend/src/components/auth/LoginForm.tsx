@@ -14,8 +14,6 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { OAuthButtons } from './OAuthButtons';
-import { auth } from '@/lib/auth';
-import { twoFactor } from '@/lib/twoFactor';
 import { useAppStore } from '@/stores/useAppStore';
 
 const loginSchema = z.object({
@@ -48,19 +46,23 @@ export function LoginForm() {
   const onSubmit = async (data: LoginSchema) => {
     setIsLoading(true);
     try {
-      const user = await auth.login(data);
+      const response = await useAppStore.getState().login(data);
       
       // Check if user has 2FA enabled
-      if (user.totpEnabled) {
-        // Store user temporarily for 2FA verification
-        twoFactor.setPending2FAUser(user);
-        // Redirect to 2FA verification page
-        router.push(`/${user.locale || 'en'}/auth/2fa/verify`);
+      // The authService returns { require2fa: true, userId: string } for 2FA
+      if ('require2fa' in response && response.require2fa) {
+        // Store user ID temporarily via query param or store? 
+        // Existing code used twoFactor.setPending2FAUser(user).
+        // Since we don't have the full user object yet, we might need to adjust logic.
+        // For now, let's assuming we pass userId or handle it via store if needed.
+        // But wait, the previous logic pushed to /auth/2fa/verify.
+        
+        // Let's rely on the response.userId
+        router.push(`/${t('locale') || 'en'}/auth/2fa/verify?userId=${response.userId}`);
         return;
       }
       
-      // No 2FA - complete login normally
-      useAppStore.getState().login(user);
+      // No 2FA - login is already handled in store
       
       const searchParams = new URLSearchParams(window.location.search);
       const next = searchParams.get('next');

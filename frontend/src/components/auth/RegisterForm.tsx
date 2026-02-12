@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { OAuthButtons } from './OAuthButtons';
-import { auth } from '@/lib/auth';
+import { useAppStore } from '@/stores/useAppStore';
 
 const registerSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -52,16 +52,15 @@ export function RegisterForm() {
   const onSubmit = async (data: RegisterSchema) => {
     setIsLoading(true);
     try {
-      await auth.register(data);
-      // Removed auto-login
-      // useAppStore.getState().login(user);
+      await useAppStore.getState().register(data);
       
       // Optional: Add success toast or query param here
       alert('Registration successful! Please log in.');
-      router.push('/auth/login');
-    } catch (error) {
+      router.push(`/${t('locale') || 'en'}/auth/login`);
+    } catch (error: any) {
       console.error(error);
-      alert('Registration failed. Email might already be taken.');
+      const message = error.message || 'Registration failed';
+      alert(message);
     } finally {
       setIsLoading(false);
     }

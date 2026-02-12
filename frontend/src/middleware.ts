@@ -14,31 +14,37 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Define protected routes
-  // Root path (Home) is now protected - requires login
-  // Matches: /, /en, /en/, /en/dashboard, /de/map, etc.
-  const protectedPathRegex = /^\/(en|de|fr)?\/?(?:dashboard|map|settings|assessments|team|chat)?(?:\/.*)?$/;
+  // Only specific paths require login. Root/Landing is public.
+  // Matches: /dashboard, /map, /settings, etc. with optional locale prefix
+  const protectedPathRegex = /^\/(?:(en|de|fr)\/)?(?:dashboard|map|settings|assessments|team|chat|profile)(?:\/.*)?$/;
   
-  // Exclude auth routes from protection
+  // Auth routes (login, register, etc.)
   const isAuthRoute = /^\/(?:(en|de|fr)\/)?auth\//.test(pathname);
 
-  // Check if the current path is protected (and not an auth route)
-  const isProtected = protectedPathRegex.test(pathname) && !isAuthRoute;
+  // Check if the current path is protected
+  const isProtected = protectedPathRegex.test(pathname);
+  
+  const token = request.cookies.get('auth_token')?.value;
 
-  // If protected, check for auth token
-  if (isProtected) {
-    const token = request.cookies.get('auth_token')?.value;
+  // Scenario 1: Unauthenticated user trying to access protected route
+  if (isProtected && !token) {
+    // Redirect to login page preserving the locale if present, otherwise default to en
+    const localeMatch = pathname.match(/^\/(en|de|fr)\//);
+    const locale = localeMatch ? localeMatch[1] : 'en';
+    
+    const loginUrl = new URL(`/${locale}/auth/login`, request.url);
+    loginUrl.searchParams.set('next', pathname);
+    
+    return NextResponse.redirect(loginUrl);
+  }
 
-    if (!token) {
-      // Redirect to login page preserving the locale if present, otherwise default to en
-      const localeMatch = pathname.match(/^\/(en|de|fr)\//);
-      const locale = localeMatch ? localeMatch[1] : 'en';
-      
-      const loginUrl = new URL(`/${locale}/auth/login`, request.url);
-      // Optional: Add ?next=... to redirect back after login
-      loginUrl.searchParams.set('next', pathname);
-      
-      return NextResponse.redirect(loginUrl);
-    }
+  // Scenario 2: Authenticated user trying to access auth routes (login/register)
+  if (isAuthRoute && token) {
+    const localeMatch = pathname.match(/^\/(en|de|fr)\//);
+    const locale = localeMatch ? localeMatch[1] : 'en';
+    
+    // Redirect to dashboard
+    return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
   }
 
   // Continue with next-intl middleware for locale handling

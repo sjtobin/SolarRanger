@@ -34,6 +34,7 @@ export interface TokenResponse {
   expiresIn: number;
 }
 
+
 export interface RegisterRequest {
   email: string;
   password: string;
@@ -46,3 +47,9 @@ export interface LoginRequest {
   password: string;
   totpCode?: string;
 }
+
+// Aliases for compatibility with authService
+export type UserCreate = RegisterRequest;
+export type UserLogin = LoginRequest;
+export type UserResponse = User;
+
