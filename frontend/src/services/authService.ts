@@ -27,11 +27,12 @@ export const authService = {
       credentials: 'include', // Important for cookies
     });
 
+    // 202 = 2FA required (backend returns { require2fa, userId })
+    if (response.status === 202) {
+      return response.json();
+    }
+
     if (!response.ok) {
-        // Handle 202 for 2FA if needed, but the current backend returns 202 for 2FA
-        if (response.status === 202) {
-            return response.json();
-        }
       const error = await response.json();
       console.error('Login error response:', error);
       throw new Error(error.detail || error.message || 'Login failed');

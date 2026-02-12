@@ -33,25 +33,14 @@ export function DeleteAccountModal() {
     
     setIsDeleting(true);
     
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    // Remove user from localStorage
-    const storedUsers = JSON.parse(localStorage.getItem('ecoscout_users') || '[]');
-    const updatedUsers = storedUsers.filter((u: { email: string }) => u.email !== user?.email);
-    localStorage.setItem('ecoscout_users', JSON.stringify(updatedUsers));
-    
-    // Clear all user-related data
-    localStorage.removeItem('ecoscout_assessments');
-    
-    // Logout and redirect
-    logout();
+    // TODO: Call backend delete account endpoint when available
+    // For now, just logout and redirect
+    await logout();
     router.replace('/auth/login');
   };
 
   return (
     <>
-      {/* Danger Zone Card */}
       {/* Danger Zone Card */}
       <div className="relative overflow-hidden rounded-xl bg-surface-dark border border-red-500/30 shadow-lg transition-all hover:border-red-500/50 hover:shadow-red-500/5">
         {/* Subtle red shine */}

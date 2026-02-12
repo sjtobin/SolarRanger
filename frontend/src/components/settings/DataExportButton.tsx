@@ -18,7 +18,8 @@ export function DataExportButton() {
         role: user?.role,
         createdAt: new Date().toISOString(),
       },
-      assessments: JSON.parse(localStorage.getItem('ecoscout_assessments') || '[]'),
+      // TODO: Fetch assessments from backend API when available
+      assessments: [],
       settings: {
         theme: localStorage.getItem('theme') || 'system',
         locale: localStorage.getItem('NEXT_LOCALE') || 'en',
@@ -31,7 +32,7 @@ export function DataExportButton() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ecoscout-data-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `solarscout-data-${new Date().toISOString().split('T')[0]}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

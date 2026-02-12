@@ -39,10 +39,9 @@ export default function Navigation() {
   }, [checkAuth]);
 
   const handleLogout = async () => {
-    // Navigate first to avoid UI flash, then clear state
-    router.replace(`/${locale}/auth/login`);
-    await logout();
     setUserMenuOpen(false);
+    await logout(); // Clear cookie first
+    router.replace(`/${locale}/auth/login`); // Then navigate
   };
 
   // Check if user is admin to show admin-only nav items

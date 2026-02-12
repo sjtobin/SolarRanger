@@ -39,7 +39,9 @@ export default function middleware(request: NextRequest) {
   }
 
   // Scenario 2: Authenticated user trying to access auth routes (login/register)
-  if (isAuthRoute && token) {
+  // Exception: /auth/2fa/* routes need authenticated access (setup requires login)
+  const is2FARoute = /\/auth\/2fa\//.test(pathname);
+  if (isAuthRoute && token && !is2FARoute) {
     const localeMatch = pathname.match(/^\/(en|de|fr)\//);
     const locale = localeMatch ? localeMatch[1] : 'en';
     

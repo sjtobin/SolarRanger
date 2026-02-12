@@ -22,19 +22,13 @@ export function ProfileSettings() {
 
 function ProfileForm() {
   const t = useTranslations('settings');
-  const { user, setUser } = useAppStore();
+  const { user } = useAppStore();
   
-  // Clean initialization: user is guaranteed to be loaded here
   const [fullName, setFullName] = useState(user?.fullName || '');
-  const [isSaving, setIsSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  // No useEffect needed anymore!
 
   const handleSave = async () => {
-    // Backend update not yet implemented
+    // TODO: Call backend profile update endpoint when available
     alert("Profile update feature is coming soon!");
-    // In a real app, we would use a toast notification here
   };
 
   return (
@@ -108,10 +102,10 @@ function ProfileForm() {
       <div className="flex justify-end">
         <Button
           onClick={handleSave}
-          disabled={isSaving || fullName === user?.fullName}
+          disabled={fullName === user?.fullName}
           className="min-w-[140px]"
         >
-          {isSaving ? t('profile.saving') : saved ? t('profile.saved') : t('profile.saveChanges')}
+          {t('profile.saveChanges')}
         </Button>
       </div>
     </div>

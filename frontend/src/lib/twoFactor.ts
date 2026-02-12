@@ -2,17 +2,10 @@
 
 import { User } from '@/types/user';
 
-// Mock mode - set to false when backend is ready
-const USE_MOCK = true;
-
-// Mock secret key for demo
-const MOCK_SECRET = 'ECOSCOUT2FA123456';
-const MOCK_QR_URL = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=otpauth://totp/SolarScout:user@example.com?secret=ECOSCOUT2FA123456&issuer=SolarScout';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1/auth';
 
 // Storage keys
 const PENDING_2FA_USER_KEY = 'pending_2fa_user';
-const USERS_KEY = 'ecoscout_users';
-const CURRENT_USER_KEY = 'ecoscout_current_user';
 
 // Types
 export interface TwoFactorSecret {
@@ -26,154 +19,100 @@ export interface BackupCodes {
   createdAt: string;
 }
 
-// Generate backup codes
-const generateBackupCodes = (): string[] => {
-  const codes: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const code = Math.random().toString(36).substring(2, 6).toUpperCase() + 
-                 '-' + 
-                 Math.random().toString(36).substring(2, 6).toUpperCase();
-    codes.push(code);
-  }
-  return codes;
-};
-
-// Delay to simulate API
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export const twoFactor = {
   /**
    * Generate a new 2FA secret for setup
+   * Requires authenticated user (auth_token cookie)
    */
   async generateSecret(): Promise<TwoFactorSecret> {
-    await delay(500);
+    const response = await fetch(`${API_URL}/2fa/generate`, {
+      method: 'POST',
+      credentials: 'include',
+    });
 
-    if (USE_MOCK) {
-      return {
-        secret: MOCK_SECRET,
-        qrCodeUrl: MOCK_QR_URL,
-        manualEntryKey: 'ECO-SCT-2FA-123',
-      };
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('2FA generate error:', error);
+      throw new Error(error.detail || 'Failed to generate 2FA secret');
     }
 
-    // TODO: Call backend API
-    // const response = await fetch('/api/auth/2fa/generate', { method: 'POST' });
-    // return response.json();
-    throw new Error('Backend not implemented');
+    return response.json();
   },
 
   /**
-   * Verify a 6-digit TOTP code
-   * Mock: codes starting with "123" pass
+   * Verify a 6-digit TOTP code during login
+   * Uses 2fa_token cookie set during login
    */
-  async verifyCode(code: string): Promise<boolean> {
-    await delay(300);
+  async verifyCode(code: string): Promise<User> {
+    const response = await fetch(`${API_URL}/2fa/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+      credentials: 'include',
+    });
 
-    if (USE_MOCK) {
-      // Mock validation: codes starting with 123 pass
-      return code.startsWith('123') && code.length === 6;
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('2FA verify error:', error);
+      throw new Error(error.detail || 'Invalid 2FA code');
     }
 
-    // TODO: Call backend API
-    // const response = await fetch('/api/auth/2fa/verify', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ code }),
-    // });
-    // return response.ok;
-    throw new Error('Backend not implemented');
+    // Backend returns UserResponse + sets auth_token cookie
+    return response.json();
   },
 
   /**
    * Enable 2FA for a user after successful verification
    */
   async enable2FA(userId: string): Promise<BackupCodes> {
-    await delay(500);
+    const response = await fetch(`${API_URL}/2fa/enable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId }),
+      credentials: 'include',
+    });
 
-    if (USE_MOCK) {
-      // Update user in localStorage
-      const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-      const userIndex = users.findIndex((u: User) => u.id === userId);
-      
-      if (userIndex !== -1) {
-        users[userIndex].totpEnabled = true;
-        localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        
-        // Also update current user session
-        const currentUserStr = localStorage.getItem(CURRENT_USER_KEY);
-        if (currentUserStr) {
-          const currentUser = JSON.parse(currentUserStr);
-          if (currentUser.id === userId) {
-            currentUser.totpEnabled = true;
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
-          }
-        }
-      }
-
-      // Generate and return backup codes
-      const codes = generateBackupCodes();
-      return {
-        codes,
-        createdAt: new Date().toISOString(),
-      };
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('2FA enable error:', error);
+      throw new Error(error.detail || 'Failed to enable 2FA');
     }
 
-    // TODO: Call backend API
-    throw new Error('Backend not implemented');
+    return response.json();
   },
 
   /**
    * Disable 2FA for a user (requires password confirmation)
    */
   async disable2FA(userId: string, password: string): Promise<boolean> {
-    await delay(500);
+    const response = await fetch(`${API_URL}/2fa/disable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, password }),
+      credentials: 'include',
+    });
 
-    if (USE_MOCK) {
-      // Verify password (mock: any non-empty password works)
-      if (!password) {
-        throw new Error('Password required');
-      }
-
-      // Update user in localStorage
-      const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-      const userIndex = users.findIndex((u: User) => u.id === userId);
-      
-      if (userIndex !== -1) {
-        users[userIndex].totpEnabled = false;
-        localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        
-        // Also update current user session
-        const currentUserStr = localStorage.getItem(CURRENT_USER_KEY);
-        if (currentUserStr) {
-          const currentUser = JSON.parse(currentUserStr);
-          if (currentUser.id === userId) {
-            currentUser.totpEnabled = false;
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
-          }
-        }
-        
-        return true;
-      }
-
-      return false;
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('2FA disable error:', error);
+      throw new Error(error.detail || 'Failed to disable 2FA');
     }
 
-    // TODO: Call backend API
-    throw new Error('Backend not implemented');
+    return true;
   },
 
   /**
-   * Store pending 2FA user for verification flow
+   * Store pending 2FA user ID for verification flow
    */
-  setPending2FAUser(user: User): void {
-    sessionStorage.setItem(PENDING_2FA_USER_KEY, JSON.stringify(user));
+  setPending2FAUserId(userId: string): void {
+    sessionStorage.setItem(PENDING_2FA_USER_KEY, userId);
   },
 
   /**
-   * Get pending 2FA user
+   * Get pending 2FA user ID
    */
-  getPending2FAUser(): User | null {
-    const userStr = sessionStorage.getItem(PENDING_2FA_USER_KEY);
-    return userStr ? JSON.parse(userStr) : null;
+  getPending2FAUserId(): string | null {
+    return sessionStorage.getItem(PENDING_2FA_USER_KEY);
   },
 
   /**
@@ -181,19 +120,5 @@ export const twoFactor = {
    */
   clearPending2FAUser(): void {
     sessionStorage.removeItem(PENDING_2FA_USER_KEY);
-  },
-
-  /**
-   * Check if user has 2FA enabled
-   */
-  async is2FAEnabled(userId: string): Promise<boolean> {
-    if (USE_MOCK) {
-      const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-      const user = users.find((u: User) => u.id === userId);
-      return user?.totpEnabled || false;
-    }
-
-    // TODO: Call backend API
-    throw new Error('Backend not implemented');
   },
 };

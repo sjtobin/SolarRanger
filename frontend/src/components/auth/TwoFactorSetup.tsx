@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { OTPInput } from './OTPInput';
 import { QRCodeDisplay } from './QRCodeDisplay';
+import * as OTPAuth from 'otpauth';
 import { twoFactor, TwoFactorSecret, BackupCodes } from '@/lib/twoFactor';
 import { useAppStore } from '@/stores/useAppStore';
 
@@ -46,21 +47,35 @@ export function TwoFactorSetup() {
     setIsLoading(true);
     setError(null);
     try {
-      const isValid = await twoFactor.verifyCode(code);
-      if (isValid && user) {
-        const codes = await twoFactor.enable2FA(user.id);
-        setBackupCodes(codes);
-        setUser({ ...user, totpEnabled: true });
-        setStep('success');
-      } else {
+      if (!user) throw new Error('No user');
+      if (!secret) throw new Error('No secret');
+
+      // Verify the code locally using the secret from generate
+      const totp = new OTPAuth.TOTP({
+        secret: OTPAuth.Secret.fromBase32(secret.secret),
+        algorithm: 'SHA1',
+        digits: 6,
+        period: 30,
+      });
+
+      const delta = totp.validate({ token: code, window: 1 });
+      if (delta === null) {
         setError(t('invalidCode'));
+        setIsLoading(false);
+        return;
       }
+
+      // Code is valid — now enable 2FA on the backend
+      const codes = await twoFactor.enable2FA(user.id);
+      setBackupCodes(codes);
+      setUser({ ...user, totpEnabled: true });
+      setStep('success');
     } catch {
       setError(t('errorVerifying'));
     } finally {
       setIsLoading(false);
     }
-  }, [user, setUser, t]);
+  }, [user, setUser, t, secret]);
 
   const handleCopyBackupCodes = async () => {
     if (!backupCodes) return;

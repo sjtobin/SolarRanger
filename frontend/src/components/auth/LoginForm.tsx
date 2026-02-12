@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Mail, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,6 +26,7 @@ type LoginSchema = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -51,14 +52,11 @@ export function LoginForm() {
       // Check if user has 2FA enabled
       // The authService returns { require2fa: true, userId: string } for 2FA
       if ('require2fa' in response && response.require2fa) {
-        // Store user ID temporarily via query param or store? 
-        // Existing code used twoFactor.setPending2FAUser(user).
-        // Since we don't have the full user object yet, we might need to adjust logic.
-        // For now, let's assuming we pass userId or handle it via store if needed.
-        // But wait, the previous logic pushed to /auth/2fa/verify.
+        // Store userId in sessionStorage for the verify page
+        const { twoFactor } = await import('@/lib/twoFactor');
+        twoFactor.setPending2FAUserId(response.userId);
         
-        // Let's rely on the response.userId
-        router.push(`/${t('locale') || 'en'}/auth/2fa/verify?userId=${response.userId}`);
+        router.push(`/${locale}/auth/2fa/verify`);
         return;
       }
       
