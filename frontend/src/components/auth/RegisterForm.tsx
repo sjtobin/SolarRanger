@@ -203,8 +203,8 @@ export function RegisterForm() {
           >
             <span>
               {t.rich('terms', {
-                terms: (chunks) => <Link href="#" className="font-semibold text-primary hover:underline">{chunks}</Link>,
-                privacy: (chunks) => <Link href="#" className="font-semibold text-primary hover:underline">{chunks}</Link>
+                terms: (chunks) => <Link href={`/${locale}/terms`} className="font-semibold text-primary hover:underline">{chunks}</Link>,
+                privacy: (chunks) => <Link href={`/${locale}/privacy`} className="font-semibold text-primary hover:underline">{chunks}</Link>
               })}
             </span>
           </Label>

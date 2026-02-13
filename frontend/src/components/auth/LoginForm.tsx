@@ -188,6 +188,13 @@ export function LoginForm() {
         >
           {isLoading ? 'Loading...' : t('login')}
         </Button>
+
+        <p className="mt-3 text-xs text-center text-muted-foreground">
+          {t.rich('terms', {
+            terms: (chunks) => <Link href={`/${locale}/terms`} className="text-primary hover:underline">{chunks}</Link>,
+            privacy: (chunks) => <Link href={`/${locale}/privacy`} className="text-primary hover:underline">{chunks}</Link>
+          })}
+        </p>
       </form>
 
       <div className="mt-8 text-center">
