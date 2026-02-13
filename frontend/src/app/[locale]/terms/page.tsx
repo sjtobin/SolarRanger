@@ -3,6 +3,8 @@
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import LocaleSwitcher from '@/components/layout/LocaleSwitcher';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 export default function TermsOfServicePage() {
   const t = useTranslations('legal');
@@ -12,7 +14,7 @@ export default function TermsOfServicePage() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="border-b border-surface-border bg-surface-dark/50">
-        <div className="max-w-4xl mx-auto px-6 py-4">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link
             href={`/${locale}`}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
@@ -20,6 +22,10 @@ export default function TermsOfServicePage() {
             <ArrowLeft className="h-4 w-4" />
             {t('backToHome')}
           </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <LocaleSwitcher />
+          </div>
         </div>
       </div>
 
