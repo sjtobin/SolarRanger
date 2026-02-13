@@ -10,6 +10,7 @@ ENV_FILE := srcs/.env
 SECRETS_DIR := srcs/.secrets
 EO4EU_SECRET := $(SECRETS_DIR)/openeo_eo4eu_refresh_token
 CDSE_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token
+REDIS_TOOLS = srcs/services/redis/tools
 
 .DEFAULT_GOAL := help
 
@@ -54,11 +55,9 @@ build-fast:
 .PHONY: bootstrap
 bootstrap: bootstrap-eo4eu bootstrap-cdse
 
-.PHONY: bootstrap-eo4eu
 bootstrap-eo4eu:
 	@bash $(SCRIPTS_DIR)/bootstrap-eo4eu-token.sh
 
-.PHONY: bootstrap-cdse
 bootstrap-cdse:
 	@bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh
 
@@ -72,6 +71,30 @@ bootstrap-if-missing:
 		echo "CDSE token missing -> running bootstrap-cdse"; \
 		bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh; \
 	fi
+
+.PHONY: ca-cert
+ca-cert:
+	@mkdir -p certs
+	openssl genrsa -out certs/ca.key 4096
+	openssl req -x509 -new -nodes -key certs/ca.key -sha256 -days 3650 \
+		-out certs/ca.crt \
+		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=InternalCA"
+	chmod 600 certs/ca.key
+	@echo "CA cert created..."
+
+.PHONY: redis-cert
+redis-certs: ca-cert
+	@mkdir -p $(REDIS_TOOLS)
+	openssl genrsa -out $(REDIS_TOOLS)/redis.key 4096
+	openssl req -new -key $(REDIS_TOOLS)/redis.key -out $(REDIS_TOOLS)/redis.csr \
+		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=redis"
+	openssl x509 -req -in $(REDIS_TOOLS)/redis.csr \
+		-CA certs/ca.crt -CAkey certs/ca.key \
+		-CAcreateserial -out $(REDIS_TOOLS)/redis.crt -days 3650 -sha256
+	cp certs/ca.crt $(REDIS_TOOLS)/ca.crt
+	chmod 600 $(REDIS_TOOLS)/redis.key
+	rm $(REDIS_TOOLS)/redis.csr
+	@echo "redis tls certificates created $(REDIS_TOOLS)..."
 
 
 # WORKFLOW COMMANDS
@@ -117,6 +140,7 @@ health:
 	else \
 	        echo "Set JOB_ID=<id> to include job endpoint checks."; \
 	fi
+
 
 # ADVANCED COMMANDS
 .PHONY: init
@@ -167,3 +191,4 @@ nuke:
 	@rm -f $(SECRETS_DIR)/openeo_eo4eu_refresh_token $(SECRETS_DIR)/openeo_cdse_refresh_token
 	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token >/dev/null 2>&1 || true
 	@docker system prune -af --volumes
+

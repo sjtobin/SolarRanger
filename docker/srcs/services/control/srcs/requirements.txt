@@ -1,1 +1,1 @@
-redis[hiredisi]==3.3.0
+redis[hiredisi]==5.0.0

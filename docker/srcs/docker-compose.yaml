@@ -116,27 +116,22 @@ services:
   redis:
     build: ./services/redis
     image: srcs-redis:latest
-    container_name: job_queue
+    container_name: redis
+    volumes:
+      - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
+      - ./services/redis/tools:/tls:ro
     restart: always
     networks:
       skynet:
         aliases:
           - redis
 
-  poll:
-    build: ./services/poll
-    image: srcs-poll:latest
-    container_name: poll
-    restart: always
-    depends_on:
-      - redis
-    networks:
-      - skynet
-
   control:
     build: ./services/control
     image: srcs-control:latest
     container_name: control
+    volumes:
+      - ./services/redis/tools/ca.crt:/app/certs/ca.crt:ro
     restart: always
     depends_on:
       - redis

@@ -10,9 +10,11 @@ RUN micromamba create -y -p /opt/conda/envs/app -f /tmp/environment.yml \
   && micromamba clean -a -y
 
 # Make the env's binaries the default, so python is PID1 (no shell, no micromamba run)
-ENV PATH=/opt/conda/envs/app/bin:$PATH
-ENV PYTHONUNBUFFERED=1
-ENV DATA_ROOT=/data
+# ENV PATH=/opt/conda/envs/app/bin:$PATH
+# ENV PYTHONUNBUFFERED=1
+# ENV DATA_ROOT=/data
+# ENV MAMBA_USE_ZSTD=0
+# ENV MAMBA_NO_BANNER=1
 
 # micromamba base image runs as non-root; switch to root for /data setup.
 COPY --chown=1000:1000 --chmod=0755 . /app

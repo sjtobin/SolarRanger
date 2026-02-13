@@ -4,6 +4,8 @@ WORKDIR /app
 
 COPY /srcs/* .
 
+RUN mkdir certs
+
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Container healthcheck: verify Redis DNS/port is reachable from control service
