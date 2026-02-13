@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Mail, Eye, EyeOff, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,6 +33,7 @@ type RegisterSchema = z.infer<typeof registerSchema>;
 
 export function RegisterForm() {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -56,7 +57,7 @@ export function RegisterForm() {
       
       // Optional: Add success toast or query param here
       alert('Registration successful! Please log in.');
-      router.push(`/${t('locale') || 'en'}/auth/login`);
+      router.push(`/${locale}/auth/login`);
     } catch (error: any) {
       console.error(error);
       const message = error.message || 'Registration failed';
