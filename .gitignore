@@ -1,6 +1,10 @@
 # Secrets
 secrets/
-.secrets
+.secrets/
+cert/
+certs/
+.cert/
+.certs/
 .env
 .env.*
 *.key
