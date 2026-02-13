@@ -1,0 +1,69 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
+
+/**
+ * Stream chat response from the backend via Server-Sent Events.
+ * Supports AbortSignal for cancellation.
+ */
+export async function* streamChat(
+  message: string,
+  sessionId?: string,
+  signal?: AbortSignal,
+): AsyncGenerator<string> {
+  const response = await fetch(`${API_URL}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, session_id: sessionId }),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Chat request failed (HTTP ${response.status})`);
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error('No response body');
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // Process complete SSE lines
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || ''; // keep the last (potentially incomplete) line
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const data = JSON.parse(line.slice(6));
+          if (data.done) return;
+          if (data.error) throw new Error(data.error);
+          if (data.token) yield data.token;
+        } catch (parseErr) {
+          // Skip non-JSON lines (e.g. empty keep-alive)
+          if (parseErr instanceof SyntaxError) continue;
+          throw parseErr;
+        }
+      }
+    }
+
+    // Flush remaining buffer
+    if (buffer.startsWith('data: ')) {
+      try {
+        const data = JSON.parse(buffer.slice(6));
+        if (data.token) yield data.token;
+      } catch {
+        // ignore
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
