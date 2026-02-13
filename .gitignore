@@ -34,3 +34,5 @@ Thumbs.db
 # Docker
 *.log
 
+# Frontend
+node_modules/   
