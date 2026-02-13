@@ -42,10 +42,16 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    await fetch(`${API_URL}/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
+    try {
+      await fetch(`${API_URL}/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch {
+      // Backend unreachable — that's okay, we still clear client-side state
+    }
+    // Always delete cookie client-side as fallback
+    document.cookie = 'auth_token=; Max-Age=0; path=/;';
   },
 
   async getMe(): Promise<UserResponse> {

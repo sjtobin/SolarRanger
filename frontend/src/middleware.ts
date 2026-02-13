@@ -10,6 +10,29 @@ const intlMiddleware = createMiddleware({
   localePrefix: 'always'
 });
 
+/**
+ * Decode JWT payload and check if it has expired.
+ * Uses base64 decode only — no external library needed.
+ * Returns true if token is valid (not expired), false otherwise.
+ */
+function isTokenValid(token: string): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+
+    // Decode the payload (2nd part of JWT)
+    const payload = JSON.parse(
+      Buffer.from(parts[1], 'base64url').toString('utf-8')
+    );
+
+    // Check expiry: `exp` is in seconds since epoch
+    if (!payload.exp) return false;
+    return payload.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
 export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -26,9 +49,24 @@ export default function middleware(request: NextRequest) {
   
   const token = request.cookies.get('auth_token')?.value;
 
+  // Validate token: must exist AND not be expired
+  const hasValidToken = token ? isTokenValid(token) : false;
+
+  // If token exists but is expired, delete the stale cookie
+  if (token && !hasValidToken) {
+    const localeMatch = pathname.match(/^\/(en|de|fr)\//);
+    const locale = localeMatch ? localeMatch[1] : 'en';
+    
+    const loginUrl = new URL(`/${locale}/auth/login`, request.url);
+    if (isProtected) loginUrl.searchParams.set('next', pathname);
+    
+    const response = NextResponse.redirect(loginUrl);
+    response.cookies.delete('auth_token');
+    return response;
+  }
+
   // Scenario 1: Unauthenticated user trying to access protected route
-  if (isProtected && !token) {
-    // Redirect to login page preserving the locale if present, otherwise default to en
+  if (isProtected && !hasValidToken) {
     const localeMatch = pathname.match(/^\/(en|de|fr)\//);
     const locale = localeMatch ? localeMatch[1] : 'en';
     
@@ -41,7 +79,7 @@ export default function middleware(request: NextRequest) {
   // Scenario 2: Authenticated user trying to access auth routes (login/register)
   // Exception: /auth/2fa/* routes need authenticated access (setup requires login)
   const is2FARoute = /\/auth\/2fa\//.test(pathname);
-  if (isAuthRoute && token && !is2FARoute) {
+  if (isAuthRoute && hasValidToken && !is2FARoute) {
     const localeMatch = pathname.match(/^\/(en|de|fr)\//);
     const locale = localeMatch ? localeMatch[1] : 'en';
     
