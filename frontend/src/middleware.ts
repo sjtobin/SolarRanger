@@ -37,15 +37,18 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Define protected routes
-  // Only specific paths require login. Root/Landing is public.
-  // Matches: /dashboard, /map, /settings, etc. with optional locale prefix
-  const protectedPathRegex = /^\/(?:(en|de|fr)\/)?(?:dashboard|map|settings|assessments|team|chat|profile)(?:\/.*)?$/;
+  // Root/Landing and app routes require login.
+  // Matches: /, /en, /en/, /en/dashboard, /en/map, /en/settings, etc.
+  const protectedPathRegex = /^\/(?:(en|de|fr)\/?)?(?:dashboard|map|settings|assessments|team|chat|profile)?(?:\/.*)?$/;
   
+  // Public routes that don't require auth (even though they match the regex above)
+  const publicPathRegex = /^\/(?:(en|de|fr)\/)?(?:terms|privacy)(?:\/.*)?$/;
+
   // Auth routes (login, register, etc.)
   const isAuthRoute = /^\/(?:(en|de|fr)\/)?auth\//.test(pathname);
 
   // Check if the current path is protected
-  const isProtected = protectedPathRegex.test(pathname);
+  const isProtected = protectedPathRegex.test(pathname) && !publicPathRegex.test(pathname) && !isAuthRoute;
   
   const token = request.cookies.get('auth_token')?.value;
 
