@@ -39,7 +39,7 @@ help:
 
 # SETUP COMMANDS
 .PHONY: deploy
-deploy: check-env init bootstrap-if-missing check-secrets build secrets
+deploy: check-env init build bootstrap-if-missing check-secrets build secrets
 	@$(MAKE) swarm-deploy
 	@echo "Deploy complete: $(STACK_NAME)" 
 
