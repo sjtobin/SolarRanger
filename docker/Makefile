@@ -83,7 +83,7 @@ bootstrap-if-missing:
 .PHONY: ca-cert
 ca-cert:
 	@mkdir -p $(CA_DIR)
-	openssl genrsa -out $(CA_DIR)/ca.key 4096
+	openssl genrsa -out $(CA_DIR)/ca.key 2048 # CHANGE TO 4096 IN PRODUCTION!!!!!
 	openssl req -x509 -new -nodes -key $(CA_DIR)/ca.key -sha256 -days 3650 \
 		-out $(CA_DIR)/ca.crt \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=InternalCA"
@@ -94,7 +94,7 @@ define GEN_SERVICE_CERT
 .PHONY: cert-$(1)
 cert-$(1): ca-cert
 	@mkdir -p $(CERTS_ROOT)/$(1)
-	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 4096
+	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 2048 ## CHANGE TO 4096 IN PRODUCTION!!!!! 
 	openssl req -new -key $(CERTS_ROOT)/$(1)/tls.key -out $(CERTS_ROOT)/$(1)/tls.csr \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=$(1)" \
 		-addext "subjectAltName=DNS:$(1),DNS:localhost,IP:127.0.0.1"
