@@ -1,5 +1,5 @@
+import os
 import redis
-import json
 
 
 def main():
@@ -7,13 +7,15 @@ def main():
 
     # r.set("openEO_database_queue", "test_job1")
 
-    r = redis.Redis(
-        host="redis",
-        port=6379,
-        ssl=True,
-        ssl_ca_certs='/app/certs/ca.crt',
-        decode_responses=True
-    )
+    redis_kwargs = {
+        "host": os.getenv("REDIS_HOST", "redis"),
+        "port": int(os.getenv("REDIS_PORT", "6379")),
+        "decode_responses": True,
+    }
+    if os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}:
+        redis_kwargs["ssl"] = True
+        redis_kwargs["ssl_ca_certs"] = os.getenv("REDIS_CA_CERT", "/app/certs/ca.crt")
+    r = redis.Redis(**redis_kwargs)
 #    r.xadd(
 #            "openEO_process_queue",
 #            {
