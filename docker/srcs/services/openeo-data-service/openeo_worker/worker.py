@@ -37,7 +37,7 @@ def main():
     redis_kwargs = {"decode_responses": True}
     if redis_url.startswith("rediss://") and redis_ca_cert:
         redis_kwargs["ssl_ca_certs"] = redis_ca_cert
-    r = redis.Redis.from_url(redis_url, decode_responses=True)
+    r = redis.Redis.from_url(redis_url, redis_kwargs)
 
     ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
 
