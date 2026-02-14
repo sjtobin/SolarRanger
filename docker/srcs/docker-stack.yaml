@@ -106,14 +106,14 @@ services:
       restart_policy:
         condition: any
 
-  poll:
-    image: srcs-poll:latest
-    networks:
-      - skynet
-    deploy:
-      replicas: 1
-      restart_policy:
-        condition: any
+  # poll:
+  #   image: srcs-poll:latest
+  #   networks:
+  #     - skynet
+  #   deploy:
+  #     replicas: 1
+  #     restart_policy:
+  #       condition: any
 
   control:
     image: srcs-control:latest
