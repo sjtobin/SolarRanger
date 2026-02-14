@@ -151,6 +151,8 @@ services:
 
   redis:
     image: srcs-redis:latest
+    volumes:
+      - ./services/redis/tools:/tls:ro
     networks:
       skynet:
         aliases:
