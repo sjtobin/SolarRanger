@@ -15,6 +15,18 @@ import threading
 # r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
+REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "/certs/ca.crt")
+
+redis_kwargs = {
+    "host": REDIS_HOST,
+    "port": REDIS_PORT,
+    "decode_responses": True,
+}
+if REDIS_SSL:
+    redis_kwargs["ssl"] = True
+    redis_kwargs["ssl_ca_certs"] = REDIS_CA_CERT
+
 r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
