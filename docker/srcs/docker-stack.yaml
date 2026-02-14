@@ -28,7 +28,7 @@ services:
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
     volumes:
-      - ./services/backen/certs:/certs:ro
+      - ./services/backend/certs:/certs:ro
     networks:
       skynet:
         aliases:
@@ -43,7 +43,7 @@ services:
     user: "0:0"
     working_dir: /app
     environment:
-      REDIS_URL: "${REDIS_URL:-rediss://rediss:6379/0}"
+      REDIS_URL: "${REDIS_URL:-rediss://redis:6379/0}"
       REDIS_CA_CERT: "/certs/ca.crt"
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
