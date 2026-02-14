@@ -21,8 +21,12 @@ services:
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
       REDIS_PORT: "${REDIS_PORT:-6379}"
+      REDIS_SSL: "${REDIS_SSL:-true}"
+      REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
+    volumes:
+      - ./services/backen/certs:/certs:ro
     networks:
       skynet:
         aliases:
@@ -37,7 +41,8 @@ services:
     user: "0:0"
     working_dir: /app
     environment:
-      REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      REDIS_URL: "${REDIS_URL:-rediss://rediss:6379/0}"
+      REDIS_CA_CERT: "/certs/ca.crt"
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
       OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
@@ -54,6 +59,7 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx"
     volumes:
       - openeo_data:/data
+      - ./services/redis/tools/ca.crt:/certs/ca.crt:ro
     secrets:
       - openeo_eo4eu_refresh_token
       - openeo_cdse_refresh_token
@@ -106,17 +112,13 @@ services:
       restart_policy:
         condition: any
 
-  # poll:
-  #   image: srcs-poll:latest
-  #   networks:
-  #     - skynet
-  #   deploy:
-  #     replicas: 1
-  #     restart_policy:
-  #       condition: any
-
   control:
     image: srcs-control:latest
+    environment:
+      REDIS_SSL: "${REDIS_SSL:-true}"
+      REDIS_CA_CERT: "/app/certs/ca.crt"
+    volumes:
+      - ./services/redis/tools/ca.crt:/app/certs/ca.crt:ro
     networks:
       - skynet
     deploy:
