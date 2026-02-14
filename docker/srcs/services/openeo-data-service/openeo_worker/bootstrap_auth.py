@@ -191,10 +191,12 @@ def _chown_secret_to_worker_user(path: Path) -> None:
 
 def _print_browser_url(url: str) -> None:
     # Used to prevent auto-launching a browser from inside the container.
+    public_callback = os.getenv("OPENEO_BOOTSTRAP_PUBLIC_CALLBACK", "https://127.0.0.1/oidc-bootstrap/")
     print("\nOpen this URL in your browser to continue authentication:\n")
     print(url)
-    print("\n(After login, the provider will redirect to http://localhost:1410/ ...)\n")
-
+    print("\nExpected redirect callback URL:\n")
+    print(public_callback)
+    print()
 
 # -------------------------
 # Bootstrap flows
@@ -204,6 +206,9 @@ def _bootstrap(backend: str, *, force: bool) -> None:
     backend = backend.lower().strip()
     if backend not in ("eo4eu", "cdse"):
         raise RuntimeError(f"Unknown backend: {backend}")
+
+    bind_host = os.getenv("OPENEO_BOOTSTRAP_BIND_HOST", "0.0.0.0")
+    bind_port = int(os.getenv("OPENEO_BOOTSTRAP_BIND_PORT", "1410"))
 
     if backend == "eo4eu":
         url_env = "OPENEO_EO4EU_URL"
@@ -252,7 +257,7 @@ def _bootstrap(backend: str, *, force: bool) -> None:
         # Important: In docker-compose, publish port 1410:1410 for the bootstrap container.
         con.authenticate_oidc_authorization_code(
             store_refresh_token=True,
-            server_address=("0.0.0.0", 1410),
+            server_address=(bind_host, bind_port),
             webbrowser_open=_print_browser_url,
             **kwargs,
         )
