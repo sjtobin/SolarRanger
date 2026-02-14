@@ -10,6 +10,7 @@ ENV_FILE := srcs/.env
 SECRETS_DIR := srcs/.secrets
 EO4EU_SECRET := $(SECRETS_DIR)/openeo_eo4eu_refresh_token
 CDSE_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token
+BOOTSTRAP_CALLBACK_URL ?= https://127.0.0.1/oidc-bootstrap/
 REDIS_TOOLS = srcs/services/redis/tools
 
 CERTS_ROOT := srcs/certs
@@ -59,10 +60,13 @@ build-fast:
 .PHONY: bootstrap
 bootstrap: bootstrap-eo4eu bootstrap-cdse
 
-bootstrap-eo4eu:
-	@bash $(SCRIPTS_DIR)/bootstrap-eo4eu-token.sh
+.PHONY: bootstrap-eo4eu
+bootstrap-eo4eu: init swarm-deploy
+	@OPENEO_BOOTSTRAP_PUBLIC_CALLBACK="$(BOOTSTRAP_CALLBACK_URL)" \
+	  bash $(SCRIPTS_DIR)/bootstrap-eo4eu-token.sh
 
-bootstrap-cdse:
+.PHONY: bootstrap-cdse
+bootstrap-cdse: init swarm-deploy
 	@bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh
 
 .PHONY: bootstrap-if-missing
