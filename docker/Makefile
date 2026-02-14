@@ -40,7 +40,7 @@ help:
 
 # SETUP COMMANDS
 .PHONY: deploy
-deploy: check-env init build bootstrap-if-missing check-secrets build secrets
+deploy: check-env init build bootstrap-if-missing check-secrets secrets
 	@$(MAKE) swarm-deploy
 	@echo "Deploy complete: $(STACK_NAME)" 
 
@@ -99,7 +99,7 @@ redis-certs: ca-cert
 
 # WORKFLOW COMMANDS
 .PHONY: up
-up: check-env init check-secrets secrets swarm-deploy
+up: check-env init build-fast check-secrets secrets swarm-deploy
 	@echo "Stack is up: $(STACK_NAME)"
 
 .PHONY: down
@@ -191,4 +191,3 @@ nuke:
 	@rm -f $(SECRETS_DIR)/openeo_eo4eu_refresh_token $(SECRETS_DIR)/openeo_cdse_refresh_token
 	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token >/dev/null 2>&1 || true
 	@docker system prune -af --volumes
-
