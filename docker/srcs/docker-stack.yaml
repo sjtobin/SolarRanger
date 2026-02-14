@@ -9,7 +9,7 @@ services:
       - backend
     volumes:
       - openeo_data:/data:ro
-      - ./services/nginx/certs:/etc/nginx/certs:ro
+      - ./certs/nginx:/etc/nginx/certs:ro
     networks:
       - skynet
       - pubnet
@@ -28,7 +28,7 @@ services:
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
     volumes:
-      - ./services/backend/certs:/certs:ro
+      - ./certs/backend:/certs:ro
     networks:
       skynet:
         aliases:
@@ -61,7 +61,7 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx"
     volumes:
       - openeo_data:/data
-      - ./services/redis/tools/ca.crt:/certs/ca.crt:ro
+      - ./certs/redis/ca.crt:/certs/ca.crt:ro
     secrets:
       - openeo_eo4eu_refresh_token
       - openeo_cdse_refresh_token
@@ -152,7 +152,7 @@ services:
   redis:
     image: srcs-redis:latest
     volumes:
-      - ./services/redis/tools:/tls:ro
+      - ./certs/redis:/tls:ro
     networks:
       skynet:
         aliases:
@@ -169,7 +169,7 @@ services:
       REDIS_SSL: "${REDIS_SSL:-true}"
       REDIS_CA_CERT: "/app/certs/ca.crt"
     volumes:
-      - ./services/redis/tools/ca.crt:/app/certs/ca.crt:ro
+      - ./certs/redis/ca.crt:/app/certs/ca.crt:ro
     networks:
       - skynet
     deploy:
