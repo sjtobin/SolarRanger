@@ -12,6 +12,10 @@ EO4EU_SECRET := $(SECRETS_DIR)/openeo_eo4eu_refresh_token
 CDSE_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token
 REDIS_TOOLS = srcs/services/redis/tools
 
+CERTS_ROOT := srcs/certs
+CA_DIR := $(CERTS_ROOT)/ca
+TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid
+
 .DEFAULT_GOAL := help
 
 .PHONY: help
@@ -40,7 +44,7 @@ help:
 
 # SETUP COMMANDS
 .PHONY: deploy
-deploy: check-env init build bootstrap-if-missing check-secrets secrets
+deploy: check-env init certs-if-missing build bootstrap-if-missing check-secrets secrets
 	@$(MAKE) swarm-deploy
 	@echo "Deploy complete: $(STACK_NAME)" 
 
@@ -74,27 +78,67 @@ bootstrap-if-missing:
 
 .PHONY: ca-cert
 ca-cert:
-	@mkdir -p certs
-	openssl genrsa -out certs/ca.key 4096
-	openssl req -x509 -new -nodes -key certs/ca.key -sha256 -days 3650 \
-		-out certs/ca.crt \
+	@mkdir -p $(CA_DIR)
+	openssl genrsa -out $(CA_DIR)/ca.key 4096
+	openssl req -x509 -new -nodes -key $(CA_DIR)/ca.key -sha256 -days 3650 \
+		-out $(CA_DIR)/ca.crt \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=InternalCA"
-	chmod 600 certs/ca.key
-	@echo "CA cert created..."
+	chmod 600 $(CA_DIR)/ca.key
+	@echo "CA cert created at $(CA_DIR)..."
 
-.PHONY: redis-cert
-redis-certs: ca-cert
-	@mkdir -p $(REDIS_TOOLS)
-	openssl genrsa -out $(REDIS_TOOLS)/redis.key 4096
-	openssl req -new -key $(REDIS_TOOLS)/redis.key -out $(REDIS_TOOLS)/redis.csr \
-		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=redis"
-	openssl x509 -req -in $(REDIS_TOOLS)/redis.csr \
-		-CA certs/ca.crt -CAkey certs/ca.key \
-		-CAcreateserial -out $(REDIS_TOOLS)/redis.crt -days 3650 -sha256
-	cp certs/ca.crt $(REDIS_TOOLS)/ca.crt
-	chmod 600 $(REDIS_TOOLS)/redis.key
-	rm $(REDIS_TOOLS)/redis.csr
-	@echo "redis tls certificates created $(REDIS_TOOLS)..."
+define GEN_SERVICE_CERT
+.PHONY: cert-$(1)
+cert-$(1): ca-cert
+	@mkdir -p $(CERTS_ROOT)/$(1)
+	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 4096
+	openssl req -new -key $(CERTS_ROOT)/$(1)/tls.key -out $(CERTS_ROOT)/$(1)/tls.csr \
+		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=$(1)" \
+		-addext "subjectAltName=DNS:$(1),DNS:localhost,IP:127.0.0.1"
+	openssl x509 -req -in $(CERTS_ROOT)/$(1)/tls.csr \
+		-CA $(CA_DIR)/ca.crt -CAkey $(CA_DIR)/ca.key \
+		-CAcreateserial -out $(CERTS_ROOT)/$(1)/tls.crt -days 3650 -sha256 \
+		-copy_extensions copy
+	cp $(CA_DIR)/ca.crt $(CERTS_ROOT)/$(1)/ca.crt
+	chmod 600 $(CERTS_ROOT)/$(1)/tls.key
+	rm -f $(CERTS_ROOT)/$(1)/tls.csr
+	@echo "cert generated for $(1)"
+endef
+
+$(foreach s,$(TLS_SERVICES),$(eval $(call GEN_SERVICE_CERT,$(s))))
+
+.PHONY: certs-all
+certs-all: $(addprefix cert-,$(TLS_SERVICES))
+	@echo "all service certs generated"
+
+.PHONY: certs-if-missing
+certs-if-missing:
+	@missing=0; \
+	for svc in $(TLS_SERVICES); do \
+		if [ ! -s "$(CERTS_ROOT)/$$svc/tls.crt" ] || [ ! -s "$(CERTS_ROOT)/$$svc/tls.key" ] || [ ! -s "$(CERTS_ROOT)/$$svc/ca.crt" ]; then \
+			echo "Missing certs for $$svc"; \
+			missing=1; \
+		fi; \
+	done; \
+	if [ $$missing -eq 1 ]; then \
+		echo "Generating missing certs..."; \
+		$(MAKE) certs-all; \
+	else \
+		echo "All service certs present."; \
+	fi
+	
+# .PHONY: redis-cert
+# redis-certs: ca-cert
+# 	@mkdir -p $(REDIS_TOOLS)
+# 	openssl genrsa -out $(REDIS_TOOLS)/redis.key 4096
+# 	openssl req -new -key $(REDIS_TOOLS)/redis.key -out $(REDIS_TOOLS)/redis.csr \
+# 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=redis"
+# 	openssl x509 -req -in $(REDIS_TOOLS)/redis.csr \
+# 		-CA certs/ca.crt -CAkey certs/ca.key \
+# 		-CAcreateserial -out $(REDIS_TOOLS)/redis.crt -days 3650 -sha256
+# 	cp certs/ca.crt $(REDIS_TOOLS)/ca.crt
+# 	chmod 600 $(REDIS_TOOLS)/redis.key
+# 	rm $(REDIS_TOOLS)/redis.csr
+# 	@echo "redis tls certificates created $(REDIS_TOOLS)..."
 
 
 # WORKFLOW COMMANDS
