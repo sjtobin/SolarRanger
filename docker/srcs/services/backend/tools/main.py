@@ -11,6 +11,7 @@ import time
 import uuid
 import logging
 import threading
+import ssl
 
 # r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
@@ -71,6 +72,9 @@ def _result_stream_poller():
                         "finished_at": now,
                         "updated_at": now,
                     })
+        except ssl.SSLWantReadError:
+            # Non-blocking TLS read can time out on XREAD poll; retry quietly.
+            continue
         except Exception as exc:
             logger.exception("Result poller error: %s", exc)
             time.sleep(2)
