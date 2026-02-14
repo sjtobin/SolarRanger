@@ -23,8 +23,12 @@ services:
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
       REDIS_PORT: "${REDIS_PORT:-6379}"
+      REDIS_SSL: "${REDIS_SSL:-true}"
+      REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
+    volumes:
+    - ./services/backend/certs:/certs:ro
     networks:
       skynet:
         aliases:
@@ -37,6 +41,7 @@ services:
     working_dir: /app
     environment:
       REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      REDIS_CA_CERT: "/certs/ca.crt"
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
       OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
@@ -51,6 +56,7 @@ services:
     volumes:
       - openeo_secrets:/run/secrets:ro
       - openeo_data:/data
+      - ./services/redis/tools/ca.crt:/certs/ca.crt:ro
     depends_on:
       - redis
     networks:
@@ -129,6 +135,9 @@ services:
   control:
     build: ./services/control
     image: srcs-control:latest
+    environment:
+      REDIS_SSL: "${REDIS_SSL:-true}"
+      REDIS_CA_CERT: "/app/certs/ca.crt"
     container_name: control
     volumes:
       - ./services/redis/tools/ca.crt:/app/certs/ca.crt:ro
