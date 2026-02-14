@@ -63,7 +63,7 @@ def _result_stream_poller():
                         continue
 
                     # Store status summary
-                    r.hmset(f"job:{job_id}", {
+                    r.hset(f"job:{job_id}", mapping={
                         "status": status,
                         "error_code": error_code or "",
                         "error_message": error_message or "",
@@ -130,7 +130,7 @@ def create_job(req: JobRequestIn):
     job_id = str(uuid.uuid4())
 
     now = str(time.time())
-    r.hmset(f"job:{job_id}", {
+    r.hset(f"job:{job_id}", mapping={
         "status": "QUEUED",
         "created_at": now,
         "updated_at": now,
