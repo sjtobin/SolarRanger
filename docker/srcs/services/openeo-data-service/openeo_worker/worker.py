@@ -33,6 +33,10 @@ def main():
     configure_logging()
 
     redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
+    redis_ca_cert = os.getenv("REDIS_CA_CERT", "")
+    redis_kwargs = {"decode_responses": True}
+    if redis_url.startswith("rediss://") and redis_ca_cert:
+        redis_kwargs["ssl_ca_certs"] = redis_ca_cert
     r = redis.Redis.from_url(redis_url, decode_responses=True)
 
     ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
