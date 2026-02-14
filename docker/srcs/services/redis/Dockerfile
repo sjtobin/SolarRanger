@@ -7,8 +7,8 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 CMD ["redis-server", \
      "--port", "0", \
      "--tls-port", "6379", \
-     "--tls-cert-file", "/tls/redis.crt", \
-     "--tls-key-file", "/tls/redis.key", \
+     "--tls-cert-file", "/tls/tls.crt", \
+     "--tls-key-file", "/tls/tls.key", \
      "--tls-ca-cert-file", "/tls/ca.crt", \
      "--tls-auth-clients", "no", \
      "--tls-protocols", "TLSv1.2 TLSv1.3", \
@@ -20,4 +20,3 @@ CMD ["redis-server", \
      "--loadmodule", "/opt/redis-stack/lib/rejson.so", \
      "--loadmodule", "/opt/redis-stack/lib/redisbloom.so", \
      "--loadmodule", "/opt/redis-stack/lib/redisgears.so", "v8-plugin-path", "/opt/redis-stack/lib/libredisgears_v8_plugin.so"]
-

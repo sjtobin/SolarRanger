@@ -12,5 +12,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # uvicorn is installed but not in $PATH
 # run with "python3 -m" and TLS
-CMD ["python3", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--ssl-keyfile", "/certs/backend.key", "--ssl-certfile", "/certs/backend.crt"] 
-
+CMD ["python3", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--ssl-keyfile", "/certs/tls.key", "--ssl-certfile", "/certs/tls.crt"] 
