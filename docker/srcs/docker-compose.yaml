@@ -6,11 +6,13 @@ services:
     restart: always
     ports:
       - "80:80"
+      - "443:443"
     depends_on:
       - frontend
       - backend
     volumes:
       - openeo_data:/data:ro
+      - ./services/nginx/certs:/etc/nginx/certs:ro
     networks:
       - skynet
       - pubnet
