@@ -27,7 +27,7 @@ if REDIS_SSL:
     redis_kwargs["ssl"] = True
     redis_kwargs["ssl_ca_certs"] = REDIS_CA_CERT
 
-r = redis.Redis(redis_kwargs)
+r = redis.Redis(**redis_kwargs)
 
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 logger = logging.getLogger("backend")
