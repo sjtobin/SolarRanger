@@ -121,9 +121,9 @@ services:
         condition: none
 
   squid:
-    image: ubuntu/squid:latest
+    image: srcs-squid:7.3
     volumes:
-      - ./services/squid:/etc/squid:ro 
+      - ./services/squid/squid.conf:/etc/squid/squid.conf:ro 
     networks:
       skynet:
         aliases:
