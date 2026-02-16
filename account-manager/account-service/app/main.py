@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from routers import auth, auth_2fa
+from routers import auth, auth_2fa, users
 from fastapi.middleware.cors import CORSMiddleware
 from database import Base, engine
 from error import validation_exception_handler, http_exception_handler
@@ -27,3 +27,4 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(auth_2fa.router)
+app.include_router(users.router)

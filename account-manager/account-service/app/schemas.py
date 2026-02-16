@@ -2,12 +2,18 @@ from pydantic import BaseModel, EmailStr
 from typing import Optional, List
 from datetime import datetime
 from uuid import UUID
+from enum import Enum
+
+class Locale(str, Enum):
+	en = "en"
+	de = "de"
+	fr = "fr"
 
 class UserCreate(BaseModel):
 	fullName: str
 	email: EmailStr
 	password: str
-	locale: Optional[str] = "en"
+	locale: Locale = Locale.en
 
 class UserResponse(BaseModel):
 	id: UUID
@@ -47,3 +53,7 @@ class TwoFADisable(BaseModel):
 class TwoFABackupCodes(BaseModel):
 	codes: List[str]
 	createdAt: str
+
+class UpdateMe(BaseModel):
+	fullName: str
+	locale: Locale
