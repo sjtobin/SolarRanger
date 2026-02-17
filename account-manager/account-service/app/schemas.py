@@ -55,5 +55,5 @@ class TwoFABackupCodes(BaseModel):
 	createdAt: str
 
 class UpdateMe(BaseModel):
-	fullName: str
-	locale: Locale
+	fullName: Optional[str] = None
+	locale: Optional[Locale] = None
