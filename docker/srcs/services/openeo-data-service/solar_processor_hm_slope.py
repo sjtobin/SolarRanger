@@ -7,16 +7,20 @@ import numpy as np
 import matplotlib.pyplot as plt
 import rasterio
 import io
+import uuid
+import json
 import openeo
 import tempfile
 import logging
 import time
+import calendar
 import random
 import requests
 import contextily as ctx
 
 from PIL import Image
 from pathlib import Path
+from datetime import date, datetime
 from requests.exceptions import RequestException
 from openeo.rest import OpenEoApiError
 from rasterio.transform import from_bounds
@@ -417,31 +421,145 @@ class SolarDataProcessor:
     def _recover_job_id_by_title(
         self,
         title: str,
-        timeout_s: int = 60,
+        timeout_s: int = 120,
         poll_s: int = 2,
-        max_scan: int = 200
+        max_scan: int = 1000
     ) -> Optional[str]:
         """
         Workaround for broken POST /jobs responses (201 without Location/OpenEO-Identifier).
         Looks up the job in list_jobs() by exact title.
         """
         t0 = time.time()
+        attempt = 0
+
+        # Fallback matching key: deterministic part of title before UUID suffix.
+        # Example: "ERA5-Land SSRD 2023-07-01 to 2025-06-30 [uuid]"
+        title_prefix = title.rsplit(" [", 1)[0]
+
+        def _parse_created_ts(v: Any) -> float | None:
+            if not v:
+                return None
+            if isinstance(v, (int, float)):
+                return float(v)
+            if isinstance(v, str):
+                try:
+                    # Handle "2026-02-16T20:17:08Z"
+                    return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+                except Exception:
+                    return None
+            return None
+
         while time.time() - t0 < timeout_s:
+            attempt += 1
+            elapsed = time.time() - t0
+
             try:
                 jobs = self.era5_conn.list_jobs()
-            except Exception:
-                jobs = []
+                if isinstance(jobs, dict):
+                    jobs_iter = jobs.get("jobs", []) or []
+                else:
+                    jobs_iter = jobs or []
+            except Exception as e:
+                jobs_iter = []
+                self.logger.warning(
+                    "list_jobs poll failed attempt=%d elapsed=%.1fs err=%s",
+                    attempt,
+                    elapsed,
+                    repr(e),
+                )
 
-            # list_jobs() usually returns newest first, but don't assume; scan a chunk.
-            for j in jobs[:max_scan]:
-                if j.get("title") == title and j.get("id"):
-                    print("  Recovered job id from list_jobs():", j["id"])
-                    return j["id"]
+            total = len(jobs_iter)
+            scanned = min(total, max_scan)
+            jobs_scan = jobs_iter[:scanned]
+          
+            self.logger.info(
+                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d scanned=%d title=%r",
+                attempt,
+                elapsed,
+                total,
+                scanned,
+                title,
+            )
+          
+            # Keep noisy sampling at DEBUG level only.
+            if self.logger.isEnabledFor(logging.DEBUG):
+                for idx, j in enumerate(jobs_scan[:3]):
+                    self.logger.debug(
+                        "list_jobs sample attempt=%d idx=%d id=%r title=%r created=%r status=%r",
+                        attempt,
+                        idx,
+                        j.get("id"),
+                        j.get("title"),
+                        j.get("created"),
+                        j.get("status"),
+                    )
+          
+            # Pass 1: exact-title match over full scan
+            for j in jobs_scan:
+                jid = j.get("id")
+                jtitle = j.get("title")
+                if jtitle == title and jid:
+                    self.logger.info(
+                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s",
+                        attempt,
+                        elapsed,
+                        jid,
+                    )
+                    print("  Recovered job id from list_jobs():", jid)
+                    return jid
+          
+            # Pass 2: fallback prefix match + newest created timestamp
+            fallback_candidates: list[tuple[float, str, str]] = []  # (created_ts, id, title)
+            for j in jobs_scan:
+                jid = j.get("id")
+                jtitle = j.get("title")
+                if isinstance(jtitle, str) and isinstance(jid, str) and jtitle.startswith(title_prefix):
+                    created_ts = _parse_created_ts(
+                        j.get("created") or j.get("submitted") or j.get("updated")
+                    )
+                    if created_ts is not None and created_ts >= (t0 - 300):
+                        fallback_candidates.append((created_ts, jid, jtitle))
+              
+            if fallback_candidates:
+                fallback_candidates.sort(key=lambda x: x[0], reverse=True)
+                created_ts, jid, jtitle = fallback_candidates[0]
+                self.logger.warning(
+                    "Recovered job id by fallback prefix match attempt=%d elapsed=%.1fs id=%s created_ts=%.3f title=%r",
+                    attempt,
+                    elapsed,
+                    jid,
+                    created_ts,
+                    jtitle,
+                )
+                print("  Recovered job id from list_jobs() fallback:", jid)
+                return jid
 
-            time.sleep(poll_s)
+            # Backoff polling cadence: 2s,2s,4s,4s,8s... capped at 10s
+            sleep_s = min(10.0, float(poll_s) * (2 ** ((attempt - 1) // 2)))
+            time.sleep(sleep_s)
+
+        self.logger.warning(
+            "list_jobs recovery timeout after %.1fs polls=%d title=%r; doing final one-shot list_jobs()",
+            time.time() - t0,
+            attempt,
+            title,
+        )
+
+        # Final one-shot poll before giving up
+        try:
+            jobs = self.era5_conn.list_jobs()
+            jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
+        except Exception as e:
+            self.logger.warning("final list_jobs poll failed err=%s", repr(e))
+            return None
+
+        for j in jobs_iter:
+            if j.get("title") == title and j.get("id"):
+                jid = j["id"]
+                self.logger.warning("Recovered job id on final poll id=%s", jid)
+                return jid
 
         return None
-
 
     def _nan_box_blur(self, arr: np.ndarray, k: int = 11) -> np.ndarray:
         """
@@ -541,55 +659,70 @@ class SolarDataProcessor:
             # Get the process graph
             process_graph = result_cube.flat_graph() 
 
-            import uuid
             unique_title = f"ERA5-Land SSRD {start_date} to {end_date} [{uuid.uuid4()}]"
             
-            # Manually create job via REST API (EO4EU returns non-standard response)
-            job_data = {
-                "process": {
-                    "process_graph": process_graph
-                },
-                "title": unique_title,
-                "description": "Solar radiation data"
-            }
+## Manually create job via REST API (EO4EU returns non-standard response)
+#            job_data = {
+#                "process": {
+#                    "process_graph": process_graph
+#                },
+#                "title": unique_title,
+#                "description": "Solar radiation data"
+#            }
+
+            def _create_and_recover_job_id(title_value: str) -> str | None:
+                # Create job
+                response_local = self.era5_conn.post(
+                    "/jobs",
+                    json={
+                        "process": {"process_graph": process_graph},
+                        "title": title_value,
+                        "description": "Solar radiation data",
+                    },
+                    expected_status=[201, 202, 204, 500],
+                )
+
+                print(f"  Response status: {response_local.status_code}")
+                print(f"  Response headers: {dict(response_local.headers)}")
+                print(f"  Response body: {(response_local.text or '')[:500]}")
+
+                # Try standard extraction points
+                jid = response_local.headers.get("OpenEO-Identifier")
+                if not jid:
+                    location = response_local.headers.get("Location", "")
+                    if "/jobs/" in location:
+                        jid = location.split("/jobs/")[-1].split("/")[0].split("?")[0]
+
+                if not jid:
+                    try:
+                        resp_json = response_local.json()
+                        jid = resp_json.get("id") or resp_json.get("job_id")
+                    except Exception:
+                        pass
+
+                # Fallback by title via list_jobs
+                if not jid:
+                    print("  No job id in create response. Recovering via list_jobs()...")
+                    jid = self._recover_job_id_by_title(title_value, timeout_s=120, poll_s=2)
+
+                return jid
 
             # EO4EU returns 500 on job creation success! Therefore, no retries in this case. 
-            response = self.era5_conn.post("/jobs", json=job_data, expected_status=[201, 202, 204, 500])
-                        
-            print(f"  Response status: {response.status_code}")
-            print(f"  Response headers: {dict(response.headers)}")
-            print(f"  Response body: {(response.text or '')[:500]}")
+            # Attempt 1
+            job_id = _create_and_recover_job_id(unique_title)
 
-            # Try to extract job id (EO4EU currently returns 201 with empty body/headers)
-            job_id = None
-
-            # Standard places some backends use:
-            job_id = response.headers.get("OpenEO-Identifier") or job_id
-
+            # Attempt 2 (single retry with new unique title)
+            retry_title = None
             if not job_id:
-                location = response.headers.get("Location", "")
-                if "/jobs/" in location:
-                    job_id = location.split("/jobs/")[-1].split("/")[0].split("?")[0]
-
-            # Some backends return JSON body with id (not your case, but harmless to try)
-            if not job_id:
-                try:
-                    resp_json = response.json()
-                    job_id = resp_json.get("id") or resp_json.get("job_id")
-                except Exception:
-                    pass
-
-            # Workaround: recover from list_jobs() by *unique* title
-            if not job_id:
-                print("  No job id in create response. Recovering via list_jobs()...")
-                job_id = self._recover_job_id_by_title(unique_title, timeout_s=60, poll_s=2)
+                retry_title = f"ERA5-Land SSRD {start_date} to {end_date} [{uuid.uuid4()}]"
+                print("  First create/recover attempt failed. Retrying create once...")
+                job_id = _create_and_recover_job_id(retry_title)
 
             if not job_id:
                 raise RuntimeError(
-                    "Could not extract job ID and could not recover via list_jobs().\n"
-                    f"Title used: {unique_title}\n"
-                    f"Headers: {dict(response.headers)}\n"
-                    f"Body: {(response.text or '')[:200]}"
+                    "Could not extract job ID and could not recover via list_jobs() after two create attempts.\n"
+                    f"Title1: {unique_title}\n"
+                    f"Title2: {retry_title}\n"
                 )
 
             print(f"  Job created: {job_id}")
@@ -629,6 +762,8 @@ class SolarDataProcessor:
                     print(f"  Unknown status: {status} (waited {waited}s)")
                 
                 time.sleep(poll_interval)
+                # sleep_s = min(10.0, float(poll_s) * (2 ** ((attempt - 1) // 2)))
+                # time.sleep(sleep_s)
                 waited += poll_interval
             
             if waited >= max_wait:
@@ -930,6 +1065,157 @@ class SolarDataProcessor:
         quality = self._analyze_data_quality(arr, "Clear Sky Percentage")
 
         return arr, quality, s2_transform, s2_crs
+
+    def get_monthly_irradiation_kwh_m2_range(
+        self,
+        bbox_fetch_4326: Tuple[float, float, float, float],
+        start_date: str,
+        end_date: str,
+    ) -> list[Dict[str, Any]]:
+        """
+        Return monthly irradiation H_month for the given range in kWh/m².
+        Uses EO4EU radiation monthly chunks with retry waves to reduce transient failures.
+  
+        Output rows:
+          {"month": "YYYY-MM", "h_kwh_m2": float}
+        """
+        from datetime import date
+  
+        start = date.fromisoformat(start_date)
+        end = date.fromisoformat(end_date)
+        if end <= start:
+            raise ValueError(f"Invalid time range: {start_date} -> {end_date}")
+  
+        def _next_month(d: date) -> date:
+            if d.month == 12:
+                return date(d.year + 1, 1, 1)
+            return date(d.year, d.month + 1, 1)
+  
+        def _is_retriable(exc: Exception) -> bool:
+            msg = str(exc).lower()
+            transient_markers = (
+                "temporary failure in name resolution",
+                "timed out",
+                "timeout",
+                "connectionerror",
+                "proxyerror",
+                "max retries exceeded",
+                "could not extract job id",
+                "[500]",
+                "[502]",
+                "[503]",
+                "[504]",
+                "service unavailable",
+                "bad gateway",
+            )
+            return any(m in msg for m in transient_markers)
+  
+        # Build deterministic month chunks first
+        chunks: list[Dict[str, Any]] = []
+        cur = start
+        while cur < end:
+            month_start = cur
+            next_month_boundary = _next_month(date(cur.year, cur.month, 1))
+            month_end = min(next_month_boundary, end)
+            days_in_chunk = (month_end - month_start).days
+            if days_in_chunk > 0:
+                chunks.append(
+                    {
+                        "month_key": f"{month_start.year:04d}-{month_start.month:02d}",
+                        "chunk_start": month_start.isoformat(),
+                        "chunk_end": month_end.isoformat(),
+                        "days_in_chunk": days_in_chunk,
+                    }
+                )
+            cur = month_end
+  
+        if not chunks:
+            raise RuntimeError("Could not derive monthly chunks for requested range")
+  
+        max_waves = 3
+        base_wave_delay_s = 8.0
+  
+        pending = chunks.copy()
+        results_by_month: Dict[str, float] = {}
+        last_errors: Dict[str, str] = {}
+  
+        for wave in range(1, max_waves + 1):
+            if not pending:
+                break
+  
+            if wave > 1:
+                sleep_s = min(60.0, base_wave_delay_s * (2 ** (wave - 2))) + random.random() * 2.0
+                self.logger.warning(
+                    "Monthly irradiation retry wave=%d pending=%d sleep=%.1fs",
+                    wave,
+                    len(pending),
+                    sleep_s,
+                )
+                time.sleep(sleep_s)
+  
+            next_pending: list[Dict[str, Any]] = []
+  
+            for item in pending:
+                month_key = item["month_key"]
+                chunk_start = item["chunk_start"]
+                chunk_end = item["chunk_end"]
+                days_in_chunk = int(item["days_in_chunk"])
+  
+                try:
+                    radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
+                        bbox=bbox_fetch_4326,
+                        start_date=chunk_start,
+                        end_date=chunk_end,
+                    )
+  
+                    valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
+                    mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
+                    h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
+  
+                    results_by_month[month_key] = h_month_kwh_m2
+                    if month_key in last_errors:
+                        del last_errors[month_key]
+  
+                except Exception as e:
+                    last_errors[month_key] = f"{type(e).__name__}: {e}"
+                    if wave < max_waves and _is_retriable(e):
+                        next_pending.append(item)
+                        self.logger.warning(
+                            "Monthly chunk failed (retriable) month=%s wave=%d err=%s",
+                            month_key,
+                            wave,
+                            last_errors[month_key],
+                        )
+                    else:
+                        self.logger.error(
+                            "Monthly chunk failed (final) month=%s wave=%d err=%s",
+                            month_key,
+                            wave,
+                            last_errors[month_key],
+                        )
+  
+            pending = next_pending
+  
+        # Fail only if at least one month has no value after all waves
+        failed_months = [m["month_key"] for m in chunks if m["month_key"] not in results_by_month]
+        if failed_months:
+            details = "; ".join(f"{m}: {last_errors.get(m, 'unknown error')}" for m in failed_months)
+            raise RuntimeError(
+                "Monthly irradiation incomplete after retry waves. "
+                f"failed_months={failed_months}. details={details}"
+            )
+  
+        out: list[Dict[str, Any]] = []
+        for c in chunks:
+            month_key = c["month_key"]
+            out.append(
+                {
+                    "month": month_key,
+                    "h_kwh_m2": float(results_by_month[month_key]),
+                }
+            )
+  
+        return out
 
     def calculate_solar_potential_index(
         self,
