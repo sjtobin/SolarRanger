@@ -222,7 +222,8 @@ def get_job_results(job_id: str):
     try:
         result = json.loads(payload)
     except Exception:
-        raise HTTPException(status_code=500, detail="Invalid stored result payload")
+        if not isinstance(result, dict): # TEMPORARY! UNTIL FRONTEND MOCKUP IS FULLY REPLACED
+            raise HTTPException(status_code=500, detail="Invalid stored result payload")
 
     artifacts = []
     for idx, a in enumerate(result.get("artifacts", [])):
@@ -250,6 +251,7 @@ def get_job_results(job_id: str):
         "job_id": job_id,
         "status": result.get("status", status),
         "artifacts": artifacts,
+        "stats": result.get("stats", {}),
         "metadata": result.get("metadata", {}),
     }
 
