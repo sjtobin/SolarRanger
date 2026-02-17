@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 import time
 import logging
@@ -6,7 +5,8 @@ import concurrent.futures
 import numpy as np
 
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from datetime import date
+from typing import Dict, Any, Tuple, List
 from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
 from rasterio.warp import transform_bounds, transform_geom, reproject, Resampling
@@ -19,7 +19,25 @@ logger = logging.getLogger(__name__)
 
 def _default_time_range():
     # MVP default if backend-manager doesn't provide a time range yet
-    return ("2024-06-01", "2024-09-01")
+    return ("2024-07-01", "2025-06-30")
+
+
+def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
+    if not isinstance(arr, np.ndarray):
+        logger.info("Provider payload %s job_id=%s type=%s", name, job_id, type(arr).__name__)
+        return
+    total = int(arr.size)
+    nan_count = int(np.count_nonzero(~np.isfinite(arr)))
+    logger.info(
+        "Provider payload %s job_id=%s ndim=%d shape=%s dtype=%s nan=%d/%d",
+        name,
+        job_id,
+        int(arr.ndim),
+        tuple(arr.shape),
+        str(arr.dtype),
+        nan_count,
+        total,
+    )
 
 def run_solar_potential_job(
     job_id: str,
@@ -68,6 +86,16 @@ def run_solar_potential_job(
 
     clear_sky, quality1, s2_transform, s2_crs = results["cloud"]
     radiation_raw, quality2, rad_transform, rad_crs = results["radiation"]
+    _log_array_dims("cloud_clear_sky", clear_sky, job_id=job_id)
+    _log_array_dims("radiation_raw", radiation_raw, job_id=job_id)
+    logger.info(
+        "Provider metadata job_id=%s cloud_crs=%s radiation_crs=%s cloud_transform=%s radiation_transform=%s",
+        job_id,
+        s2_crs,
+        rad_crs,
+        s2_transform,
+        rad_transform,
+    )
 
     # Guard against tiny AOIs that resolve to sub-pixel windows in the source grid.
     west_m, south_m, east_m, north_m = transform_bounds(
@@ -109,6 +137,13 @@ def run_solar_potential_job(
     terrain_raw, quality3, terrain_transform, terrain_crs = processor.get_terrain_factor_raw(
         bbox_fetch_4326
     )
+    _log_array_dims("terrain_raw", terrain_raw, job_id=job_id)
+    logger.info(
+        "Provider metadata job_id=%s terrain_crs=%s terrain_transform=%s",
+        job_id,
+        terrain_crs,
+        terrain_transform,
+    )
 
     terrain_factor = np.full(clear_sky.shape, np.nan, dtype=np.float32)
     if terrain_transform is not None and terrain_crs is not None:
@@ -145,6 +180,23 @@ def run_solar_potential_job(
         )
         solar_potential = np.where(mask, solar_potential, np.nan)
         radiation_kwh = np.where(mask, radiation_kwh, np.nan)
+
+    def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
+        # pixel area from affine (projected CRS meters -> m2)
+        px_area = abs(float(transform.a) * float(transform.e))
+        return float(np.count_nonzero(mask_arr) * px_area)
+
+    def _bbox_area_m2_approx(b: Tuple[float, float, float, float]) -> float:
+        # fallback if polygon not present (approximate geodesic scaling)
+        mean_lat = (b[1] + b[3]) / 2.0
+        height_m = (b[3] - b[1]) * 111_320.0
+        width_m = (b[2] - b[0]) * 111_320.0 * np.cos(np.radians(mean_lat))
+        return float(max(width_m, 0.0) * max(height_m, 0.0))
+
+    if polygon:
+        area_m2 = _polygon_area_m2_from_mask(mask, s2_transform)
+    else:
+        area_m2 = _bbox_area_m2_approx(bbox_display_4326)
 
     # Debug: log crop window stats for display bbox to explain empty heatmaps.
     def _log_bbox_window(label: str, bbox_4326: Tuple[float, float, float, float]) -> None:
@@ -247,8 +299,79 @@ def run_solar_potential_job(
         geotiff_path = artifacts_dir / "solar_potential.tif"
         processor.generate_geotiff(solar_potential, bbox_fetch_4326, geotiff_path)
 
+    # Existing raster stats
     stats = processor.get_statistics(solar_potential)
 
+    # Economic/energy assumptions (defaults from your spec)
+    gcr = float(options.get("gcr", 0.6))
+    m2_per_kwp = float(options.get("m2_per_kwp", 8.0))
+    pr = float(options.get("performance_ratio", 0.82))
+    capex_eur_per_kwp = float(options.get("capex_eur_per_kwp", 80.0))
+    electricity_rate_eur_per_kwh = float(options.get("electricity_rate_eur_per_kwh", 0.065))
+    emission_factor_kg_per_kwh = float(options.get("emission_factor_kg_per_kwh", 0.4))
+
+    # # Last calendar year
+    # analysis_year = int(options.get("analysis_year", date.today().year - 1))
+
+    # system size (kWp)
+    system_size_kwp = (area_m2 * gcr / m2_per_kwp) if m2_per_kwp > 0 else 0.0
+    system_size_kwp = max(system_size_kwp, 0.0)
+
+    # Monthly H (kWh/m2) from processor helper (to be added in file 2)
+    monthly_h = processor.get_monthly_irradiation_kwh_m2_range(
+        bbox_fetch_4326=bbox_fetch_4326,
+        start_date=start_date,
+        end_date=end_date,
+       # year=analysis_year,
+    )  # expected: List[{"month":"YYYY-MM","h_kwh_m2":...}]
+
+    monthly_rows: List[Dict[str, Any]] = []
+    annual_h_kwh_m2 = 0.0
+    annual_energy_kwh = 0.0
+
+    for m in monthly_h:
+        h = float(m["h_kwh_m2"])
+        e = system_size_kwp * h * pr
+        monthly_rows.append({
+            "month": m["month"],
+            "h_kwh_m2": h,
+            "e_kwh": e,
+        })
+        annual_h_kwh_m2 += h
+        annual_energy_kwh += e
+
+    total_cost_eur = system_size_kwp * capex_eur_per_kwp
+    annual_revenue_eur = annual_energy_kwh * electricity_rate_eur_per_kwh
+    payback_years = (total_cost_eur / annual_revenue_eur) if annual_revenue_eur > 0 else None
+    co2_savings_kg = annual_energy_kwh * emission_factor_kg_per_kwh
+    roi_percent = ((annual_revenue_eur / total_cost_eur) * 100.0) if total_cost_eur > 0 else None
+
+    stats["business"] = {
+        "assumptions": {
+            "gcr": gcr,
+            "m2_per_kwp": m2_per_kwp,
+            "pr": pr,
+            "capex_eur_per_kwp": capex_eur_per_kwp,
+            "electricity_rate_eur_per_kwh": electricity_rate_eur_per_kwh,
+            "emission_factor_kg_per_kwh": emission_factor_kg_per_kwh,
+            "time_range": {"start_date": start_date, "end_date": end_date},
+        },
+        "system": {
+            "area_m2": area_m2,
+            "system_size_kwp": system_size_kwp,
+        },
+        "monthly": monthly_rows,
+        "annual": {
+            "h_kwh_m2": annual_h_kwh_m2,
+            "energy_kwh": annual_energy_kwh,
+            "cost_eur": total_cost_eur,
+            "revenue_eur": annual_revenue_eur,
+            "payback_years": payback_years,
+            "co2_savings_kg": co2_savings_kg,
+            "roi_percent": roi_percent,
+        },
+    }
+      
     # Legend payload for UI: absolute is fixed, local uses percentile scaling.
     valid_src = solar_potential[~np.isnan(solar_potential)]
     if valid_src.size > 0:
