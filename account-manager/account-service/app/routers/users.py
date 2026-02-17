@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -7,6 +7,11 @@ from utils import (
 	get_current_user
 )
 from models import User
+
+from pathlib import Path
+import shutil
+import uuid
+from PIL import Image, UnidentifiedImageError
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
@@ -17,7 +22,61 @@ def update_me(
 	update: UpdateMe,
 	current_user: User = Depends(get_current_user),
 	db: Session = Depends(get_db)):
-	current_user.fullName = update.fullName
-	current_user.locale = update.locale
+
+	update_data = update.model_dump(exclude_unset=True)
+
+	for field, value in update_data.items():
+		setattr(current_user, field, value)
+
 	db.commit()
+	db.refresh(current_user)
+
 	return current_user
+
+# UPLOAD AVATAR
+
+UPLOAD_DIR = Path("media/avatars")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+# Map allowed MIME types to safe file extensions
+ALLOWED_MIME_TYPES = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+
+@router.post("/me/avatar")
+def upload_avatar(
+	request: Request,
+	avatar: UploadFile = File(...),
+	current_user: "User" = Depends(get_current_user),
+	db: Session = Depends(get_db)):
+
+	if avatar.content_type not in ALLOWED_MIME_TYPES:
+		raise HTTPException(status_code=400, detail="Uploaded file is not a valid image")
+# need to create proper errors
+
+	try:
+		image = Image.open(avatar.file)
+		image.verify()
+		avatar.file.seek(0)
+	except (UnidentifiedImageError, OSError):
+		raise HTTPException(status_code=400, detail="Uploaded file is not a valid image")
+
+	extension = ALLOWED_MIME_TYPES[avatar.content_type]
+	filename = f"{uuid.uuid4()}.{extension}"
+	file_path = UPLOAD_DIR.joinpath(filename)
+
+
+	with file_path.open("wb") as buffer:
+		shutil.copyfileobj(avatar.file, buffer)
+
+	# need to set up nginx and https(TSL) for it to work
+	avatar_url = f"{request.base_url}media/avatars/{filename}"
+
+	current_user.avatarUrl = avatar_url
+	db.commit()
+	db.refresh(current_user)
+
+	return {"avatarUrl": avatar_url}
+
