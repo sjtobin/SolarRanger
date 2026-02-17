@@ -4,9 +4,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-    depends_on:
-      - frontend
-      - backend
     volumes:
       - openeo_data:/data:ro
       - ./certs/nginx:/etc/nginx/certs:ro
