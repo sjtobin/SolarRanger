@@ -357,6 +357,18 @@ reset:
 
 .PHONY: nuke
 nuke:
+	@if [ "$(FORCE)" != "1" ]; then \
+		if [ ! -t 0 ]; then \
+			echo "Refusing to run nuke without confirmation in non-interactive mode."; \
+			echo "Re-run with FORCE=1 to bypass confirmation."; \
+			exit 1; \
+		fi; \
+		read -r -p "Type NUKE to confirm destructive cleanup: " confirm; \
+		if [ "$$confirm" != "NUKE" ]; then \
+			echo "Aborted."; \
+			exit 1; \
+		fi; \
+	fi
 	@echo "NUKE: removing stack, local secrets, dangling resources"
 	@bash $(SCRIPTS_DIR)/swarm-remove.sh || true
 	@rm -f $(SECRETS_DIR)/openeo_eo4eu_refresh_token $(SECRETS_DIR)/openeo_cdse_refresh_token
