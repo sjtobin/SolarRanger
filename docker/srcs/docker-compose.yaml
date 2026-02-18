@@ -3,7 +3,6 @@ services:
     build: ./services/nginx
     image: srcs-nginx:latest
     container_name: nginx
-    restart: always
     ports:
       - "80:80"
       - "443:443"
@@ -12,16 +11,16 @@ services:
       - backend
     volumes:
       - openeo_data:/data:ro
-      - ./services/nginx/certs:/etc/nginx/certs:ro
+      - ./certs/nginx:/etc/nginx/certs:ro
     networks:
       - skynet
       - pubnet
+    restart: unless-stopped
 
   backend:
     build: ./services/backend
     image: srcs-backend:latest
     container_name: backend
-    restart: always
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
       REDIS_PORT: "${REDIS_PORT:-6379}"
@@ -30,19 +29,21 @@ services:
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
     volumes:
-    - ./services/backend/certs:/certs:ro
+      - ./certs/backend:/certs:ro
     networks:
       skynet:
         aliases:
           - backend
+    restart: unless-stopped
 
   openeo-worker:
     build: ./services/openeo-data-service
     image: openeo-data-service:latest
-    user: "mambauser"
+    container_name: openeo-worker
+    user: "0:0"
     working_dir: /app
     environment:
-      REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      REDIS_URL: "${REDIS_URL:-rediss://redis:6379/0}"
       REDIS_CA_CERT: "/certs/ca.crt"
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
@@ -53,73 +54,104 @@ services:
       REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
       REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
     volumes:
-      - openeo_secrets:/run/secrets:ro
+      - ./.secrets:/run/secrets:ro
       - openeo_data:/data
-      - ./services/redis/tools/ca.crt:/certs/ca.crt:ro
+      - ./certs/redis/ca.crt:/certs/ca.crt:ro
     depends_on:
       - redis
+      - squid
     networks:
       - skynet
-      - pubnet
+      - squidnet
     dns:
       - 9.9.9.9
       - 1.1.1.1
       - 8.8.8.8
+    restart: unless-stopped
 
   openeo-bootstrap-eo4eu:
     image: openeo-data-service:latest
-    user: "0"
+    container_name: openeo-bootstrap-eo4eu
+    ports:
+      - "127.0.0.1:1410:1410"
+    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
-    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu"]
+    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force"]
     environment:
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
-      OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
+      OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_eo4eu_refresh_token"
       OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
       OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
+      OPENEO_BOOTSTRAP_BIND_HOST: "0.0.0.0"
+      OPENEO_BOOTSTRAP_BIND_PORT: "1410"
+      OPENEO_BOOTSTRAP_PUBLIC_CALLBACK: "${OPENEO_BOOTSTRAP_PUBLIC_CALLBACK:-http://localhost:1410/callback}"
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,nginx,backend,frontend,redis,job_queue,squid"
     volumes:
-      - openeo_secrets:/run/secrets
-    ports:
-      - "1410:1410"
-    stdin_open: true
-    tty: true
+      - ./.secrets:/run/bootstrap-secrets
+    depends_on:
+      - squid
     profiles: ["bootstrap"]
     networks:
-      - skynet
       - pubnet
+      - skynet
+      - squidnet
+    restart: "no"
 
   openeo-bootstrap-cdse:
     image: openeo-data-service:latest
-    user: "0"
+    container_name: openeo-bootstrap-cdse
+    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
-    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse"]
+    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force"]
     environment:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
-      OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_cdse_refresh_token"
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,nginx,backend,frontend,redis,job_queue,squid"
     volumes:
-      - openeo_secrets:/run/secrets
-    stdin_open: true
-    tty: true
+      - ./.secrets:/run/bootstrap-secrets
+    depends_on:
+      - squid
     profiles: ["bootstrap"]
     networks:
       - skynet
-      - pubnet
+      - squidnet
+    restart: "no" 
+
+  squid:
+    build: ./services/squid
+    image: srcs-squid:7.3
+    container_name: squid
+    volumes:
+      - ./services/squid/squid.conf:/etc/squid/squid.conf:ro 
+    networks:
+      skynet:
+        aliases:
+          - squid
+      squidnet:
+      pubnet: 
+    restart: unless-stopped
 
   frontend:
     build: ./services/frontend
     image: srcs-frontend:latest
     container_name: frontend
-    restart: always
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
-    cap_add:
-      - NET_BIND_SERVICE
     networks:
       skynet:
         aliases:
           - frontend
+    restart: unless-stopped
 
   redis:
     build: ./services/redis
@@ -127,27 +159,28 @@ services:
     container_name: redis
     volumes:
       - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
-      - ./services/redis/tools:/tls:ro
-    restart: always
+      - ./certs/redis:/tls:ro
     networks:
       skynet:
         aliases:
           - redis
+          - job_queue
+    restart: unless-stopped
 
   control:
     build: ./services/control
     image: srcs-control:latest
+    container_name: control
     environment:
       REDIS_SSL: "${REDIS_SSL:-true}"
       REDIS_CA_CERT: "/app/certs/ca.crt"
-    container_name: control
     volumes:
-      - ./services/redis/tools/ca.crt:/app/certs/ca.crt:ro
-    restart: always
+      - ./certs/redis/ca.crt:/app/certs/ca.crt:ro
     depends_on:
       - redis
     networks:
       - skynet
+    restart: unless-stopped
 
 networks:
   pubnet:
@@ -155,7 +188,9 @@ networks:
   skynet:
     driver: bridge
     internal: true
+  squidnet:
+    driver: bridge
+    internal: true    
 
 volumes:
-  openeo_secrets:
   openeo_data:
