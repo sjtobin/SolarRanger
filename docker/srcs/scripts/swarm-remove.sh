@@ -10,6 +10,6 @@ set +a
 
 : "${STACK_NAME:=solarscout}"
 
-docker stack rm "${STACK_NAME}"
+docker stack rm -d "${STACK_NAME}"
 echo "Removed stack: ${STACK_NAME}"
 
