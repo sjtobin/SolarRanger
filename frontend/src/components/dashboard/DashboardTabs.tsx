@@ -74,10 +74,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
     annualEnergy: data.solar.totalAnnualEnergy,
     co2Savings: data.financial.co2Savings,
     monthlyEnergy: data.solar.monthly,
-    recommendations: [
-      'Excellent solar potential due to south-facing orientation.',
-      'Grid connection point identified 2.5km away.',
-    ],
+
   });
 
   const handleExportPDF = async () => {
@@ -179,9 +176,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
           totalEnergy={data.solar.totalAnnualEnergy} 
         />
         
-        <div className="flex flex-col lg:grid lg:grid-cols-7 gap-3 lg:gap-6">
-          {/* Solar Potential Chart */}
-          <Card className="lg:col-span-4 py-3 gap-1 w-full" ref={chartRef}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-6">
+          {/* Solar Potential Chart - Full Width */}
+          <Card className="col-span-1 md:col-span-2 lg:col-span-3 py-3 gap-1 w-full" ref={chartRef}>
             <CardHeader className="px-4 pb-1">
               <CardTitle>{t('solarPotentialTitle')}</CardTitle>
               <CardDescription className="flex flex-col sm:flex-row sm:gap-1">
@@ -193,26 +190,6 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
               <SolarChart 
                 data={data.solar.monthly} 
               />
-            </CardContent>
-          </Card>
-
-          {/* Recommendations */}
-          <Card className="lg:col-span-3 py-3 gap-1 w-full">
-            <CardHeader className="px-4 pb-1">
-              <CardTitle>{t('recommendations')}</CardTitle>
-              <CardDescription>{t('aiInsights')}</CardDescription>
-            </CardHeader>
-            <CardContent className="px-4 pb-1">
-              <ul className="space-y-3 text-sm">
-                <li className="flex items-start gap-2">
-                  <span className="bg-primary/20 text-primary rounded-full p-1 text-xs">{t('high')}</span>
-                  <span>Excellent solar potential due to south-facing orientation.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="bg-blue-500/20 text-blue-500 rounded-full p-1 text-xs">{t('info')}</span>
-                  <span>Grid connection point identified 2.5km away.</span>
-                </li>
-              </ul>
             </CardContent>
           </Card>
         </div>
