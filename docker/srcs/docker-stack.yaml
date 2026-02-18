@@ -176,13 +176,19 @@ services:
 
 networks:
   pubnet:
+    external: true
+    name: "${STACK_NAME}_pubnet"
     driver: overlay
     attachable: true
   skynet:
+    external: true
+    name: "${STACK_NAME}_skynet"
     driver: overlay
     attachable: true
     internal: true
   squidnet:
+    external: true
+    name: "${STACK_NAME}_squidnet"
     driver: overlay
     internal: true
 
