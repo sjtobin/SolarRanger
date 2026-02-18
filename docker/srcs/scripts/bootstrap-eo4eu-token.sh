@@ -18,7 +18,6 @@ fi
 docker run --rm "${DOCKER_TTY_ARGS[@]}" \
   --user "$(id -u):$(id -g)" \
   --network host \
-  -p "${BOOTSTRAP_PORT_BIND_ADDR:-127.0.0.1}:1410:1410" \
   -v "$PWD/.secrets:/run/bootstrap-secrets" \
   -e OPENEO_EO4EU_URL="${OPENEO_EO4EU_URL}" \
   -e OPENEO_EO4EU_PROVIDER_ID="${OPENEO_EO4EU_PROVIDER_ID}" \
