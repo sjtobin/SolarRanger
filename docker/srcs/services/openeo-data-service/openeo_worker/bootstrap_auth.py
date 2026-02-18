@@ -5,10 +5,10 @@ import json
 import os
 import stat
 import pwd
+import openeo
+
 from pathlib import Path
 from typing import Any
-
-import openeo
 
 
 # -------------------------
@@ -191,12 +191,13 @@ def _chown_secret_to_worker_user(path: Path) -> None:
 
 def _print_browser_url(url: str) -> None:
     # Used to prevent auto-launching a browser from inside the container.
-    public_callback = os.getenv("OPENEO_BOOTSTRAP_PUBLIC_CALLBACK", "https://127.0.0.1/oidc-bootstrap/")
+    public_callback = os.getenv("OPENEO_BOOTSTRAP_PUBLIC_CALLBACK", "http://localhost:1410/callback")
     print("\nOpen this URL in your browser to continue authentication:\n")
     print(url)
     print("\nExpected redirect callback URL:\n")
     print(public_callback)
     print()
+
 
 # -------------------------
 # Bootstrap flows
@@ -252,11 +253,13 @@ def _bootstrap(backend: str, *, force: bool) -> None:
 
     if backend == "eo4eu":
         # EO4EU: device flow is disabled for openeo-platform-client (you saw 400 unauthorized_client),
-        # so we MUST bootstrap via auth-code PKCE (localhost redirect).
+        # so we MUST bootstrap via auth-code PKCE.
         #
         # Important: In docker-compose, publish port 1410:1410 for the bootstrap container.
+        auth_timeout = int(os.getenv("OPENEO_BOOTSTRAP_AUTH_TIMEOUT", "300"))
         con.authenticate_oidc_authorization_code(
             store_refresh_token=True,
+            timeout=auth_timeout,
             server_address=(bind_host, bind_port),
             webbrowser_open=_print_browser_url,
             **kwargs,
