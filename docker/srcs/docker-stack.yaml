@@ -63,6 +63,7 @@ services:
       - openeo_eo4eu_refresh_token
       - openeo_cdse_refresh_token
     networks:
+      - pubnet
       - skynet
       - squidnet
     deploy:
@@ -82,7 +83,7 @@ services:
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_eo4eu_refresh_token"
       OPENEO_BOOTSTRAP_BIND_HOST: "0.0.0.0"
       OPENEO_BOOTSTRAP_BIND_PORT: "1410"
-      OPENEO_BOOTSTRAP_PUBLIC_CALLBACK: "${OPENEO_BOOTSTRAP_PUBLIC_CALLBACK:-https://127.0.0.1/oidc-bootstrap/}"
+      OPENEO_BOOTSTRAP_PUBLIC_CALLBACK: "${OPENEO_BOOTSTRAP_PUBLIC_CALLBACK:-http://127.0.0.1:1410/callback}"
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
       NO_PROXY: "localhost,127.0.0.1,nginx,backend,frontend,redis,job_queue,squid"
