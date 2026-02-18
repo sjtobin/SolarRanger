@@ -1,5 +1,11 @@
 from fastapi import APIRouter, Depends, Request, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
+from pathlib import Path
+import shutil
+import uuid
+from PIL import Image, UnidentifiedImageError
+from urllib.parse import urlparse
+import os
 
 from database import get_db
 from schemas import UpdateMe, UserResponse
@@ -8,10 +14,6 @@ from utils import (
 )
 from models import User
 
-from pathlib import Path
-import shutil
-import uuid
-from PIL import Image, UnidentifiedImageError
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
@@ -49,7 +51,7 @@ ALLOWED_MIME_TYPES = {
 def upload_avatar(
 	request: Request,
 	avatar: UploadFile = File(...),
-	current_user: "User" = Depends(get_current_user),
+	current_user: User = Depends(get_current_user),
 	db: Session = Depends(get_db)):
 
 	if avatar.content_type not in ALLOWED_MIME_TYPES:
@@ -71,8 +73,21 @@ def upload_avatar(
 	with file_path.open("wb") as buffer:
 		shutil.copyfileobj(avatar.file, buffer)
 
-	# need to set up nginx and https(TSL) for it to work
+	# need to set up nginx and https(TSL) and check if it still works
 	avatar_url = f"{request.base_url}media/avatars/{filename}"
+
+	if current_user.avatarUrl:
+		try:
+			parsed_url = urlparse(current_user.avatarUrl)
+			old_filename = os.path.basename(parsed_url.path)
+			old_file_path = UPLOAD_DIR / old_filename
+
+			# Security check
+			if old_file_path.exists() and old_file_path.is_file():
+				old_file_path.unlink()
+		except Exception:
+			# logging here?
+			pass
 
 	current_user.avatarUrl = avatar_url
 	db.commit()

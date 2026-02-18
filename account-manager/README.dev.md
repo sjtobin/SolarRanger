@@ -339,3 +339,45 @@ Likely next additions:
 GET /api/v1/auth/me
 
 POST /api/v1/auth/logout
+
+
+## NGINX CONFIG
+
+        location /media/ {
+            alias /app/media/;
+            autoindex off;
+        }
+
+
+server {
+    listen 443 ssl;
+    ssl_certificate /etc/nginx/cert.pem;
+    ssl_certificate_key /etc/nginx/key.pem;
+
+location /media/ {
+    alias /app/media/;
+    expires 30d;
+    add_header Cache-Control "public";
+}
+
+    location /api/v1 {
+        proxy_pass https://account-service:8000;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_ssl_verify off;  # if using self-signed internally
+    }
+}
+
+## UVICORN
+
+uvicorn app.main:app \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --ssl-certfile=/certs/cert.pem \
+  --ssl-keyfile=/certs/key.pem \
+  --proxy-headers
+

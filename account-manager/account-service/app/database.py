@@ -6,7 +6,7 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 # Get DATABASE_URL strictly from environment
 DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL is None:
-    raise RuntimeError("DATABASE_URL environment variable is not set")
+	raise RuntimeError("DATABASE_URL environment variable is not set")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

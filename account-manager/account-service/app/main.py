@@ -16,6 +16,11 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 # catch business logic errors (HTTPException)
 app.add_exception_handler(HTTPException, http_exception_handler)
 
+# This is just for testing avatar picture the static file will be served directly by nginx
+from fastapi.staticfiles import StaticFiles
+app.mount("/media", StaticFiles(directory="media"), name="media")
+
+
 # connect backend with react dev server
 app.add_middleware(
     CORSMiddleware,
