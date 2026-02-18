@@ -61,7 +61,7 @@ help:
 
 # SETUP COMMANDS
 .PHONY: deploy
-deploy: check-env init certs-if-missing build bootstrap-if-missing check-local-secrets secrets swarm-deploy
+deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if-missing check-local-secrets secrets swarm-deploy
 	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: build
@@ -200,17 +200,21 @@ compose-bootstrap-cdse: check-env
 compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse
 
 # Stack workflow
-.PHONY: ensure-stack-bootstrap-networks
-ensure-stack-bootstrap-networks:
+.PHONY: ensure-stack-networks
+ensure-stack-networks:
 	@if ! docker network inspect $(STACK_NAME)_pubnet >/dev/null 2>&1; then \
-		docker network create --driver overlay --attachable $(STACK_NAME)_pubnet >/dev/null; \
-	fi
+  		docker network create --driver overlay --attachable $(STACK_NAME)_pubnet >/dev/null; \
+  	fi
 	@if ! docker network inspect $(STACK_NAME)_skynet >/dev/null 2>&1; then \
-		docker network create --driver overlay --attachable --internal $(STACK_NAME)_skynet >/dev/null; \
-	fi
+  		docker network create --driver overlay --attachable --internal $(STACK_NAME)_skynet >/dev/null; \
+  	fi
+	@if ! docker network inspect $(STACK_NAME)_squidnet >/dev/null 2>&1; then \
+  		docker network create --driver overlay --attachable --internal $(STACK_NAME)_squidnet >/dev/null; \
+  	fi
+
 
 .PHONY: stack-bootstrap-proxy-up
-stack-bootstrap-proxy-up: ensure-stack-bootstrap-networks
+stack-bootstrap-proxy-up: ensure-stack-networks
 	@docker rm -f $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
 	@docker run -d --name $(STACK_NAME)-bootstrap-squid \
 		--network $(STACK_NAME)_skynet \
@@ -253,7 +257,7 @@ bootstrap-cdse: stack-bootstrap-cdse
 bootstrap: bootstrap-eo4eu bootstrap-cdse
 
 .PHONY: stack-up
-stack-up: check-env init build-fast check-local-secrets secrets swarm-deploy
+stack-up: check-env init ensure-stack-networks build-fast check-local-secrets secrets swarm-deploy
 	@echo "Stack is up: $(STACK_NAME)"
 
 .PHONY: stack-down
