@@ -4,14 +4,17 @@ STACK_NAME ?= solarscout
 SERVICE ?= nginx
 BASE_URL ?= http://127.0.0.1
 JOB_ID ?=
+COMPOSE_FILE ?= srcs/docker-compose.yaml
 
 SCRIPTS_DIR := srcs/scripts
 ENV_FILE := srcs/.env
 SECRETS_DIR := srcs/.secrets
 EO4EU_SECRET := $(SECRETS_DIR)/openeo_eo4eu_refresh_token
 CDSE_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token
-BOOTSTRAP_CALLBACK_URL ?= https://127.0.0.1/oidc-bootstrap/
-REDIS_TOOLS = srcs/services/redis/tools
+BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
+BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
+BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
+BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
 
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
@@ -21,22 +24,35 @@ TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid
 
 .PHONY: help
 help:
-	@echo "SolarScout Swarm Operations"
+	@echo "SolarScout Operations"
 	@echo ""
-	@echo "Setup:"
+	@echo "Shared Setup:"
 	@echo "  make build              Build all images from Dockerfiles --no-cache"
 	@echo "  make build-fast         Build all images from Dockerfiles (using cache)"
-	@echo "  make deploy             Full deploy (build + bootstrap-if-missing + secrets + stack)"
-	@echo "  make bootstrap          Run both bootstraps"
-	@echo "  make bootstrap-eo4eu    Interactive EO4EU token bootstrap"
-	@echo "  make bootstrap-cdse     Interactive CDSE token bootstrap"
 	@echo ""
-	@echo "Workflow:"
-	@echo "  make up                 Init swarm, upsert secrets, deploy stack"
-	@echo "  make down               Remove stack"
-	@echo "  make ps                 Show stack services"
-	@echo "  make logs SERVICE=name  Follow service logs (default: nginx)"
-	@echo "  make restart SERVICE=x  Force restart a service (default: nginx)"
+	@echo "Compose (single-host):"
+	@echo "  make compose-up                       Start compose services"
+	@echo "  make compose-down                     Stop compose services"
+	@echo "  make compose-ps                       Show compose services"
+	@echo "  make compose-logs SERVICE=name        Follow compose logs"
+	@echo "  make compose-restart SERVICE=name     Restart one compose service"
+	@echo "  make compose-bootstrap-eo4eu          Run EO4EU bootstrap profile service"
+	@echo "  make compose-bootstrap-cdse           Run CDSE bootstrap profile service"
+	@echo "  make compose-bootstrap                Run both compose bootstrap services"
+	@echo ""
+	@echo "Swarm/Stack:"
+	@echo "  make deploy             Full deploy (build + bootstrap-if-missing + secrets + stack)"
+	@echo "  make bootstrap          Run both stack bootstraps"
+	@echo "  make bootstrap-eo4eu    Interactive EO4EU token bootstrap (stack path)"
+	@echo "  make bootstrap-cdse     Interactive CDSE token bootstrap (stack path)"
+	@echo "  make stack-up           Init swarm, upsert secrets, deploy stack"
+	@echo "  make stack-down         Remove stack"
+	@echo "  make stack-ps           Show stack services"
+	@echo "  make stack-logs SERVICE=name   Follow stack service logs (default: nginx)"
+	@echo "  make stack-restart SERVICE=x   Force restart a stack service"
+	@echo ""
+	@echo "Compatibility aliases:"
+	@echo "  make up|down|ps|logs|restart    -> stack-up|stack-down|stack-ps|stack-logs|stack-restart"
 	@echo ""
 	@echo "Diagnostics:"
 	@echo "  make health             Stack, container, and endpoint checks"
@@ -45,39 +61,53 @@ help:
 
 # SETUP COMMANDS
 .PHONY: deploy
-deploy: check-env init certs-if-missing build bootstrap-if-missing check-secrets secrets
-	@$(MAKE) swarm-deploy
-	@echo "Deploy complete: $(STACK_NAME)" 
+deploy: check-env init certs-if-missing build bootstrap-if-missing check-local-secrets secrets swarm-deploy
+	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: build
 build:
-	@docker compose -f srcs/docker-compose.yaml build --no-cache
+	@docker compose -f $(COMPOSE_FILE) build --no-cache
 
 .PHONY: build-fast
 build-fast:
-	@docker compose -f srcs/docker-compose.yaml build
-	
-.PHONY: bootstrap
-bootstrap: bootstrap-eo4eu bootstrap-cdse
+	@docker compose -f $(COMPOSE_FILE) build
 
-.PHONY: bootstrap-eo4eu
-bootstrap-eo4eu: init swarm-deploy
+# Shared auth/token primitives
+.PHONY: check-local-secrets
+check-local-secrets:
+	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
+		echo "Missing or empty $(EO4EU_SECRET)"; \
+		echo "Run: make bootstrap-eo4eu"; \
+		exit 1; \
+	fi
+	@if [ ! -s "$(CDSE_SECRET)" ]; then \
+		echo "Missing or empty $(CDSE_SECRET)"; \
+		echo "Run: make bootstrap-cdse"; \
+		exit 1; \
+	fi
+
+.PHONY: check-secrets
+check-secrets: check-local-secrets
+
+.PHONY: bootstrap-eo4eu-token
+bootstrap-eo4eu-token:
 	@OPENEO_BOOTSTRAP_PUBLIC_CALLBACK="$(BOOTSTRAP_CALLBACK_URL)" \
+	  BOOTSTRAP_PROXY_URL="$(BOOTSTRAP_PROXY_URL)" \
 	  bash $(SCRIPTS_DIR)/bootstrap-eo4eu-token.sh
 
-.PHONY: bootstrap-cdse
-bootstrap-cdse: init swarm-deploy
+.PHONY: bootstrap-cdse-token
+bootstrap-cdse-token:
 	@bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh
 
 .PHONY: bootstrap-if-missing
 bootstrap-if-missing:
 	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
-		echo "EO4EU token missing -> running bootstrap-eo4eu"; \
-		bash $(SCRIPTS_DIR)/bootstrap-eo4eu-token.sh; \
+		echo "EO4EU token missing -> running $(BOOTSTRAP_EO4EU_TARGET)"; \
+		$(MAKE) $(BOOTSTRAP_EO4EU_TARGET); \
 	fi
 	@if [ ! -s "$(CDSE_SECRET)" ]; then \
-		echo "CDSE token missing -> running bootstrap-cdse"; \
-		bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh; \
+		echo "CDSE token missing -> running $(BOOTSTRAP_CDSE_TARGET)"; \
+		$(MAKE) $(BOOTSTRAP_CDSE_TARGET); \
 	fi
 
 .PHONY: ca-cert
@@ -129,44 +159,130 @@ certs-if-missing:
 	else \
 		echo "All service certs present."; \
 	fi
-	
-# .PHONY: redis-cert
-# redis-certs: ca-cert
-# 	@mkdir -p $(REDIS_TOOLS)
-# 	openssl genrsa -out $(REDIS_TOOLS)/redis.key 4096
-# 	openssl req -new -key $(REDIS_TOOLS)/redis.key -out $(REDIS_TOOLS)/redis.csr \
-# 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=redis"
-# 	openssl x509 -req -in $(REDIS_TOOLS)/redis.csr \
-# 		-CA certs/ca.crt -CAkey certs/ca.key \
-# 		-CAcreateserial -out $(REDIS_TOOLS)/redis.crt -days 3650 -sha256
-# 	cp certs/ca.crt $(REDIS_TOOLS)/ca.crt
-# 	chmod 600 $(REDIS_TOOLS)/redis.key
-# 	rm $(REDIS_TOOLS)/redis.csr
-# 	@echo "redis tls certificates created $(REDIS_TOOLS)..."
 
 
 # WORKFLOW COMMANDS
-.PHONY: up
-up: check-env init build-fast check-secrets secrets swarm-deploy
+# Compose workflow
+.PHONY: compose-up
+compose-up: check-env
+	@docker compose -f $(COMPOSE_FILE) up -d
+
+.PHONY: compose-down
+compose-down:
+	@docker compose -f $(COMPOSE_FILE) down -t 0
+
+.PHONY: compose-ps
+compose-ps:
+	@docker compose -f $(COMPOSE_FILE) ps
+
+.PHONY: compose-logs
+compose-logs:
+	@docker compose -f $(COMPOSE_FILE) logs -f $(SERVICE)
+
+.PHONY: compose-restart
+compose-restart:
+	@docker compose -f $(COMPOSE_FILE) restart $(SERVICE)
+
+.PHONY: compose-bootstrap-eo4eu
+compose-bootstrap-eo4eu: check-env
+	@docker compose -f $(COMPOSE_FILE) up -d squid
+	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap rm -f -s openeo-bootstrap-eo4eu >/dev/null 2>&1 || true
+	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" OPENEO_BOOTSTRAP_PUBLIC_CALLBACK="$(BOOTSTRAP_CALLBACK_URL)" \
+	  docker compose -f $(COMPOSE_FILE) --profile bootstrap up --no-deps --abort-on-container-exit --exit-code-from openeo-bootstrap-eo4eu openeo-bootstrap-eo4eu
+
+.PHONY: compose-bootstrap-cdse
+compose-bootstrap-cdse: check-env
+	@docker compose -f $(COMPOSE_FILE) up -d squid
+	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap rm -f -s openeo-bootstrap-cdse >/dev/null 2>&1 || true
+	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap up --no-deps --abort-on-container-exit --exit-code-from openeo-bootstrap-cdse openeo-bootstrap-cdse
+
+.PHONY: compose-bootstrap
+compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse
+
+# Stack workflow
+.PHONY: ensure-stack-bootstrap-networks
+ensure-stack-bootstrap-networks:
+	@if ! docker network inspect $(STACK_NAME)_pubnet >/dev/null 2>&1; then \
+		docker network create --driver overlay --attachable $(STACK_NAME)_pubnet >/dev/null; \
+	fi
+	@if ! docker network inspect $(STACK_NAME)_skynet >/dev/null 2>&1; then \
+		docker network create --driver overlay --attachable --internal $(STACK_NAME)_skynet >/dev/null; \
+	fi
+
+.PHONY: stack-bootstrap-proxy-up
+stack-bootstrap-proxy-up: ensure-stack-bootstrap-networks
+	@docker rm -f $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
+	@docker run -d --name $(STACK_NAME)-bootstrap-squid \
+		--network $(STACK_NAME)_skynet \
+		--network-alias squid \
+		-p 127.0.0.1:3128:3128 \
+		-v "$$(pwd)/srcs/services/squid/squid.conf:/etc/squid/squid.conf:ro" \
+		srcs-squid:7.3 >/dev/null
+	@docker network connect $(STACK_NAME)_pubnet $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
+	@sleep 1
+
+.PHONY: stack-bootstrap-proxy-down
+stack-bootstrap-proxy-down:
+	@docker rm -f $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
+
+.PHONY: stack-bootstrap-eo4eu
+stack-bootstrap-eo4eu: check-env init build-fast
+	@set -e; \
+	$(MAKE) stack-bootstrap-proxy-up; \
+	cleanup() { $(MAKE) stack-bootstrap-proxy-down; }; \
+	trap cleanup EXIT; \
+	$(MAKE) bootstrap-eo4eu-token; \
+	$(MAKE) secrets-eo4eu
+
+.PHONY: stack-bootstrap-cdse
+stack-bootstrap-cdse: check-env init build-fast
+	@set -e; \
+	$(MAKE) stack-bootstrap-proxy-up; \
+	cleanup() { $(MAKE) stack-bootstrap-proxy-down; }; \
+	trap cleanup EXIT; \
+	$(MAKE) bootstrap-cdse-token; \
+	$(MAKE) secrets-cdse
+
+.PHONY: bootstrap-eo4eu
+bootstrap-eo4eu: stack-bootstrap-eo4eu
+
+.PHONY: bootstrap-cdse
+bootstrap-cdse: stack-bootstrap-cdse
+
+.PHONY: bootstrap
+bootstrap: bootstrap-eo4eu bootstrap-cdse
+
+.PHONY: stack-up
+stack-up: check-env init build-fast check-local-secrets secrets swarm-deploy
 	@echo "Stack is up: $(STACK_NAME)"
 
-.PHONY: down
-down:
+.PHONY: stack-down
+stack-down:
 	@bash $(SCRIPTS_DIR)/swarm-remove.sh
 
-.PHONY: ps
-ps:
+.PHONY: stack-ps
+stack-ps:
 	@docker stack services $(STACK_NAME)
 
-.PHONY: restart
-restart:
+.PHONY: stack-restart
+stack-restart:
 	@docker service update --force $(STACK_NAME)_$(SERVICE)
+
+# Backward-compatible aliases (default to stack mode)
+.PHONY: up down ps restart
+up: stack-up
+down: stack-down
+ps: stack-ps
+restart: stack-restart
 
 
 # DIAGNOSTIC COMMANDS
-.PHONY: logs
-logs:
+.PHONY: stack-logs
+stack-logs:
 	@docker service logs -f $(STACK_NAME)_$(SERVICE)
+
+.PHONY: logs
+logs: stack-logs
 
 .PHONY: health
 health:
@@ -203,23 +319,30 @@ swarm-deploy:
 secrets:
 	@bash $(SCRIPTS_DIR)/swarm-secrets-upsert.sh
 
+.PHONY: secrets-eo4eu
+secrets-eo4eu:
+	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
+		echo "Missing or empty: $(EO4EU_SECRET)"; \
+		exit 1; \
+	fi
+	@docker secret rm openeo_eo4eu_refresh_token >/dev/null 2>&1 || true
+	@docker secret create openeo_eo4eu_refresh_token "$(EO4EU_SECRET)" >/dev/null
+	@echo "Swarm secret upserted: openeo_eo4eu_refresh_token"
+
+.PHONY: secrets-cdse
+secrets-cdse:
+	@if [ ! -s "$(CDSE_SECRET)" ]; then \
+		echo "Missing or empty: $(CDSE_SECRET)"; \
+		exit 1; \
+	fi
+	@docker secret rm openeo_cdse_refresh_token >/dev/null 2>&1 || true
+	@docker secret create openeo_cdse_refresh_token "$(CDSE_SECRET)" >/dev/null
+	@echo "Swarm secret upserted: openeo_cdse_refresh_token"
+
 .PHONY: check-env
 check-env:
 	@if [ ! -f "$(ENV_FILE)" ]; then \
 		echo "Missing $(ENV_FILE). Create it first."; \
-		exit 1; \
-	fi
-
-.PHONY: check-secrets
-check-secrets:
-	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
-		echo "Missing or empty $(EO4EU_SECRET)"; \
-		echo "Run: make bootstrap-eo4eu"; \
-		exit 1; \
-	fi
-	@if [ ! -s "$(CDSE_SECRET)" ]; then \
-		echo "Missing or empty $(CDSE_SECRET)"; \
-		echo "Run: make bootstrap-cdse"; \
 		exit 1; \
 	fi
 
