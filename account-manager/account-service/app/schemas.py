@@ -57,3 +57,6 @@ class TwoFABackupCodes(BaseModel):
 class UpdateMe(BaseModel):
 	fullName: Optional[str] = None
 	locale: Optional[Locale] = None
+
+class DeleteAccountRequest(BaseModel):
+	confirmation: str
