@@ -42,9 +42,9 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Map allowed MIME types to safe file extensions
 ALLOWED_MIME_TYPES = {
-    "image/jpeg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
+	"image/jpeg": "jpg",
+	"image/png": "png",
+	"image/webp": "webp",
 }
 
 @router.post("/me/avatar")
@@ -55,7 +55,7 @@ def upload_avatar(
 	db: Session = Depends(get_db)):
 
 	if avatar.content_type not in ALLOWED_MIME_TYPES:
-		raise HTTPException(status_code=400, detail="Uploaded file is not a valid image")
+		raise HTTPException(status_code=400, detail="Invalid image type")
 # need to create proper errors
 
 	try:
@@ -68,7 +68,6 @@ def upload_avatar(
 	extension = ALLOWED_MIME_TYPES[avatar.content_type]
 	filename = f"{uuid.uuid4()}.{extension}"
 	file_path = UPLOAD_DIR.joinpath(filename)
-
 
 	with file_path.open("wb") as buffer:
 		shutil.copyfileobj(avatar.file, buffer)

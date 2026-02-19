@@ -58,9 +58,14 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(user_in: UserLogin, db: Session = Depends(get_db)):
+
 	user = db.query(User).filter(User.email == user_in.email).first()
+
 	if not user or not verify_password(user_in.password, user.hashedPassword):
 		raise create_error(AppError.INVALID_CREDENTIALS)
+
+	if user.oauthProvider:
+		raise create_error(AppError.OAUTH_USER_PASSWORD_LOGIN)
 
 	if user.totpEnabled:
 		twofa_token = create_2fa_token({"sub": str(user.id)})
@@ -79,8 +84,6 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 			max_age=300
 		)
 		return response
-
-
 
 	user.isVerified = True
 	user.isOnline = True
