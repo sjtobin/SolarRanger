@@ -22,6 +22,6 @@ class User(Base):
 	lastSeen = Column(DateTime, nullable=True)
 	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
-	hashedPassword = Column(String, nullable=False)
+	hashedPassword = Column(String, nullable=True)
 	backupCodes = Column(JSON, nullable=True)
 	totpSecret = Column(String, nullable=True)
