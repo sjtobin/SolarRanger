@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAppStore } from '@/stores/useAppStore';
-import { Camera } from 'lucide-react';
+import { Camera, Loader2 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
+import { userService } from '@/services/userService';
+import { toast } from 'sonner';
 
 export function ProfileSettings() {
   const { isLoading } = useAppStore();
@@ -22,14 +24,62 @@ export function ProfileSettings() {
 
 function ProfileForm() {
   const t = useTranslations('settings');
-  const { user } = useAppStore();
-  
+  const { user, setUser } = useAppStore();
+
   const [fullName, setFullName] = useState(user?.fullName || '');
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSave = async () => {
-    // TODO: Call backend profile update endpoint when available
-    alert("Profile update feature is coming soon!");
+    if (!fullName.trim() || fullName === user?.fullName) return;
+
+    setIsSaving(true);
+    try {
+      const updatedUser = await userService.updateProfile({ fullName: fullName.trim() });
+      setUser(updatedUser);
+      toast.success(t('profile.saveSuccess') || 'Profile updated!');
+    } catch (error) {
+      console.error('Profile update error:', error);
+      toast.error(t('profile.saveError') || 'Failed to update profile');
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Show preview immediately
+    const previewUrl = URL.createObjectURL(file);
+    setAvatarPreview(previewUrl);
+
+    setIsUploadingAvatar(true);
+    try {
+      const { avatarUrl } = await userService.uploadAvatar(file);
+      if (user) {
+        setUser({ ...user, avatarUrl });
+      }
+      toast.success(t('profile.avatarSuccess') || 'Avatar updated!');
+    } catch (error) {
+      console.error('Avatar upload error:', error);
+      toast.error(t('profile.avatarError') || 'Failed to upload avatar');
+      setAvatarPreview(null); // Revert preview on error
+    } finally {
+      setIsUploadingAvatar(false);
+      // Reset file input so the same file can be selected again
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const currentAvatar = avatarPreview ?? user?.avatarUrl ?? undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,21 +99,40 @@ function ProfileForm() {
         <div className="flex items-center gap-6">
           <div className="relative">
             <Avatar className="h-20 w-20">
-              <AvatarImage src={user?.avatarUrl || undefined} alt={user?.fullName} />
+              <AvatarImage src={currentAvatar} alt={user?.fullName} />
               <AvatarFallback className="bg-primary/20 text-primary text-xl">
                 {user?.fullName ? getInitials(user.fullName) : 'U'}
               </AvatarFallback>
             </Avatar>
-            <button className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-background-dark hover:bg-primary/90 transition-colors">
-              <Camera className="h-4 w-4" />
+            <button
+              onClick={handleAvatarClick}
+              disabled={isUploadingAvatar}
+              className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-background-dark hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isUploadingAvatar
+                ? <Loader2 className="h-4 w-4 animate-spin" />
+                : <Camera className="h-4 w-4" />
+              }
             </button>
           </div>
           <div className="flex flex-col gap-1">
             <p className="text-sm text-muted-foreground">
               {t('profile.avatarHint')}
             </p>
+            <p className="text-xs text-muted-foreground/60">
+              JPG, PNG, WEBP accepted
+            </p>
           </div>
         </div>
+
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={handleAvatarChange}
+        />
       </div>
 
       {/* Personal Information */}
@@ -102,10 +171,13 @@ function ProfileForm() {
       <div className="flex justify-end">
         <Button
           onClick={handleSave}
-          disabled={fullName === user?.fullName}
+          disabled={!fullName.trim() || fullName === user?.fullName || isSaving}
           className="min-w-[140px]"
         >
-          {t('profile.saveChanges')}
+          {isSaving
+            ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{t('profile.saving') || 'Saving...'}</>
+            : t('profile.saveChanges')
+          }
         </Button>
       </div>
     </div>

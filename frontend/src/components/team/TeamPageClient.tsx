@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { TeamMember, TeamStats as TeamStatsType, UserRole, OnlineStatus } from '@/types/team';
 import { teamService } from '@/lib/team';
@@ -20,6 +20,7 @@ const ITEMS_PER_PAGE = 5;
 export function TeamPageClient() {
   const t = useTranslations('team');
   const router = useRouter();
+  const locale = useLocale();
   const { user, isAuthenticated } = useAppStore();
   
   // State
@@ -42,7 +43,7 @@ export function TeamPageClient() {
   useEffect(() => {
     // If not authenticated or not admin, redirect to dashboard
     if (!isLoading && isAuthenticated && !isAdmin) {
-      router.push('/dashboard');
+      router.push(`/${locale}/dashboard`);
     }
   }, [isAdmin, isAuthenticated, isLoading, router]);
 
@@ -152,7 +153,7 @@ export function TeamPageClient() {
         <ShieldAlert className="h-16 w-16 text-destructive" />
         <h2 className="text-2xl font-bold">Access Denied</h2>
         <p className="text-muted-foreground">You need Admin privileges to access this page.</p>
-        <Button onClick={() => router.push('/dashboard')}>
+        <Button onClick={() => router.push(`/${locale}/dashboard`)}>
           Go to Dashboard
         </Button>
       </div>
