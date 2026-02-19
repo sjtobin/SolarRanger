@@ -50,6 +50,12 @@ class AppError(Enum):
         "status_code": 401
     }
 
+    OAUTH_USER_PASSWORD_LOGIN = {
+        "error_key": "auth.oauth_password_login",
+        "message": "This account was created using Google login. Please use 'Login with Google'",
+        "status_code": 400
+    }
+
 
 
 def validation_exception_handler(request: Request, exc: RequestValidationError):
