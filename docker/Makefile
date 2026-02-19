@@ -203,14 +203,14 @@ compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse
 .PHONY: ensure-stack-networks
 ensure-stack-networks:
 	@if ! docker network inspect $(STACK_NAME)_pubnet >/dev/null 2>&1; then \
-  		docker network create --driver overlay --attachable $(STACK_NAME)_pubnet >/dev/null; \
-  	fi
+		docker network create --driver overlay --attachable $(STACK_NAME)_pubnet >/dev/null; \
+	fi
 	@if ! docker network inspect $(STACK_NAME)_skynet >/dev/null 2>&1; then \
-  		docker network create --driver overlay --attachable --internal $(STACK_NAME)_skynet >/dev/null; \
-  	fi
+		docker network create --driver overlay --attachable --internal $(STACK_NAME)_skynet >/dev/null; \
+	fi
 	@if ! docker network inspect $(STACK_NAME)_squidnet >/dev/null 2>&1; then \
-  		docker network create --driver overlay --attachable --internal $(STACK_NAME)_squidnet >/dev/null; \
-  	fi
+		docker network create --driver overlay --attachable --internal $(STACK_NAME)_squidnet >/dev/null; \
+	fi
 
 
 .PHONY: stack-bootstrap-proxy-up
