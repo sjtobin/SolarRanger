@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import os
 
 from database import get_db
-from schemas import UpdateMe, UserResponse
+from schemas import UpdateMe, UserResponse, DeleteAccountRequest
 from utils import (
 	get_current_user
 )
@@ -93,4 +93,36 @@ def upload_avatar(
 	db.refresh(current_user)
 
 	return {"avatarUrl": avatar_url}
+
+
+@router.delete("/me")
+def delete_account(
+	delete_request: DeleteAccountRequest,
+	current_user: User = Depends(get_current_user),
+	db: Session = Depends(get_db)
+):
+	if delete_request.confirmation != "DELETE":
+		raise HTTPException(
+			status_code=400,
+			detail="You must type 'DELETE' to confirm account deletion."
+		)
+
+	# Delete user's avatar file if it exists
+	if current_user.avatarUrl:
+		try:
+			parsed_url = urlparse(current_user.avatarUrl)
+			old_filename = os.path.basename(parsed_url.path)
+			old_file_path = UPLOAD_DIR / old_filename
+			if old_file_path.exists() and old_file_path.is_file():
+				old_file_path.unlink()
+		except Exception:
+			# Optional: log this exception
+			pass
+
+	# Delete user from database
+	db.delete(current_user)
+	db.commit()
+
+	return {"detail": "Account deleted successfully."}
+
 
