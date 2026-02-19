@@ -68,8 +68,6 @@ export function LoginForm() {
       
       router.push(next || '/');
     } catch (error) {
-      console.error(error);
-      
       const errorMessage = error instanceof Error ? error.message : 'Login failed';
       
       // Handle OAuth user trying password login

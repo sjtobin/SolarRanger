@@ -12,7 +12,6 @@ export const authService = {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('Registration error response:', error);
       throw new Error(error.error_key || error.message || error.detail || 'Registration failed');
     }
 
@@ -34,7 +33,6 @@ export const authService = {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('Login error response:', error);
       throw new Error(error.error_key || error.message || error.detail || 'Login failed');
     }
 
