@@ -35,8 +35,8 @@ export function DeleteAccountModal() {
     setIsDeleting(true);
     
     try {
-      const { authService } = await import('@/services/authService');
-      await authService.deleteAccount(confirmText);
+      const { userService } = await import('@/services/userService');
+      await userService.deleteAccount(confirmText);
       await logout(); // Clear store state
       router.replace(`/${locale || 'en'}`);
     } catch (error) {

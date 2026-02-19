@@ -50,4 +50,25 @@ export const userService = {
 
     return response.json(); // { avatarUrl: "..." }
   },
+
+  /**
+   * Delete user account
+   * DELETE /api/v1/users/me
+   */
+  async deleteAccount(confirmation: string): Promise<void> {
+    const response = await fetch(`${API_URL}/users/me`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmation }),
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Failed to delete account');
+    }
+
+    // Clear client-side auth state
+    document.cookie = 'auth_token=; Max-Age=0; path=/;';
+  },
 };
