@@ -142,7 +142,11 @@
             "emailHint": "Die E-Mail kann nicht geändert werden. Kontaktieren Sie den Support.",
             "saveChanges": "Änderungen speichern",
             "saving": "Speichern...",
-            "saved": "Gespeichert!"
+            "saved": "Gespeichert!",
+            "saveSuccess": "Profil erfolgreich aktualisiert!",
+            "saveError": "Profil konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+            "avatarSuccess": "Avatar erfolgreich aktualisiert!",
+            "avatarError": "Avatar konnte nicht hochgeladen werden. Bitte versuche es erneut."
         },
         "security": {
             "title": "Sicherheit",
