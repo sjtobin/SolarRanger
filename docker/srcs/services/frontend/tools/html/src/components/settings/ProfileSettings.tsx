@@ -22,35 +22,13 @@ export function ProfileSettings() {
 
 function ProfileForm() {
   const t = useTranslations('settings');
-  const { user, setUser } = useAppStore();
+  const { user } = useAppStore();
   
-  // Clean initialization: user is guaranteed to be loaded here
   const [fullName, setFullName] = useState(user?.fullName || '');
-  const [isSaving, setIsSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  // No useEffect needed anymore!
 
   const handleSave = async () => {
-    if (!user) return;
-    
-    setIsSaving(true);
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    
-    // Update user in store
-    setUser({ ...user, fullName });
-    
-    // Also update in localStorage
-    const storedUsers = JSON.parse(localStorage.getItem('ecoscout_users') || '[]');
-    const updatedUsers = storedUsers.map((u: { email: string }) => 
-      u.email === user.email ? { ...u, fullName } : u
-    );
-    localStorage.setItem('ecoscout_users', JSON.stringify(updatedUsers));
-    
-    setIsSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    // TODO: Call backend profile update endpoint when available
+    alert("Profile update feature is coming soon!");
   };
 
   return (
@@ -124,10 +102,10 @@ function ProfileForm() {
       <div className="flex justify-end">
         <Button
           onClick={handleSave}
-          disabled={isSaving || fullName === user?.fullName}
+          disabled={fullName === user?.fullName}
           className="min-w-[140px]"
         >
-          {isSaving ? t('profile.saving') : saved ? t('profile.saved') : t('profile.saveChanges')}
+          {t('profile.saveChanges')}
         </Button>
       </div>
     </div>

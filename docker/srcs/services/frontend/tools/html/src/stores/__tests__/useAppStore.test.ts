@@ -3,9 +3,11 @@ import { useAppStore } from '../useAppStore';
 import type { User } from '@/types/user';
 
 // Mock auth service
-jest.mock('@/lib/auth', () => ({
-  auth: {
-    getCurrentUser: jest.fn(),
+jest.mock('@/services/authService', () => ({
+  authService: {
+    getMe: jest.fn(),
+    login: jest.fn(),
+    register: jest.fn(),
     logout: jest.fn().mockResolvedValue(undefined),
   },
 }));

@@ -10,7 +10,7 @@ import { assessmentService } from '@/services/mockAssessmentService';
 
 export function DashboardContent() {
   const searchParams = useSearchParams();
-  const areaParam = searchParams.get('area');
+  const areaParam = searchParams?.get('area');
   
   const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean | null>(null);
 

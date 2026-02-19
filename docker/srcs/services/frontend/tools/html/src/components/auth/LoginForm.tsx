@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Mail, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,8 +14,6 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { OAuthButtons } from './OAuthButtons';
-import { auth } from '@/lib/auth';
-import { twoFactor } from '@/lib/twoFactor';
 import { useAppStore } from '@/stores/useAppStore';
 
 const loginSchema = z.object({
@@ -28,6 +26,7 @@ type LoginSchema = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -48,19 +47,20 @@ export function LoginForm() {
   const onSubmit = async (data: LoginSchema) => {
     setIsLoading(true);
     try {
-      const user = await auth.login(data);
+      const response = await useAppStore.getState().login(data);
       
       // Check if user has 2FA enabled
-      if (user.totpEnabled) {
-        // Store user temporarily for 2FA verification
-        twoFactor.setPending2FAUser(user);
-        // Redirect to 2FA verification page
-        router.push(`/${user.locale || 'en'}/auth/2fa/verify`);
+      // The authService returns { require2fa: true, userId: string } for 2FA
+      if ('require2fa' in response && response.require2fa) {
+        // Store userId in sessionStorage for the verify page
+        const { twoFactor } = await import('@/lib/twoFactor');
+        twoFactor.setPending2FAUserId(response.userId);
+        
+        router.push(`/${locale}/auth/2fa/verify`);
         return;
       }
       
-      // No 2FA - complete login normally
-      useAppStore.getState().login(user);
+      // No 2FA - login is already handled in store
       
       const searchParams = new URLSearchParams(window.location.search);
       const next = searchParams.get('next');
@@ -188,6 +188,13 @@ export function LoginForm() {
         >
           {isLoading ? 'Loading...' : t('login')}
         </Button>
+
+        <p className="mt-3 text-xs text-center text-muted-foreground">
+          {t.rich('terms', {
+            terms: (chunks) => <Link href={`/${locale}/terms`} className="text-primary hover:underline">{chunks}</Link>,
+            privacy: (chunks) => <Link href={`/${locale}/privacy`} className="text-primary hover:underline">{chunks}</Link>
+          })}
+        </p>
       </form>
 
       <div className="mt-8 text-center">

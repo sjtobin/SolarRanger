@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AreaInfoPanel } from '../AreaInfoPanel';
 import { useMapStore } from '@/stores/useMapStore';
 import { useRouter, useParams } from 'next/navigation';
@@ -13,6 +13,11 @@ jest.mock('next/navigation', () => ({
 describe('AreaInfoPanel', () => {
   const mockSetSelectedPolygon = jest.fn();
   const mockRouterPush = jest.fn();
+  const mockSetJobId = jest.fn();
+  const mockSetJobStatus = jest.fn();
+  const mockSetDownloadUrl = jest.fn();
+  const mockSetOverlayBBox = jest.fn();
+  const mockSetLegend = jest.fn();
 
   beforeEach(() => {
     (useMapStore as unknown as jest.Mock).mockReturnValue({
@@ -22,6 +27,17 @@ describe('AreaInfoPanel', () => {
       },
       selectedAreaHectares: 10.5,
       setSelectedPolygon: mockSetSelectedPolygon,
+      map: null,
+      jobId: null,
+      jobStatus: null,
+      downloadUrl: null,
+      overlayBBox: null,
+      legend: null,
+      setJobId: mockSetJobId,
+      setJobStatus: mockSetJobStatus,
+      setDownloadUrl: mockSetDownloadUrl,
+      setOverlayBBox: mockSetOverlayBBox,
+      setLegend: mockSetLegend,
     });
 
     (useRouter as jest.Mock).mockReturnValue({
@@ -31,6 +47,10 @@ describe('AreaInfoPanel', () => {
     (useParams as jest.Mock).mockReturnValue({
       locale: 'en',
     });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      json: async () => ({ job_id: 'job-123', status: 'RUNNING' }),
+    } as Response);
   });
 
   it('renders area information correctly', () => {
@@ -39,14 +59,22 @@ describe('AreaInfoPanel', () => {
     expect(screen.getByText('hectares')).toBeInTheDocument();
   });
 
-  it('navigates to dashboard on analyze click', () => {
+  it('starts analysis job on analyze click', async () => {
     render(<AreaInfoPanel />);
     
-    // Click "Analyze Solar Potential" (updated text)
     const analyzeBtn = screen.getByText(/Analyze Solar Potential/i);
     fireEvent.click(analyzeBtn);
-    
-    expect(mockRouterPush).toHaveBeenCalledWith(expect.stringContaining('/en/dashboard'));
-    expect(mockRouterPush).toHaveBeenCalledWith(expect.stringContaining('area=10.50'));
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/jobs',
+        expect.objectContaining({ method: 'POST' })
+      );
+    });
+
+    expect(mockSetJobStatus).toHaveBeenCalledWith('QUEUED');
+    expect(mockSetJobId).toHaveBeenCalledWith('job-123');
+    expect(mockSetJobStatus).toHaveBeenCalledWith('RUNNING');
+    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 });

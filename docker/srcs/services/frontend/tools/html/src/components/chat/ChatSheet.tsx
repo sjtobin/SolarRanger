@@ -38,7 +38,7 @@ export function ChatSheet() {
 
   // Update context based on current page and selected polygon
   useEffect(() => {
-    const pageName = pathname.split('/').pop() || 'home';
+    const pageName = (pathname ?? '').split('/').pop() || 'home';
     const context: ChatContext = {
       page: pageName,
     };

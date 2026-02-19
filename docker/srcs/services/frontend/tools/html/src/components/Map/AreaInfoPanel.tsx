@@ -19,7 +19,7 @@ export function AreaInfoPanel() {
       	  setDownloadUrl, overlayBBox, setOverlayBBox, legend, setLegend } = useMapStore();
   const router = useRouter();
   const params = useParams();
-  const locale = params.locale as string;
+  const locale = (params?.locale as string) || 'en';
   
   const computeBBox = (polygon: GeoJSON.Polygon) => {
     const coords = polygon.coordinates[0];

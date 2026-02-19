@@ -27,7 +27,7 @@ export function SettingsSidebar() {
   };
   const isActive = (href: string) => {
     // Remove locale prefix for comparison
-    const pathWithoutLocale = pathname.replace(/^\/[a-z]{2}/, '');
+    const pathWithoutLocale = (pathname ?? '').replace(/^\/[a-z]{2}/, '');
     if (href === '/settings') {
       return pathWithoutLocale === '/settings' || pathWithoutLocale === '/settings/';
     }

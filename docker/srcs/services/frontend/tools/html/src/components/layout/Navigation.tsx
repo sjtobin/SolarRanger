@@ -73,7 +73,7 @@ export default function Navigation() {
   ];
 
   const isActive = (href: string) => {
-    return pathname === href || pathname.startsWith(`${href}/`);
+    return pathname === href || (pathname?.startsWith(`${href}/`) ?? false);
   };
 
   return (

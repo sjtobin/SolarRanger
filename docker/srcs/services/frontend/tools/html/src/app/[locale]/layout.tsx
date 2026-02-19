@@ -4,13 +4,7 @@ import { notFound } from "next/navigation";
 import { locales, type Locale } from "@/i18n";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "../globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
 
 export const metadata: Metadata = {
   title: "SolarScout - Renewable Energy Site Assessment",
@@ -51,7 +45,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
       <body
-        className={`${inter.variable} font-sans antialiased bg-background-dark text-white min-h-screen`}
+        className="font-sans antialiased bg-background-dark text-white min-h-screen"
         suppressHydrationWarning
       >
         <NextIntlClientProvider messages={messages} locale={locale}>

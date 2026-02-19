@@ -146,7 +146,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
  const fmt = (v: number | null | undefined) =>
    v === null || v === undefined ? "?" : v.toFixed(2);
 
-  const legendMode: "local" | "absolute" = "local";
+  const [legendMode, setLegendMode] = useState<"local" | "absolute">("local");
 
   return (
     <div className={`relative w-full h-full ${className}`}>
@@ -160,6 +160,30 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
             <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-border rounded-md px-3 py-2 text-xs text-foreground shadow">
             <div className="font-semibold mb-1">Legend</div>
             <div className="text-muted-foreground">Units: {legend.units}</div>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setLegendMode("local")}
+                className={`px-2 py-1 rounded border text-[10px] ${
+                  legendMode === "local"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background text-foreground border-border"
+                }`}
+              >
+                Local
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegendMode("absolute")}
+                className={`px-2 py-1 rounded border text-[10px] ${
+                  legendMode === "absolute"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background text-foreground border-border"
+                }`}
+              >
+                Absolute
+              </button>
+            </div>
 
             <div className="mt-2">
               <div
@@ -184,4 +208,3 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     </div>
   );
 }
-
