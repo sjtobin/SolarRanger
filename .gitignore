@@ -10,6 +10,9 @@ certs/
 *.key
 *.pem
 
+# Allow example .env file
+!**/.env.example
+
 # Python
 __pycache__/
 .env/
