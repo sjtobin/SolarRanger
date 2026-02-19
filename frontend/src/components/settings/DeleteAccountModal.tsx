@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import {
   AlertDialog,
@@ -21,6 +21,7 @@ import { useAppStore } from '@/stores/useAppStore';
 
 export function DeleteAccountModal() {
   const t = useTranslations('settings');
+  const locale = useLocale();
   const router = useRouter();
   const { user, logout } = useAppStore();
   
@@ -33,10 +34,16 @@ export function DeleteAccountModal() {
     
     setIsDeleting(true);
     
-    // TODO: Call backend delete account endpoint when available
-    // For now, just logout and redirect
-    await logout();
-    router.replace('/auth/login');
+    try {
+      const { authService } = await import('@/services/authService');
+      await authService.deleteAccount(confirmText);
+      await logout(); // Clear store state
+      router.replace(`/${locale || 'en'}`);
+    } catch (error) {
+      console.error('Delete account error:', error);
+      // Optional: Show error toast here
+      setIsDeleting(false);
+    }
   };
 
   return (

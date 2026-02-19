@@ -66,4 +66,22 @@ export const authService = {
 
     return response.json();
   },
+
+  async deleteAccount(confirmation: string): Promise<void> {
+    const response = await fetch(`${API_URL}/me`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmation }),
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Failed to delete account');
+    }
+
+    // Backend returns 200 OK with message, but we just need to know it succeeded
+    // Also clear client-side auth state
+    document.cookie = 'auth_token=; Max-Age=0; path=/;';
+  },
 };

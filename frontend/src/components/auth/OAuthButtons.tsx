@@ -8,12 +8,18 @@ interface OAuthButtonsProps {
 export function OAuthButtons({ isLoading }: OAuthButtonsProps) {
   const t = useTranslations("auth");
 
+  const handleGoogleLogin = () => {
+    // Redirect to backend OAuth endpoint
+    window.location.href = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/auth/oauth/google`;
+  };
+
   return (
     <div className="w-full">
       <Button
         variant="outline"
         type="button"
         disabled={isLoading}
+        onClick={handleGoogleLogin}
         className="w-full h-12 flex items-center justify-center gap-3 bg-surface hover:bg-muted dark:bg-surface-dark dark:hover:bg-surface-border border-surface-border text-foreground transition-all group shadow-sm"
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

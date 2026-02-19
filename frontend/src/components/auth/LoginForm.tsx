@@ -66,8 +66,18 @@ export function LoginForm() {
       const next = searchParams.get('next');
       
       router.push(next || '/');
+      router.push(next || '/');
     } catch (error) {
       console.error(error);
+      
+      const errorMessage = error instanceof Error ? error.message : 'Login failed';
+      
+      // Handle strict error keys from backend
+      if (errorMessage === 'auth.oauth_password_login' || errorMessage.includes('auth.oauth_password_login')) {
+         alert(t('errors.oauthPasswordLogin') || 'This account uses Google Login. Please use the Google button.');
+         return;
+      }
+
       // In a real app, we would set a form error here
       alert('Invalid email or password');
     } finally {
