@@ -18,7 +18,6 @@ export interface PolygonDrawerProps {
   onPolygonDelete?: () => void;
   maxAreaHectares?: number;
   minAreaHectares?: number;
-  maxVertices?: number;
   enabled?: boolean;
 }
 
@@ -119,7 +118,6 @@ export function PolygonDrawer({
   onPolygonDelete,
   maxAreaHectares = 100,
   minAreaHectares = 0.01,
-  maxVertices = 5,
   enabled = true,
 }: PolygonDrawerProps) {
   const drawRef = useRef<MapboxDraw | null>(null);
@@ -130,7 +128,6 @@ export function PolygonDrawer({
   const onPolygonDeleteRef = useRef(onPolygonDelete);
   const maxAreaHectaresRef = useRef(maxAreaHectares);
   const minAreaHectaresRef = useRef(minAreaHectares);
-  const maxVerticesRef = useRef(maxVertices);
   
   // Keep refs up to date
   useEffect(() => {
@@ -139,8 +136,7 @@ export function PolygonDrawer({
     onPolygonDeleteRef.current = onPolygonDelete;
     maxAreaHectaresRef.current = maxAreaHectares;
     minAreaHectaresRef.current = minAreaHectares;
-    maxVerticesRef.current = maxVertices;
-  }, [onPolygonComplete, onPolygonUpdate, onPolygonDelete, maxAreaHectares, minAreaHectares, maxVertices]);
+  }, [onPolygonComplete, onPolygonUpdate, onPolygonDelete, maxAreaHectares, minAreaHectares]);
 
   // Calculate area in hectares from a GeoJSON feature
   const calculateAreaHectares = useCallback((feature: Feature<Polygon>): number => {
@@ -221,22 +217,8 @@ export function PolygonDrawer({
       const feature = e.features[0] as Feature<Polygon>;
       if (!feature || feature.geometry.type !== 'Polygon') return;
 
-      const coordinates = feature.geometry.coordinates[0];
       const areaHectares = calculateAreaHectares(feature);
 
-
-
-
-      // Check vertex count (coordinates length includes the closing point, so we check > maxVertices + 1)
-      if (coordinates.length > maxVerticesRef.current + 1) {
-        if (drawRef.current && feature.id) {
-          drawRef.current.delete(feature.id as string);
-        }
-        toast.error('Too many corners', { 
-          description: `Please limit your area to ${maxVerticesRef.current} corners for better processing.` 
-        });
-        return;
-      }
 
       // Delete all other features (only allow one polygon at a time)
       const allFeatures = draw.getAll();

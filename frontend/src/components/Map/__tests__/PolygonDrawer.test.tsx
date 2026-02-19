@@ -164,8 +164,7 @@ describe('PolygonDrawer', () => {
     expect(mockMap.addControl).toHaveBeenCalled();
   });
 
-  it('respects custom maxAreaHectares, minAreaHectares and maxVertices props', () => {
-    // This is tested indirectly through the component props
+  it('respects custom maxAreaHectares and minAreaHectares props', () => {
     render(
       <PolygonDrawer
         map={mockMap as any}
@@ -174,25 +173,10 @@ describe('PolygonDrawer', () => {
         onPolygonDelete={mockOnPolygonDelete}
         maxAreaHectares={500}
         minAreaHectares={0.01}
-        maxVertices={6}
       />
     );
 
     // Expect draw control to be initialized with these settings (indirectly via addControl)
-    expect(mockMap.addControl).toHaveBeenCalled();
-  });
-
-  it('respects custom maxAreaHectares prop', () => {
-    render(
-      <PolygonDrawer
-        map={mockMap as any}
-        onPolygonComplete={mockOnPolygonComplete}
-        onPolygonUpdate={mockOnPolygonUpdate}
-        onPolygonDelete={mockOnPolygonDelete}
-        maxAreaHectares={500}
-      />
-    );
-
     expect(mockMap.addControl).toHaveBeenCalled();
   });
 });
