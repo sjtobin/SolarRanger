@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Mail, Eye, EyeOff, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { OAuthButtons } from './OAuthButtons';
-import { auth } from '@/lib/auth';
+import { useAppStore } from '@/stores/useAppStore';
 
 const registerSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -33,6 +33,7 @@ type RegisterSchema = z.infer<typeof registerSchema>;
 
 export function RegisterForm() {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -52,16 +53,15 @@ export function RegisterForm() {
   const onSubmit = async (data: RegisterSchema) => {
     setIsLoading(true);
     try {
-      await auth.register(data);
-      // Removed auto-login
-      // useAppStore.getState().login(user);
+      await useAppStore.getState().register(data);
       
       // Optional: Add success toast or query param here
       alert('Registration successful! Please log in.');
-      router.push('/auth/login');
-    } catch (error) {
+      router.push(`/${locale}/auth/login`);
+    } catch (error: any) {
       console.error(error);
-      alert('Registration failed. Email might already be taken.');
+      const message = error.message || 'Registration failed';
+      alert(message);
     } finally {
       setIsLoading(false);
     }
@@ -203,8 +203,8 @@ export function RegisterForm() {
           >
             <span>
               {t.rich('terms', {
-                terms: (chunks) => <Link href="#" className="font-semibold text-primary hover:underline">{chunks}</Link>,
-                privacy: (chunks) => <Link href="#" className="font-semibold text-primary hover:underline">{chunks}</Link>
+                terms: (chunks) => <Link href={`/${locale}/terms`} className="font-semibold text-primary hover:underline">{chunks}</Link>,
+                privacy: (chunks) => <Link href={`/${locale}/privacy`} className="font-semibold text-primary hover:underline">{chunks}</Link>
               })}
             </span>
           </Label>

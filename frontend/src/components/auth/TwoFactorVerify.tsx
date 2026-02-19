@@ -1,17 +1,17 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OTPInput } from './OTPInput';
 import { twoFactor } from '@/lib/twoFactor';
-import { auth } from '@/lib/auth';
 import { useAppStore } from '@/stores/useAppStore';
 
 export function TwoFactorVerify() {
   const t = useTranslations('twoFactor');
+  const locale = useLocale();
   const router = useRouter();
   const { setUser } = useAppStore();
 
@@ -20,45 +20,34 @@ export function TwoFactorVerify() {
   const [showBackupInput, setShowBackupInput] = useState(false);
   const [backupCode, setBackupCode] = useState('');
 
-
   const handleVerifyCode = useCallback(async (code: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const isValid = await twoFactor.verifyCode(code);
-      if (isValid) {
-        // Get pending user and complete login
-        const pendingUser = twoFactor.getPending2FAUser();
-        if (pendingUser) {
-          auth.setSession(pendingUser);
-          setUser(pendingUser);
-          twoFactor.clearPending2FAUser();
-          router.push(`/${pendingUser.locale || 'en'}/`);
-        }
-      } else {
-        setError(t('invalidCode'));
-      }
+      // Backend verifies the code using the 2fa_token cookie
+      // and returns the user + sets auth_token cookie
+      const user = await twoFactor.verifyCode(code);
+      setUser(user);
+      twoFactor.clearPending2FAUser();
+      router.push(`/${locale}/`);
     } catch {
-      setError(t('errorVerifying'));
+      setError(t('invalidCode'));
     } finally {
       setIsLoading(false);
     }
-  }, [router, setUser, t]);
+  }, [router, locale, setUser, t]);
 
   const handleBackupCodeSubmit = async () => {
     if (!backupCode.trim()) return;
-    
+
     setIsLoading(true);
     setError(null);
     try {
-      // Mock: any backup code works for demo
-      const pendingUser = twoFactor.getPending2FAUser();
-      if (pendingUser) {
-        auth.setSession(pendingUser);
-        setUser(pendingUser);
-        twoFactor.clearPending2FAUser();
-        router.push(`/${pendingUser.locale || 'en'}/`);
-      }
+      // Use backup code as verification code
+      const user = await twoFactor.verifyCode(backupCode.trim());
+      setUser(user);
+      twoFactor.clearPending2FAUser();
+      router.push(`/${locale}/`);
     } catch {
       setError(t('invalidBackupCode'));
     } finally {
@@ -68,7 +57,7 @@ export function TwoFactorVerify() {
 
   const handleCancel = () => {
     twoFactor.clearPending2FAUser();
-    router.push('/en/auth/login');
+    router.push(`/${locale}/auth/login`);
   };
 
   if (showBackupInput) {

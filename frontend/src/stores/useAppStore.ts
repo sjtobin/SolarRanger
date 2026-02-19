@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { User } from '@/types/user';
-import { auth } from '@/lib/auth';
+import type { User, LoginRequest, RegisterRequest } from '@/types/user';
+import { authService } from '@/services/authService';
 
 interface AppState {
   user: User | null;
@@ -9,6 +9,7 @@ interface AppState {
   locale: 'en' | 'de' | 'fr';
   sidebarOpen: boolean;
   isChatOpen: boolean;
+  error: string | null;
   setUser: (user: User | null) => void;
   setLoading: (loading: boolean) => void;
   setLocale: (locale: 'en' | 'de' | 'fr') => void;
@@ -16,18 +17,20 @@ interface AppState {
   toggleSidebar: () => void;
   toggleChat: () => void;
   setChatOpen: (open: boolean) => void;
-  login: (user: User) => void;
+  login: (data: LoginRequest) => Promise<any>;
+  register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  user: null, // Initialize as null to match Server-Side Rendering (avoids hydration mismatch)
-  isLoading: true, // Start loading to show skeleton/loading state
+  user: null,
+  isLoading: true,
   isAuthenticated: false,
   locale: 'en',
   sidebarOpen: true,
   isChatOpen: false,
+  error: null,
   setUser: (user) => set({ user, isAuthenticated: !!user }),
   setLoading: (isLoading) => set({ isLoading }),
   setLocale: (locale) => set({ locale }),
@@ -35,21 +38,57 @@ export const useAppStore = create<AppState>((set) => ({
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
   setChatOpen: (isChatOpen) => set({ isChatOpen }),
+
   checkAuth: async () => {
+    set({ isLoading: true });
     try {
-      const user = await auth.getCurrentUser();
-      set({ user, isAuthenticated: !!user });
+      const user = await authService.getMe();
+      set({ user, isAuthenticated: true, error: null });
     } catch {
-      set({ user: null, isAuthenticated: false });
+      set({ user: null, isAuthenticated: false, error: null });
     } finally {
       set({ isLoading: false });
     }
   },
-  login: async (user: User) => {
-    set({ user, isAuthenticated: true, isLoading: false });
+
+  login: async (data: LoginRequest) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await authService.login(data);
+      if ('require2fa' in response) {
+        set({ isLoading: false }); // 2FA required, stop loading but don't set user yet
+        return response;
+      }
+      set({ user: response, isAuthenticated: true, isLoading: false, error: null });
+      return response;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Login failed';
+      set({ error: message, isLoading: false, isAuthenticated: false });
+      throw err;
+    }
   },
+
+  register: async (data: RegisterRequest) => {
+    set({ isLoading: true, error: null });
+    try {
+      await authService.register(data);
+      set({ isLoading: false, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Registration failed';
+      set({ error: message, isLoading: false });
+      throw err;
+    }
+  },
+
   logout: async () => {
-    await auth.logout();
-    set({ user: null, isAuthenticated: false });
+    set({ isLoading: true });
+    try {
+      await authService.logout();
+    } catch (e) {
+      console.error('Logout error', e);
+    } finally {
+      set({ user: null, isAuthenticated: false, isLoading: false, error: null });
+    }
   },
 }));
+
