@@ -147,6 +147,7 @@ services:
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-/api/v1/auth}
     networks:
       skynet:
         aliases:

@@ -137,6 +137,7 @@ services:
     image: srcs-frontend:latest
     environment:
       NEXT_PUBLIC_MAPBOX_TOKEN: "${NEXT_PUBLIC_MAPBOX_TOKEN}"
+      NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-/api/v1/auth}"
     networks:
       skynet:
         aliases:
@@ -178,19 +179,12 @@ networks:
   pubnet:
     external: true
     name: "${STACK_NAME}_pubnet"
-    driver: overlay
-    attachable: true
   skynet:
     external: true
     name: "${STACK_NAME}_skynet"
-    driver: overlay
-    attachable: true
-    internal: true
   squidnet:
     external: true
     name: "${STACK_NAME}_squidnet"
-    driver: overlay
-    internal: true
 
 volumes:
   openeo_data:
