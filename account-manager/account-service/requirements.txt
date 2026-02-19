@@ -9,5 +9,6 @@ pydantic[email]
 pyotp
 pillow
 python-multipart
+requests
 #passlib works like this with bcrypt version
 

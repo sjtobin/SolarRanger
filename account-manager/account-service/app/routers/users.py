@@ -56,7 +56,7 @@ def upload_avatar(
 
 	if avatar.content_type not in ALLOWED_MIME_TYPES:
 		raise HTTPException(status_code=400, detail="Invalid image type")
-# need to create proper errors
+# need to create proper errors?
 
 	try:
 		image = Image.open(avatar.file)

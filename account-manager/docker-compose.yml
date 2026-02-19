@@ -24,13 +24,16 @@ services:
       postgresdb:
         condition: service_healthy
     environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
     ports: # just for development --> use swagger UI from host
       - "8000:8000"
-    volumes: # mounted app code for hot reload
-      - ./account-service/app:/app
-      - media_data:/app/media
+    volumes:
+      - ./account-service/app:/app  # mounted app code for hot reload
+      - media_data:/app/media  # avatar volume nginx needs also access
     networks:
       - testnet
 
