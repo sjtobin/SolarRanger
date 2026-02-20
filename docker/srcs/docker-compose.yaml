@@ -204,7 +204,7 @@ services:
       - pubnet
     environment:
       # Database
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}"
+      DATABASE_URL: "postgresql://${CHATBOT_DB_USER:-postgres}:${CHATBOT_DB_PASSWORD:-postgres}@chatbot-db:5432/${CHATBOT_DB_NAME:-chatbot_db}"
       # OpenAI & LlamaIndex
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
       # Pinecone Vector Store
@@ -216,15 +216,15 @@ services:
     container_name: chatbot-db
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-chatbot_db}
+      POSTGRES_USER: ${CHATBOT_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${CHATBOT_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${CHATBOT_DB_NAME:-chatbot_db}
     volumes:
       - chatbot_data:/var/lib/postgresql/data
     networks:
       - skynet
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-chatbot_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${CHATBOT_DB_USER:-postgres} -d ${CHATBOT_DB_NAME:-chatbot_db}"]
       interval: 15s
       timeout: 5s
       retries: 5
