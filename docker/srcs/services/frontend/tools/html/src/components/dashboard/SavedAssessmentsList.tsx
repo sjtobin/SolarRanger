@@ -13,7 +13,7 @@ import type { SavedAssessment } from '@/types/assessment';
 export function SavedAssessmentsList() {
   const router = useRouter();
   const params = useParams();
-  const locale = params.locale as string;
+  const locale = params?.locale as string;
   const t = useTranslations('dashboard');
 
   const [assessments, setAssessments] = useState<SavedAssessment[]>([]);

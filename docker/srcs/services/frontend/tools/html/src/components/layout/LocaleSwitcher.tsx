@@ -17,9 +17,10 @@ export default function LocaleSwitcher() {
 
   const handleLocaleChange = (newLocale: string) => {
     // Replace the locale in the pathname
-    const segments = pathname.split("/");
+    const segments = pathname?.split("/");
+    if (!segments) return;
     segments[1] = newLocale;
-    const newPath = segments.join("/");
+    const newPath = segments?.join("/");
     router.push(newPath);
     setIsOpen(false);
   };

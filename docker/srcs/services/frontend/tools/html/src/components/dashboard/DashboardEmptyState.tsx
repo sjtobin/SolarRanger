@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl';
 export function DashboardEmptyState() {
   const router = useRouter();
   const params = useParams();
-  const locale = params.locale as string;
+  const locale = params?.locale as string;
   const t = useTranslations('dashboard');
 
   const handleGoToMap = () => {

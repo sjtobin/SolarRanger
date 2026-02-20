@@ -27,20 +27,20 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const [mapLoaded, setMapLoaded] = useState(false);
   const { setMap, selectedPolygon, downloadUrl, overlayBBox, legend } = useMapStore();
 
-/*
-  // Derive the bounding box from the selected polygon for overlay placement.
-  const computeBBox = (polygon: GeoJSON.Polygon) => {
-    const coords = polygon.coordinates[0];
-    const lons = coords.map((c) => c[0]);
-    const lats = coords.map((c) => c[1]);
-    return {
-      west: Math.min(...lons),
-      east: Math.max(...lons),
-      south: Math.min(...lats),
-      north: Math.max(...lats),
+  /*
+    // Derive the bounding box from the selected polygon for overlay placement.
+    const computeBBox = (polygon: GeoJSON.Polygon) => {
+      const coords = polygon.coordinates[0];
+      const lons = coords.map((c) => c[0]);
+      const lats = coords.map((c) => c[1]);
+      return {
+        west: Math.min(...lons),
+        east: Math.max(...lons),
+        south: Math.min(...lats),
+        north: Math.max(...lats),
+      };
     };
-  };
- */
+   */
 
   useEffect(() => {
     if (map.current) return;
@@ -70,7 +70,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       setMapLoaded(true);
       if (map.current) {
         setMap(map.current);
-        
+
         // Add 3D terrain
         map.current.addSource('mapbox-dem', {
           'type': 'raster-dem',
@@ -78,7 +78,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
           'tileSize': 512,
           'maxzoom': 14
         });
-        
+
         map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
 
         // Add Sky layer for atmosphere
@@ -97,10 +97,10 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     });
 
     return () => {
-        if (map.current) {
-            map.current.remove();
-            map.current = null;
-        }
+      if (map.current) {
+        map.current.remove();
+        map.current = null;
+      }
     };
   }, [setMap, onMapLoad]);
 
@@ -143,8 +143,8 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     });
   }, [downloadUrl, overlayBBox, mapLoaded]);
 
- const fmt = (v: number | null | undefined) =>
-   v === null || v === undefined ? "?" : v.toFixed(2);
+  const fmt = (v: number | null | undefined) =>
+    v === null || v === undefined ? "?" : v.toFixed(2);
 
   const legendMode: "local" | "absolute" = "local";
 
@@ -156,31 +156,31 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
           <span>{t('loadingMap')}</span>
         </div>
       )}
-        {legend && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-border rounded-md px-3 py-2 text-xs text-foreground shadow">
-            <div className="font-semibold mb-1">Legend</div>
-            <div className="text-muted-foreground">Units: {legend.units}</div>
+      {legend && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-border rounded-md px-3 py-2 text-xs text-foreground shadow">
+          <div className="font-semibold mb-1">Legend</div>
+          <div className="text-muted-foreground">Units: {legend.units}</div>
 
-            <div className="mt-2">
-              <div
-                className="h-2 w-40 rounded-sm border border-border"
-                style={{ background: "linear-gradient(90deg, #2b83ba, #abdda4, #fdae61, #d7191c)" }}
-              />
-              {legendMode === "local" && legend.local && (
-                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-                  <span>{fmt(legend.local.vmin)}</span>
-                  <span>{fmt(legend.local.vmax)}</span>
-                </div>
-              )}
-              {legendMode === "absolute" && legend.absolute && (
+          <div className="mt-2">
+            <div
+              className="h-2 w-40 rounded-sm border border-border"
+              style={{ background: "linear-gradient(90deg, #2b83ba, #abdda4, #fdae61, #d7191c)" }}
+            />
+            {legendMode === "local" && legend.local && (
+              <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                <span>{fmt(legend.local.vmin)}</span>
+                <span>{fmt(legend.local.vmax)}</span>
+              </div>
+            )}
+            {/* {legendMode === "absolute" && legend.absolute && (
                 <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
                   <span>{fmt(legend.absolute.vmin)}</span>
                   <span>{fmt(legend.absolute.vmax)}</span>
                 </div>
-              )}
-            </div>
+              )} */}
           </div>
-        )}
+        </div>
+      )}
     </div>
   );
 }

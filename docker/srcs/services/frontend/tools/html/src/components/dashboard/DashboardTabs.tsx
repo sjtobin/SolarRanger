@@ -15,7 +15,7 @@ import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
 
 const SolarChart = dynamic(
   () => import('./SolarChart').then((mod) => mod.SolarChart),
-  { 
+  {
     ssr: false,
     loading: () => <div className="h-[300px] w-full bg-muted/20 animate-pulse rounded-lg" />
   }
@@ -30,10 +30,10 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
   const searchParams = useSearchParams();
   const router = useRouter();
-  const assessmentId = searchParams.get('id');
-  const lat = parseFloat(searchParams.get('lat') || '52.52');
-  const lng = parseFloat(searchParams.get('lng') || '13.40');
-  
+  const assessmentId = searchParams?.get('id');
+  const lat = parseFloat(searchParams?.get('lat') || '52.52');
+  const lng = parseFloat(searchParams?.get('lng') || '13.40');
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId);
   const [locationName, setLocationName] = useState<string | null>(null);
@@ -50,14 +50,14 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
   const handleSave = async () => {
     setSaving(true);
-    
+
     await assessmentService.create({
       name: locationName || 'Unknown Location',
       areaHectares,
       centerLat: lat,
       centerLng: lng,
     });
-    
+
     setSaving(false);
     setSaved(true);
   };
@@ -100,7 +100,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       {/* Header Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <a 
+          <a
             href="#"
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors w-fit mb-1"
             onClick={(e) => {
@@ -136,9 +136,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
           )}
           {/* Export Dropdown */}
           <div className="relative">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="bg-white hover:bg-gray-50 shadow-sm dark:bg-muted dark:hover:bg-muted/80"
               onClick={() => setShowExportMenu(!showExportMenu)}
               disabled={exporting}
@@ -174,11 +174,11 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
       {/* Assessment Content */}
       <div className="space-y-4 md:space-y-6">
-        <OverviewCards 
-          data={data.financial} 
-          totalEnergy={data.solar.totalAnnualEnergy} 
+        <OverviewCards
+          data={data.financial}
+          totalEnergy={data.solar.totalAnnualEnergy}
         />
-        
+
         <div className="flex flex-col lg:grid lg:grid-cols-7 gap-3 lg:gap-6">
           {/* Solar Potential Chart */}
           <Card className="lg:col-span-4 py-3 gap-1 w-full" ref={chartRef}>
@@ -190,8 +190,8 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="px-4 pb-1">
-              <SolarChart 
-                data={data.solar.monthly} 
+              <SolarChart
+                data={data.solar.monthly}
               />
             </CardContent>
           </Card>
