@@ -142,7 +142,11 @@
             "emailHint": "L'e-mail ne peut pas être modifié. Contactez le support si nécessaire.",
             "saveChanges": "Enregistrer",
             "saving": "Enregistrement...",
-            "saved": "Enregistré !"
+            "saved": "Enregistré !",
+            "saveSuccess": "Profil mis à jour avec succès !",
+            "saveError": "Échec de la mise à jour du profil. Veuillez réessayer.",
+            "avatarSuccess": "Avatar mis à jour avec succès !",
+            "avatarError": "Échec du téléchargement de l'avatar. Veuillez réessayer."
         },
         "security": {
             "title": "Sécurité",

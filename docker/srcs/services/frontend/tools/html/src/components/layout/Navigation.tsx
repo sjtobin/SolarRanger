@@ -12,6 +12,8 @@ import {
   X,
   Leaf,
   MessageSquare,
+  FileText,
+  Shield,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/stores";
@@ -39,10 +41,9 @@ export default function Navigation() {
   }, [checkAuth]);
 
   const handleLogout = async () => {
-    // Navigate first to avoid UI flash, then clear state
-    router.replace(`/${locale}/auth/login`);
-    await logout();
     setUserMenuOpen(false);
+    await logout(); // Clear cookie first
+    router.replace(`/${locale}/auth/login`); // Then navigate
   };
 
   // Check if user is admin to show admin-only nav items
@@ -157,9 +158,9 @@ export default function Navigation() {
 
           {/* User Avatar Dropdown */}
           <div className="relative">
-            <button
+            <button 
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full"
+              className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full" 
               aria-label="User profile"
             >
               <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
@@ -195,6 +196,23 @@ export default function Navigation() {
                       </>
                     )}
                   </div>
+                  <Link
+                    href={`/${locale}/terms`}
+                    onClick={() => setUserMenuOpen(false)}
+                    className="w-full px-4 py-2 text-left text-sm text-muted-foreground hover:bg-surface-border/50 hover:text-foreground transition-colors flex items-center gap-2"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>{t('termsOfService')}</span>
+                  </Link>
+                  <Link
+                    href={`/${locale}/privacy`}
+                    onClick={() => setUserMenuOpen(false)}
+                    className="w-full px-4 py-2 text-left text-sm text-muted-foreground hover:bg-surface-border/50 hover:text-foreground transition-colors flex items-center gap-2"
+                  >
+                    <Shield className="h-4 w-4" />
+                    <span>{t('privacyPolicy')}</span>
+                  </Link>
+                  <div className="border-t border-surface-border my-1" />
                   <button
                     onClick={handleLogout}
                     className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-2"

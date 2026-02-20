@@ -25,7 +25,6 @@ interface MapState {
   setMap: (map: MapboxMap | null) => void;
   setSelectedPolygon: (polygon: Polygon | null, areaHectares?: number) => void;
   resetMap: () => void;
-  setJobId: (jobId: string | null) => void;
   setJobStatus: (jobStatus: string | null) => void;
   setDownloadUrl: (downloadUrl: string | null) => void;
   setOverlayBBox: (

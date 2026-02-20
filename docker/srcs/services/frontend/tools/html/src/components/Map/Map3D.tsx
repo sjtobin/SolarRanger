@@ -25,7 +25,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const { setMap, selectedPolygon, downloadUrl, overlayBBox, legend } = useMapStore();
+  const { setMap, downloadUrl, overlayBBox, legend } = useMapStore();
 
   useEffect(() => {
     if (map.current) return;
@@ -56,7 +56,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       if (map.current) {
         setMap(map.current);
 
-        // Add 3D terrain
+	// Add 3D terrain
         map.current.addSource('mapbox-dem', {
           'type': 'raster-dem',
           'url': 'mapbox://mapbox.mapbox-terrain-dem-v1',
@@ -64,7 +64,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
           'maxzoom': 14
         });
 
-        map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
+	map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
 
         // Add Sky layer for atmosphere
         map.current.addLayer({
@@ -180,12 +180,6 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
                 <span>{fmt(legend.local.vmax)}</span>
               </div>
             )}
-            {/* {legendMode === "absolute" && legend.absolute && (
-                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-                  <span>{fmt(legend.absolute.vmin)}</span>
-                  <span>{fmt(legend.absolute.vmax)}</span>
-                </div>
-              )} */}
           </div>
         </div>
       )}

@@ -142,7 +142,11 @@
       "emailHint": "Email cannot be changed. Contact support if needed.",
       "saveChanges": "Save Changes",
       "saving": "Saving...",
-      "saved": "Saved!"
+      "saved": "Saved!",
+      "saveSuccess": "Profile updated successfully!",
+      "saveError": "Failed to update profile. Please try again.",
+      "avatarSuccess": "Avatar updated successfully!",
+      "avatarError": "Failed to upload avatar. Please try again."
     },
     "security": {
       "title": "Security",

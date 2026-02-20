@@ -5,7 +5,6 @@ import { useMapStore } from '@/stores/useMapStore';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, MapPin, Square, Activity } from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
 
 /**
  * AreaInfoPanel Component
@@ -15,22 +14,21 @@ import { useParams, useRouter } from 'next/navigation';
  */
 export function AreaInfoPanel() {
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
-    jobId, jobStatus, downloadUrl, setJobId, setJobStatus,
-    setDownloadUrl, overlayBBox, setOverlayBBox, legend, setLegend } = useMapStore();
-  const router = useRouter();
-  const params = useParams();
-  const locale = (params?.locale as string) || 'en';
-  const computeBBox = (polygon: GeoJSON.Polygon) => {
-    const coords = polygon.coordinates[0];
-    const lons = coords.map((c) => c[0]);
-    const lats = coords.map((c) => c[1]);
-    return {
-      west: Math.min(...lons),
-      east: Math.max(...lons),
-      south: Math.min(...lats),
-      north: Math.max(...lats),
-    }
-  };
+    jobId, jobStatus, setJobId, setJobStatus,
+    setDownloadUrl, setOverlayBBox, setLegend } = useMapStore();
+
+  // Don't render if no polygon is selected
+  if (!selectedPolygon || selectedAreaHectares === null) {
+    return null;
+  }
+
+  // Convert hectares to acres (1 hectare = 2.471 acres)
+  const areaAcres = selectedAreaHectares * 2.471;
+
+  // Get center point of polygon for display
+  const coords = selectedPolygon.coordinates[0];
+  const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+  const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
 
   const handleClear = () => {
     // Clear from MapboxDraw if exists
@@ -51,22 +49,8 @@ export function AreaInfoPanel() {
     setLegend(null);
   };
 
-  /*
-    const handleAnalyze = () => {
-      // Navigate to dashboard with area size and center coordinates
-      const query = new URLSearchParams();
-      query.set('area', selectedAreaHectares.toFixed(2));
-      query.set('lat', centerLat.toFixed(4));
-      query.set('lng', centerLng.toFixed(4));
-      
-      router.push(`/${locale}/dashboard?${query.toString()}`);
-    };
-  */
-
   const runAnalysis = async () => {
     if (!selectedPolygon) return;
-
-    const bbox = computeBBox(selectedPolygon);
 
     setJobStatus("QUEUED");
     setDownloadUrl(null);
@@ -113,19 +97,6 @@ export function AreaInfoPanel() {
 
     return () => clearInterval(id);
   }, [jobId]);
-
-  // Don't render if no polygon is selected
-  if (!selectedPolygon || selectedAreaHectares === null) {
-    return null;
-  }
-
-  // Convert hectares to acres (1 hectare = 2.471 acres)
-  const areaAcres = selectedAreaHectares * 2.471;
-
-  // Get center point of polygon for display
-  const coords = selectedPolygon.coordinates[0];
-  const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
-  const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
 
   return (
     <Card className="absolute bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-72 bg-background/90 backdrop-blur p-3 md:p-4 rounded-lg border border-border shadow-lg z-10 transition-all">
@@ -179,7 +150,6 @@ export function AreaInfoPanel() {
           className="w-full mt-1"
           variant="default"
           size="sm"
-          //          onClick={handleAnalyze}
           onClick={runAnalysis}
         >
           <Activity className="mr-2 h-4 w-4" />

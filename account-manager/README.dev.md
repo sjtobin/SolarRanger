@@ -54,7 +54,7 @@ Response – 201 Created
   when user enters not a EmailStr in email field
 
 {
-  "error_key": "validation.invalid_request",
+  "error\_key": "validation.invalid\_request",
   "message": "value is not a valid email address: An email address must have an @-sign.",
   "details": {
     "field": "email"
@@ -65,7 +65,7 @@ Response – 201 Created
   Returned when the email address is already registered.
 
 {
-  "error_key": "auth.email_exists",
+  "error\_key": "auth.email\_exists",
   "message": "Email already registered",
   "details": {
     "field": "email"
@@ -77,7 +77,7 @@ Response – 201 Created
 * Security Notes
 
 - Passwords are never stored in plain text
-- Password hashing is handled via utils.hash_password
+- Password hashing is handled via utils.hash\_password
 - This endpoint does not return authentication tokens (yet)
 
 ## Login User
@@ -128,7 +128,7 @@ Error Responses
 Validation errors for missing or invalid fields:
 
 {
-  "error_key": "validation.invalid_request",
+  "error\_key": "validation.invalid\_request",
   "message": "value is not a valid email address: An email address must have an @-sign.",
   "details": {
     "field": "email"
@@ -139,7 +139,7 @@ Validation errors for missing or invalid fields:
 Returned when email or password is incorrect:
 
 {
-  "error_key": "auth.invalid_credentials",
+  "error\_key": "auth.invalid\_credentials",
   "message": "Invalid email or password",
   "details": {}
 }
@@ -232,7 +232,7 @@ and a cookie gets set
 400 Bad Request
 Returned if 2FA is not set up:
 {
-  "error_key": "auth.2fa_not_setup",
+  "error\_key": "auth.2fa\_not\_setup",
   "message": "Two-factor authentication is not configured for this user",
   "details": { "field": "totpSecret" }
 }
@@ -240,7 +240,7 @@ Returned if 2FA is not set up:
 401 Unauthorized
 Returned if the provided 2FA code is invalid:
 {
-  "error_key": "auth.2fa_invalid",
+  "error\_key": "auth.2fa\_invalid",
   "message": "Code does not match",
   "details": { "field": "code" }
 }
@@ -278,7 +278,7 @@ Response – 200 OK
 404 Not Found
 User does not exist:
 {
-  "error_key": "auth.user_not_found",
+  "error\_key": "auth.user\_not\_found",
   "message": "User not found",
   "details": { "field": "userId" }
 }
@@ -286,7 +286,7 @@ User does not exist:
 400 Bad Request
 TOTP secret not set up:
 {
-  "error_key": "auth.2fa_not_setup",
+  "error\_key": "auth.2fa\_not\_setup",
   "message": "Two-factor authentication is not configured for this user",
   "details": { "field": "totpSecret" }
 }
@@ -318,7 +318,7 @@ Response – 200 OK
 401 Unauthorized
 Returned if user credentials are invalid:
 {
-  "error_key": "auth.invalid_credentials",
+  "error\_key": "auth.invalid\_credentials",
   "message": "Invalid email or password",
   "details": {}
 }
@@ -343,22 +343,22 @@ POST /api/v1/auth/logout
 
 ## NGINX CONFIG
 
-        location /media/ {
-            alias /app/media/;
-            autoindex off;
-        }
-
-
-  server {
-      listen 443 ssl;
-      ssl_certificate /etc/nginx/cert.pem;
-      ssl_certificate_key /etc/nginx/key.pem;
-
-  location /media/ {
-      alias /app/media/;
-      expires 30d;
-      add_header Cache-Control "public";
-  }
+{
+    location /media/ {
+        alias /app/media/;
+        autoindex off;
+    }
+    
+    server {
+        listen 443 ssl;
+        ssl\_certificate /etc/nginx/cert.pem;
+        ssl\_certificatei\_key /etc/nginx/key.pem;
+    
+    location /media/ {
+        alias /app/media/;
+        expires 30d;
+        add\_header Cache-Control "public";
+    }
 
     location /api/v1 {
         proxy_pass https://account-service:8000;

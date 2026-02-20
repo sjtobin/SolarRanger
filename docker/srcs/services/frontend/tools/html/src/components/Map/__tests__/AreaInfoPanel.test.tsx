@@ -1,18 +1,12 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AreaInfoPanel } from '../AreaInfoPanel';
 import { useMapStore } from '@/stores/useMapStore';
-import { useRouter, useParams } from 'next/navigation';
 
 // Mock dependencies
 jest.mock('@/stores/useMapStore');
-jest.mock('next/navigation', () => ({
-  useRouter: jest.fn(),
-  useParams: jest.fn(),
-}));
 
 describe('AreaInfoPanel', () => {
   const mockSetSelectedPolygon = jest.fn();
-  const mockRouterPush = jest.fn();
   const mockSetJobId = jest.fn();
   const mockSetJobStatus = jest.fn();
   const mockSetDownloadUrl = jest.fn();
@@ -44,10 +38,6 @@ describe('AreaInfoPanel', () => {
       push: mockRouterPush,
     });
     
-    (useParams as jest.Mock).mockReturnValue({
-      locale: 'en',
-    });
-
     global.fetch = jest.fn().mockResolvedValue({
       json: async () => ({ job_id: 'job-123', status: 'RUNNING' }),
     } as Response);
@@ -75,6 +65,5 @@ describe('AreaInfoPanel', () => {
     expect(mockSetJobStatus).toHaveBeenCalledWith('QUEUED');
     expect(mockSetJobId).toHaveBeenCalledWith('job-123');
     expect(mockSetJobStatus).toHaveBeenCalledWith('RUNNING');
-    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 });
