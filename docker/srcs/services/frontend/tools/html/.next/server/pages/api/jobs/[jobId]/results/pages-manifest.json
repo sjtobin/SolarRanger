@@ -1,0 +1,3 @@
+{
+  "/api/jobs/[jobId]/results": "pages/api/jobs/[jobId]/results.js"
+}

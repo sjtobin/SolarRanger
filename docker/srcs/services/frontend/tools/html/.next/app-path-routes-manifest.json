@@ -1,0 +1,18 @@
+{
+  "/[locale]/(main)/dashboard/page": "/[locale]/dashboard",
+  "/[locale]/(main)/map/page": "/[locale]/map",
+  "/[locale]/(main)/page": "/[locale]",
+  "/[locale]/(main)/settings/page": "/[locale]/settings",
+  "/[locale]/(main)/settings/privacy/page": "/[locale]/settings/privacy",
+  "/[locale]/(main)/settings/security/page": "/[locale]/settings/security",
+  "/[locale]/(main)/team/page": "/[locale]/team",
+  "/[locale]/auth/2fa/setup/page": "/[locale]/auth/2fa/setup",
+  "/[locale]/auth/2fa/verify/page": "/[locale]/auth/2fa/verify",
+  "/[locale]/auth/login/page": "/[locale]/auth/login",
+  "/[locale]/auth/register/page": "/[locale]/auth/register",
+  "/[locale]/privacy/page": "/[locale]/privacy",
+  "/[locale]/terms/page": "/[locale]/terms",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/page": "/"
+}

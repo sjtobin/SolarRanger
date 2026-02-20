@@ -1,0 +1,20 @@
+{
+  "app": {
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/dashboard/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/map/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/settings/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/settings/privacy/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/settings/security/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/team/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/auth/2fa/setup/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/auth/2fa/verify/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/auth/login/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/auth/register/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/privacy/page": [],
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/terms/page": []
+  },
+  "appUsingSizeAdjust": false,
+  "pages": {},
+  "pagesUsingSizeAdjust": false
+}

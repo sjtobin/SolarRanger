@@ -1,0 +1,8 @@
+{
+  "pages": {},
+  "app": {
+    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/terms/page": []
+  },
+  "appUsingSizeAdjust": false,
+  "pagesUsingSizeAdjust": false
+}

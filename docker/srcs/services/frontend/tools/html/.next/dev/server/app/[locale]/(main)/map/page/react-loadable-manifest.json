@@ -1,0 +1,10 @@
+{
+  "[project]/src/components/Map/Map3D.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/src/components/Map/Map3D.tsx [app-client] (ecmascript, next/dynamic entry)",
+    "files": [
+      "static/chunks/node_modules_mapbox-gl_dist_mapbox-gl_9438b0bd.css",
+      "static/chunks/src_components_Map_Map3D_tsx_1e659724._.js",
+      "static/chunks/src_components_Map_Map3D_tsx_5ca7c459._.js"
+    ]
+  }
+}
