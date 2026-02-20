@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
+const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/chat';
 
 /**
  * Stream chat response from the backend via Server-Sent Events.
@@ -9,7 +9,7 @@ export async function* streamChat(
   sessionId?: string,
   signal?: AbortSignal,
 ): AsyncGenerator<string> {
-  const response = await fetch(`${API_URL}/chat`, {
+  const response = await fetch(CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, session_id: sessionId }),
