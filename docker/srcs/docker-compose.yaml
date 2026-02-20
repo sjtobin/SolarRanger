@@ -183,6 +183,40 @@ services:
       - skynet
     restart: unless-stopped
 
+  chat-bot:
+    build: ./services/chat-bot
+    container_name: chat-bot
+    restart: always
+    depends_on:
+      - backend
+      - chatbot-db
+    networks:
+      - skynet
+      - pubnet
+    environment:
+      # Database
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}
+      # OpenAI & LlamaIndex
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      # Pinecone Vector Store
+      - PINECONE_API_KEY=${PINECONE_API_KEY}
+      - PINECONE_INDEX_NAME=${PINECONE_INDEX_NAME}
+
+  chatbot-db:
+    image: postgres:16-alpine
+    container_name: chatbot-db
+    restart: always
+    ports:
+      - "${POSTGRES_PORT:-5433}:5433"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-chatbot_db}
+    volumes:
+      - chatbot_data:/var/lib/postgresql/data
+    networks:
+      - skynet
+
 networks:
   pubnet:
     driver: bridge
@@ -195,3 +229,4 @@ networks:
 
 volumes:
   openeo_data:
+  chatbot_data:

@@ -1,0 +1,31 @@
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ChatSession {
+  id         String        @id @default(uuid())
+  session_id String        @unique // Can be same as id, or external reference
+  user_id    String        // Added per user request
+  created_at DateTime      @default(now())
+  messages   ChatMessage[]
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id         String      @id @default(uuid())
+  session_id String
+  session    ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  role       String
+  content    String
+  created_at DateTime    @default(now())
+
+  @@map("chat_messages")
+}

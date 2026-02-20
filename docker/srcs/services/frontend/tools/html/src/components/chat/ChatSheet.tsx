@@ -28,13 +28,20 @@ export function ChatSheet() {
   const {
     messages,
     isLoading,
+    isStreaming,
     hasShownGreeting,
     sendMessage,
     addMessage,
     setContext,
     setHasShownGreeting,
     clearHistory,
+    initSession,
   } = useChatStore();
+
+  // Initialize chat session (loads/creates sessionId from localStorage)
+  useEffect(() => {
+    initSession();
+  }, [initSession]);
 
   // Update context based on current page and selected polygon
   useEffect(() => {
@@ -108,7 +115,7 @@ export function ChatSheet() {
         </SheetHeader>
 
         {/* Messages */}
-        <ChatWindow messages={messages} isLoading={isLoading} />
+        <ChatWindow messages={messages} isLoading={isLoading} isStreaming={isStreaming} />
 
         {/* Input */}
         <ChatInput onSend={sendMessage} isLoading={isLoading} />

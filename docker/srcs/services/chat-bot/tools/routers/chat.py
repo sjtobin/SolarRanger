@@ -1,0 +1,182 @@
+import logging
+import uuid
+import json
+from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from typing import Optional, List
+
+from ..services.llama_index import llama_index_service
+from ..services.chat_history import chat_history_service
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api", tags=["chat"])
+
+
+# ── Request / Response models ────────────────────────────────────────────
+
+class ChatRequest(BaseModel):
+    message: str
+    session_id: Optional[str] = None
+    user_id: Optional[str] = None
+
+
+class IngestRequest(BaseModel):
+    text: str
+    metadata: Optional[dict] = None
+
+
+class IngestResponse(BaseModel):
+    success: bool
+    message: str
+    files_processed: Optional[int] = None
+
+
+# ── SSE stream helper ────────────────────────────────────────────────────
+
+async def generate_stream(message: str, session_id: str):
+    """Generate Server-Sent Events from the LLM and persist the AI reply."""
+    full_response = ""
+    try:
+        async for token in llama_index_service.chat_stream(message, session_id):
+            full_response += token
+            yield f"data: {json.dumps({'token': token})}\n\n"
+
+        # Persist AI response after streaming completes
+        if full_response:
+            await chat_history_service.add_message(session_id, "ai", full_response)
+
+        yield f"data: {json.dumps({'done': True})}\n\n"
+    except Exception as e:
+        logger.error("Error in generate_stream: %s: %s", type(e).__name__, e)
+        yield f"data: {json.dumps({'error': str(e)})}\n\n"
+
+
+# ── Routes ────────────────────────────────────────────────────────────────
+
+@router.post("/chat")
+async def chat(request: ChatRequest):
+    """Stream a chat response using Server-Sent Events."""
+    logger.info("POST /api/chat — message: %s", request.message[:80])
+
+    if not request.message.strip():
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    user_id = request.user_id or "default_user"
+    session_id = request.session_id or str(uuid.uuid4())
+
+    # Ensure session row exists
+    await chat_history_service.create_or_get_session(session_id, user_id)
+
+    # Save the user message
+    await chat_history_service.add_message(session_id, "user", request.message)
+
+    return StreamingResponse(
+        generate_stream(request.message, session_id),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+            "X-Session-Id": session_id,
+        },
+    )
+
+
+@router.get("/chat/history/{session_id}")
+async def get_chat_history(session_id: str):
+    """Get chat history for a session."""
+    logger.info("GET /api/chat/history/%s", session_id)
+
+    messages = await chat_history_service.get_session_messages(session_id)
+    return [
+        {
+            "role": msg.role,
+            "content": msg.content,
+            "created_at": msg.created_at,
+        }
+        for msg in messages
+    ]
+
+
+@router.post("/ingest", response_model=IngestResponse)
+async def ingest(request: IngestRequest):
+    """Ingest text into the vector store for RAG."""
+    logger.info("POST /api/ingest — text length: %d", len(request.text))
+
+    if not request.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty")
+
+    success = await llama_index_service.ingest_text(
+        text=request.text,
+        metadata=request.metadata,
+    )
+
+    if success:
+        return IngestResponse(success=True, message="Text successfully ingested into vector store")
+
+    raise HTTPException(status_code=500, detail="Failed to ingest text into vector store")
+
+
+@router.post("/upload", response_model=IngestResponse)
+async def upload_files(files: List[UploadFile] = File(...)):
+    """Upload and ingest markdown / text files into the vector store.
+
+    Accepts: .md, .txt, .markdown
+    """
+    logger.info("POST /api/upload — %d file(s)", len(files))
+
+    allowed_extensions = {".md", ".txt", ".markdown"}
+    processed_count = 0
+    errors: list[str] = []
+
+    for file in files:
+        filename = file.filename or "unknown"
+        ext = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+
+        if ext not in allowed_extensions:
+            errors.append(f"{filename}: Unsupported format. Use .md, .txt, or .markdown")
+            continue
+
+        try:
+            content = await file.read()
+            text = content.decode("utf-8")
+
+            if not text.strip():
+                errors.append(f"{filename}: File is empty")
+                continue
+
+            success = await llama_index_service.ingest_text(
+                text=text,
+                metadata={
+                    "source": "file_upload",
+                    "filename": filename,
+                    "content_type": file.content_type or "text/plain",
+                },
+            )
+
+            if success:
+                processed_count += 1
+                logger.info("Ingested: %s", filename)
+            else:
+                errors.append(f"{filename}: Failed to ingest")
+
+        except UnicodeDecodeError:
+            errors.append(f"{filename}: Could not decode file (ensure UTF-8 encoding)")
+        except Exception as e:
+            errors.append(f"{filename}: {e}")
+            logger.error("Error processing %s: %s", filename, e)
+
+    if processed_count == 0 and errors:
+        raise HTTPException(
+            status_code=400,
+            detail=f"No files processed. Errors: {'; '.join(errors)}",
+        )
+
+    message = f"Successfully processed {processed_count} file(s)"
+    if errors:
+        message += f". Errors: {'; '.join(errors)}"
+
+    return IngestResponse(success=True, message=message, files_processed=processed_count)

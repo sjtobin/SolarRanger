@@ -2,7 +2,9 @@ from typing import Union, Literal
 from pydantic import BaseModel
 from urllib.parse import quote
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+import httpx
 
 import os
 import json
@@ -320,6 +322,76 @@ def cancel_job(job_id: str):
     })
 
     return {"job_id": job_id, "status": "CANCELLED"}
+
+CHATBOT_URL = os.getenv("CHATBOT_URL", "http://chat-bot:3232")
+_chatbot_client: httpx.AsyncClient | None = None
+
+@app.on_event("startup")
+async def _start_chatbot_client():
+    global _chatbot_client
+    _chatbot_client = httpx.AsyncClient(
+        base_url=CHATBOT_URL,
+        timeout=httpx.Timeout(10.0, read=120.0),  # 120s read timeout for streaming
+    )
+
+@app.on_event("shutdown")
+async def _stop_chatbot_client():
+    global _chatbot_client
+    if _chatbot_client:
+        await _chatbot_client.aclose()
+
+class ChatMessageProxy(BaseModel):
+    message: str
+    session_id: str | None = None
+
+@app.post("/chat")
+async def chat(body: ChatMessageProxy):
+    """Proxy chat to the chat-bot service. Streams SSE through to the client."""
+    try:
+        req = _chatbot_client.build_request(
+            "POST", "/api/chat",
+            json=body.model_dump(exclude_none=False),
+        )
+        resp = await _chatbot_client.send(req, stream=True)
+        resp.raise_for_status()
+
+        async def _relay():
+            try:
+                async for chunk in resp.aiter_bytes():
+                    yield chunk
+            finally:
+                await resp.aclose()
+
+        return StreamingResponse(
+            _relay(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+    except httpx.ConnectError:
+        raise HTTPException(status_code=503, detail="Chat-bot service is unavailable")
+    except httpx.HTTPStatusError as exc:
+        body = await resp.aread()
+        await resp.aclose()
+        raise HTTPException(status_code=exc.response.status_code, detail=body.decode())
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Chat-bot service timed out")
+
+@app.get("/chat/history/{session_id}")
+async def chat_history(session_id: str):
+    try:
+        resp = await _chatbot_client.get(f"/api/chat/history/{session_id}")
+        resp.raise_for_status()
+        return resp.json()
+    except httpx.ConnectError:
+        raise HTTPException(status_code=503, detail="Chat-bot service is unavailable")
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=exc.response.status_code, detail=exc.response.text)
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Chat-bot service timed out")
 
 #    r.xadd(
 #            "openeo:jobs",
