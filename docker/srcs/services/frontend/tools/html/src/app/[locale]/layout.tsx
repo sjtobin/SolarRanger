@@ -3,6 +3,7 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales, type Locale } from "@/i18n";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { CookieConsent } from "@/components/layout/CookieConsent";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "../globals.css";
@@ -37,7 +38,7 @@ export default async function LocaleLayout({
   params,
 }: LocaleLayoutProps) {
   const { locale } = await params;
-  
+
   // Validate locale
   if (!locales.includes(locale as Locale)) {
     notFound();
@@ -56,6 +57,7 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider messages={messages} locale={locale}>
           <ThemeProvider>
+            <CookieConsent />
             {children}
           </ThemeProvider>
         </NextIntlClientProvider>

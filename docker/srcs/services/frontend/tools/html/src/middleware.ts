@@ -41,8 +41,17 @@ export default function middleware(request: NextRequest) {
     }
   }
 
+  // Handle cookie consent status
+  const consentCookie = request.cookies.get('cookie_consent');
+  const consentStatus = consentCookie ? (consentCookie.value === 'true' ? 'granted' : 'denied') : 'missing';
+  
   // Continue with next-intl middleware for locale handling
-  return intlMiddleware(request);
+  const response = intlMiddleware(request);
+  
+  // Set the consent status header for the client/server components to consume if needed
+  response.headers.set('x-consent-status', consentStatus);
+
+  return response;
 }
 
 export const config = {

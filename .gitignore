@@ -35,4 +35,5 @@ Thumbs.db
 *.log
 
 # Frontend
-node_modules/   
+node_modules/ 
+.next/
