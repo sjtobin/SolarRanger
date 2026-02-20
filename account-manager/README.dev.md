@@ -349,16 +349,16 @@ POST /api/v1/auth/logout
         }
 
 
-server {
-    listen 443 ssl;
-    ssl_certificate /etc/nginx/cert.pem;
-    ssl_certificate_key /etc/nginx/key.pem;
+  server {
+      listen 443 ssl;
+      ssl_certificate /etc/nginx/cert.pem;
+      ssl_certificate_key /etc/nginx/key.pem;
 
-location /media/ {
-    alias /app/media/;
-    expires 30d;
-    add_header Cache-Control "public";
-}
+  location /media/ {
+      alias /app/media/;
+      expires 30d;
+      add_header Cache-Control "public";
+  }
 
     location /api/v1 {
         proxy_pass https://account-service:8000;

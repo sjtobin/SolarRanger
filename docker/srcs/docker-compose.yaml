@@ -183,6 +183,43 @@ services:
       - skynet
     restart: unless-stopped
 
+  postgresdb:
+    image: mirror.gcr.io/library/postgres:16
+    container_name: postgresdb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - pubnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  account-service:
+    build: ./services/account-service
+    container_name: account_service
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+    ports: # just for development --> use swagger UI from host
+      - "8000:8000"
+    volumes:
+      - ./account-service/app:/app  # mounted app code for hot reload
+      - media_data:/app/media  # avatar volume nginx needs also access
+    networks:
+      - pubnet
+
 networks:
   pubnet:
     driver: bridge
@@ -195,3 +232,5 @@ networks:
 
 volumes:
   openeo_data:
+  postgres_data:
+  media_data:
