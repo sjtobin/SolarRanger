@@ -1,3 +1,0 @@
-{
-  "/api/jobs/[jobId]": "pages/api/jobs/[jobId].js"
-}

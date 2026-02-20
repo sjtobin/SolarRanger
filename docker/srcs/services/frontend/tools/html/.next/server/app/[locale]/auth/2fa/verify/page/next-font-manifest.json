@@ -1,8 +1,0 @@
-{
-  "pages": {},
-  "app": {
-    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/auth/2fa/verify/page": []
-  },
-  "appUsingSizeAdjust": false,
-  "pagesUsingSizeAdjust": false
-}

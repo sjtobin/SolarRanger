@@ -1,8 +1,0 @@
-{
-  "pages": {},
-  "app": {
-    "[project]/srcs/services/frontend/tools/html/src/app/[locale]/(main)/settings/privacy/page": []
-  },
-  "appUsingSizeAdjust": false,
-  "pagesUsingSizeAdjust": false
-}

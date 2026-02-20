@@ -1,9 +1,0 @@
-{
-  "/_app": "pages/_app.js",
-  "/_document": "pages/_document.js",
-  "/_error": "pages/_error.js",
-  "/api/jobs": "pages/api/jobs.js",
-  "/api/jobs/[jobId]": "pages/api/jobs/[jobId].js",
-  "/api/jobs/[jobId]/results": "pages/api/jobs/[jobId]/results.js",
-  "/404": "pages/404.html"
-}

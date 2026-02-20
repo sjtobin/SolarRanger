@@ -1,9 +1,0 @@
-{
-  "app": {
-    "[project]/src/app/[locale]/(main)/map/page": [],
-    "[project]/src/app/[locale]/auth/login/page": []
-  },
-  "appUsingSizeAdjust": false,
-  "pages": {},
-  "pagesUsingSizeAdjust": false
-}
