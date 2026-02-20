@@ -1,7 +1,7 @@
 import { type UserLogin, type UserCreate, type UserResponse } from '@/types/user';
 import { auth } from '@/lib/auth';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1/auth';
+const API_URL = process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth';
 
 export const authService = {
   async register(data: UserCreate): Promise<UserResponse> {
