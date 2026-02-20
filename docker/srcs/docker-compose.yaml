@@ -28,6 +28,7 @@ services:
       REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
+      CHATBOT_URL: "http://chat-bot:3232"
     volumes:
       - ./certs/backend:/certs:ro
     networks:
@@ -147,7 +148,8 @@ services:
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-/api/v1/auth}
+      - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
+      - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/chat}
     networks:
       skynet:
         aliases:
@@ -186,28 +188,28 @@ services:
   chat-bot:
     build: ./services/chat-bot
     container_name: chat-bot
-    restart: always
+    restart: unless-stopped 
     depends_on:
-      - backend
-      - chatbot-db
+      backend:
+        condition: service_started
+      chatbot-db:
+        condition: service_healthy
     networks:
       - skynet
       - pubnet
     environment:
       # Database
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}"
       # OpenAI & LlamaIndex
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
       # Pinecone Vector Store
-      - PINECONE_API_KEY=${PINECONE_API_KEY}
-      - PINECONE_INDEX_NAME=${PINECONE_INDEX_NAME}
+      PINECONE_API_KEY: "${PINECONE_API_KEY}"
+      PINECONE_INDEX_NAME: "${PINECONE_INDEX_NAME}"
 
   chatbot-db:
     image: postgres:16-alpine
     container_name: chatbot-db
     restart: always
-    ports:
-      - "${POSTGRES_PORT:-5433}:5433"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -216,6 +218,12 @@ services:
       - chatbot_data:/var/lib/postgresql/data
     networks:
       - skynet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-chatbot_db}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
 networks:
   pubnet:

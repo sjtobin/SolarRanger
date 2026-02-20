@@ -137,7 +137,8 @@ services:
     image: srcs-frontend:latest
     environment:
       NEXT_PUBLIC_MAPBOX_TOKEN: "${NEXT_PUBLIC_MAPBOX_TOKEN}"
-      NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-/api/v1/auth}"
+      NEXT_PUBLIC_AUTH_API_URL: "${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}"
+      NEXT_PUBLIC_CHAT_API_URL: "${NEXT_PUBLIC_CHAT_API_URL:-/chat}"
     networks:
       skynet:
         aliases:
@@ -175,6 +176,36 @@ services:
       restart_policy:
         condition: any
 
+  chat-bot:
+    image: srcs-chat-bot:latest
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      PINECONE_API_KEY: "${PINECONE_API_KEY}"
+      PINECONE_INDEX_NAME: "${PINECONE_INDEX_NAME}"
+    networks:
+      - skynet
+      - pubnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  chatbot-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+      POSTGRES_DB: "${POSTGRES_DB:-chatbot_db}"
+    volumes:
+      - chatbot_data:/var/lib/postgresql/data
+    networks:
+      - skynet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+          
 networks:
   pubnet:
     external: true
@@ -188,6 +219,7 @@ networks:
 
 volumes:
   openeo_data:
+  chatbot_data:
 
 secrets:
   openeo_eo4eu_refresh_token:
