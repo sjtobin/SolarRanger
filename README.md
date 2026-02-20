@@ -27,28 +27,6 @@
     ∗ Why it deserves Minor module status (1 point).
 
 
-### Team Inofmration
-  * Ivan Vernihora
-    Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-    Brief description of responsibilities
-
-  * Joschka Beck
-    Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-    Brief description of responsibilities
-    
-  * Leon Worden
-    Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-    Brief description of responsibilities
-
-  * Stephen Tobin
-    Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-    Brief description of responsibilities
-
-  * Thanakorn Thajan
-    Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-    Brief description of responsibilities
-
-
 ## Instructions
 
 ### Prerequisites
@@ -59,6 +37,43 @@
 
 ### Execution
 [step-by-step instructions to run the project]
+
+
+
+## Team Information
+* Ivan Vernihora
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+* Joschka Beck
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+* Leon Worden
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+* Stephen Tobin
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+* Thanakorn Thajan
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+## Project Management:
+* How the team organized the work (task distribution, meetings, etc.).
+* Tools used for project management (GitHub Issues, Trello, etc.).
+* Communication channels used (Discord, Slack, etc.).
+
+
+## Technical Stack:
+* Frontend technologies and frameworks used.
+* Backend technologies and frameworks used.
+* Database system and why it was chosen.
+* Any other significant technologies or libraries.
+* Justification for major technical choices.
+
 
 
 ## Resources
