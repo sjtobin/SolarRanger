@@ -16,6 +16,9 @@ const intlMiddleware = createMiddleware({
  * Returns true if token is valid (not expired), false otherwise.
  */
 function isTokenValid(token: string): boolean {
+  // TODO(auth-live): remove mock token support once real auth service issues JWTs.
+  if (token.startsWith('mock_jwt_')) return true;
+
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return false;
@@ -33,7 +36,7 @@ function isTokenValid(token: string): boolean {
   }
 }
 
-export default function middleware(request: NextRequest) {
+export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Define protected routes
@@ -90,8 +93,17 @@ export default function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
   }
 
+  // Handle cookie consent status
+  const consentCookie = request.cookies.get('cookie_consent');
+  const consentStatus = consentCookie ? (consentCookie.value === 'true' ? 'granted' : 'denied') : 'missing';
+  
   // Continue with next-intl middleware for locale handling
-  return intlMiddleware(request);
+  const response = intlMiddleware(request);
+  
+  // Set the consent status header for the client/server components to consume if needed
+  response.headers.set('x-consent-status', consentStatus);
+
+  return response;
 }
 
 export const config = {

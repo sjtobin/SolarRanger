@@ -53,7 +53,7 @@ export function ChatSheet() {
     // Add polygon context if on map page with selection
     if (pageName === 'map' && selectedPolygon) {
       // Calculate area from polygon if available
-      context.polygonArea = selectedPolygon.coordinates ? 
+      context.polygonArea = selectedPolygon.coordinates ?
         Math.abs(selectedPolygon.coordinates[0].reduce((area, coord, i, arr) => {
           if (i === 0) return 0;
           const prev = arr[i - 1];

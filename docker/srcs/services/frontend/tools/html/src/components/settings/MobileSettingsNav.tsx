@@ -22,7 +22,7 @@ export function MobileSettingsNav() {
     if (href === '/settings') {
       return pathWithoutLocale === '/settings' || pathWithoutLocale === '/settings/';
     }
-    return pathWithoutLocale.startsWith(href);
+    return pathWithoutLocale?.startsWith(href);
   };
 
   return (

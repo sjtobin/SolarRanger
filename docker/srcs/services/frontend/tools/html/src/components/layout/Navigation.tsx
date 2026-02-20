@@ -157,9 +157,9 @@ export default function Navigation() {
 
           {/* User Avatar Dropdown */}
           <div className="relative">
-            <button 
+            <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full" 
+              className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full"
               aria-label="User profile"
             >
               <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
@@ -241,17 +241,17 @@ export default function Navigation() {
             </Link>
           ))}
         </nav>
-        
+
         {/* Mobile Sidebar Footer with Controls */}
         <div className="p-4 border-t border-surface-border flex flex-col gap-4 bg-surface-dark/50">
-           <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Theme</span>
-              <ThemeToggle />
-           </div>
-           <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Language</span>
-              <LocaleSwitcher />
-           </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Theme</span>
+            <ThemeToggle />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Language</span>
+            <LocaleSwitcher />
+          </div>
         </div>
       </aside>
     </>
