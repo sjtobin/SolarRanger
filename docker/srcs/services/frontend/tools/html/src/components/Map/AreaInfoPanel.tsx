@@ -17,19 +17,6 @@ export function AreaInfoPanel() {
     jobId, jobStatus, setJobId, setJobStatus,
     setDownloadUrl, setOverlayBBox, setLegend } = useMapStore();
 
-  // Don't render if no polygon is selected
-  if (!selectedPolygon || selectedAreaHectares === null) {
-    return null;
-  }
-
-  // Convert hectares to acres (1 hectare = 2.471 acres)
-  const areaAcres = selectedAreaHectares * 2.471;
-
-  // Get center point of polygon for display
-  const coords = selectedPolygon.coordinates[0];
-  const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
-  const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
-
   const handleClear = () => {
     // Clear from MapboxDraw if exists
     if (map) {
@@ -97,6 +84,19 @@ export function AreaInfoPanel() {
 
     return () => clearInterval(id);
   }, [jobId]);
+
+  // Keep hooks order stable across renders.
+  if (!selectedPolygon || selectedAreaHectares === null) {
+    return null;
+  }
+
+  // Convert hectares to acres (1 hectare = 2.471 acres)
+  const areaAcres = selectedAreaHectares * 2.471;
+
+  // Get center point of polygon for display
+  const coords = selectedPolygon.coordinates[0];
+  const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+  const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
 
   return (
     <Card className="absolute bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-72 bg-background/90 backdrop-blur p-3 md:p-4 rounded-lg border border-border shadow-lg z-10 transition-all">
