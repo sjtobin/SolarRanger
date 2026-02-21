@@ -15,7 +15,7 @@ import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
 
 const SolarChart = dynamic(
   () => import('./SolarChart').then((mod) => mod.SolarChart),
-  { 
+  {
     ssr: false,
     loading: () => <div className="h-[300px] w-full bg-muted/20 animate-pulse rounded-lg" />
   }
@@ -30,9 +30,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
   const searchParams = useSearchParams();
   const router = useRouter();
-  const assessmentId = searchParams?.get('id');
-  const lat = parseFloat(searchParams?.get('lat') || '52.52');
-  const lng = parseFloat(searchParams?.get('lng') || '13.40');
+  const assessmentId = searchParams.get('id');
+  const lat = parseFloat(searchParams.get('lat') || '52.52');
+  const lng = parseFloat(searchParams.get('lng') || '13.40');
   
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId);
@@ -50,14 +50,14 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
   const handleSave = async () => {
     setSaving(true);
-    
+
     await assessmentService.create({
       name: locationName || 'Unknown Location',
       areaHectares,
       centerLat: lat,
       centerLng: lng,
     });
-    
+
     setSaving(false);
     setSaved(true);
   };
@@ -74,10 +74,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
     annualEnergy: data.solar.totalAnnualEnergy,
     co2Savings: data.financial.co2Savings,
     monthlyEnergy: data.solar.monthly,
-    recommendations: [
-      'Excellent solar potential due to south-facing orientation.',
-      'Grid connection point identified 2.5km away.',
-    ],
+
   });
 
   const handleExportPDF = async () => {
@@ -100,7 +97,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       {/* Header Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <a 
+          <a
             href="#"
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors w-fit mb-1"
             onClick={(e) => {
@@ -174,14 +171,14 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
 
       {/* Assessment Content */}
       <div className="space-y-4 md:space-y-6">
-        <OverviewCards 
-          data={data.financial} 
-          totalEnergy={data.solar.totalAnnualEnergy} 
+        <OverviewCards
+          data={data.financial}
+          totalEnergy={data.solar.totalAnnualEnergy}
         />
         
-        <div className="flex flex-col lg:grid lg:grid-cols-7 gap-3 lg:gap-6">
-          {/* Solar Potential Chart */}
-          <Card className="lg:col-span-4 py-3 gap-1 w-full" ref={chartRef}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-6">
+          {/* Solar Potential Chart - Full Width */}
+          <Card className="col-span-1 md:col-span-2 lg:col-span-3 py-3 gap-1 w-full" ref={chartRef}>
             <CardHeader className="px-4 pb-1">
               <CardTitle>{t('solarPotentialTitle')}</CardTitle>
               <CardDescription className="flex flex-col sm:flex-row sm:gap-1">
@@ -190,29 +187,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="px-4 pb-1">
-              <SolarChart 
-                data={data.solar.monthly} 
+              <SolarChart
+                data={data.solar.monthly}
               />
-            </CardContent>
-          </Card>
-
-          {/* Recommendations */}
-          <Card className="lg:col-span-3 py-3 gap-1 w-full">
-            <CardHeader className="px-4 pb-1">
-              <CardTitle>{t('recommendations')}</CardTitle>
-              <CardDescription>{t('aiInsights')}</CardDescription>
-            </CardHeader>
-            <CardContent className="px-4 pb-1">
-              <ul className="space-y-3 text-sm">
-                <li className="flex items-start gap-2">
-                  <span className="bg-primary/20 text-primary rounded-full p-1 text-xs">{t('high')}</span>
-                  <span>Excellent solar potential due to south-facing orientation.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="bg-blue-500/20 text-blue-500 rounded-full p-1 text-xs">{t('info')}</span>
-                  <span>Grid connection point identified 2.5km away.</span>
-                </li>
-              </ul>
             </CardContent>
           </Card>
         </div>

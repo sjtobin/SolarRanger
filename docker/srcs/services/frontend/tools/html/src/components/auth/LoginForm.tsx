@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useTranslations, useLocale } from 'next-intl';
 import { Mail, Eye, EyeOff } from 'lucide-react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -67,9 +68,15 @@ export function LoginForm() {
       
       router.push(next || '/');
     } catch (error) {
-      console.error(error);
-      // In a real app, we would set a form error here
-      alert('Invalid email or password');
+      const errorMessage = error instanceof Error ? error.message : 'Login failed';
+      
+      // Handle OAuth user trying password login
+      if (errorMessage.includes('auth.oauth_password_login')) {
+        toast.error(t('errors.oauthPasswordLogin') || 'This account uses Google Login. Please use the Google button.');
+        return;
+      }
+
+      toast.error('Invalid email or password');
     } finally {
       setIsLoading(false);
     }

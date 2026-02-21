@@ -2,7 +2,7 @@
 
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback} from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Bot, User } from 'lucide-react';
 import type { ChatMessage } from '@/types/chat';
 
@@ -12,7 +12,6 @@ interface MessageBubbleProps {
 
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === 'user';
-  
   return (
     <div
       className={cn(
@@ -26,7 +25,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           {isUser ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
         </AvatarFallback>
       </Avatar>
-      
       {/* Message Content */}
       <div
         className={cn(
@@ -58,7 +56,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             ))}
           </div>
         </div>
-        
         {/* Timestamp */}
         <span className="text-xs text-muted-foreground px-1">
           {formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}

@@ -43,4 +43,7 @@ Thumbs.db
 *.log
 
 # Frontend
-node_modules/   
+node_modules/ 
+
+# Next.js build artifacts
+.next/

@@ -48,7 +48,6 @@ export function ChatWindow({ messages, isLoading, isStreaming }: ChatWindowProps
           </div>
         </div>
       )}
-
       <div ref={messagesEndRef} />
     </div>
   );

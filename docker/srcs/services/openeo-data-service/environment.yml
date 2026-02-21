@@ -20,3 +20,4 @@ dependencies:
   - python-dotenv=1.2
   - httpx=0.28
   - redis-py>=7.1,<7.2
+  - pytest

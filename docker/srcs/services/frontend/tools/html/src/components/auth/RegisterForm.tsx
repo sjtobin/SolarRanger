@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useTranslations, useLocale } from 'next-intl';
 import { Mail, Eye, EyeOff, User } from 'lucide-react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -54,14 +55,12 @@ export function RegisterForm() {
     setIsLoading(true);
     try {
       await useAppStore.getState().register(data);
-      
-      // Optional: Add success toast or query param here
-      alert('Registration successful! Please log in.');
+      toast.success('Registration successful! Please log in.');
       router.push(`/${locale}/auth/login`);
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      const message = error.message || 'Registration failed';
-      alert(message);
+      const message = error instanceof Error ? error.message : 'Registration failed';
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

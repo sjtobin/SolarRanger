@@ -23,7 +23,6 @@ interface ChatState {
 
 // Keep a module-level abort controller so it survives re-renders
 let _abortController: AbortController | null = null;
-
 export const useChatStore = create<ChatState>()(
   persist(
     (set, get) => ({

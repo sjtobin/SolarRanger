@@ -19,8 +19,7 @@ export const authService = {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('Registration error response:', error);
-      throw new Error(error.detail || error.message || 'Registration failed');
+      throw new Error(error.error_key || error.message || error.detail || 'Registration failed');
     }
 
     return response.json();
@@ -47,8 +46,7 @@ export const authService = {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('Login error response:', error);
-      throw new Error(error.detail || error.message || 'Login failed');
+      throw new Error(error.error_key || error.message || error.detail || 'Login failed');
     }
 
     return response.json();
@@ -64,9 +62,12 @@ export const authService = {
         // TODO(auth-live): remove mock fallback once backend auth routes are available.
         // Real endpoint expected: POST /api/v1/auth/logout
         await auth.logout();
+      } else if (!response.ok) {
+        // Backend responded but not successfully; preserve dev usability.
+        await auth.logout();
       }
     } catch {
-      // TODO(auth-live): when real auth service is required, revisit this fallback.
+      // Backend unreachable — preserve dev usability via mock fallback.
       await auth.logout();
     }
     // Always delete cookie client-side as fallback

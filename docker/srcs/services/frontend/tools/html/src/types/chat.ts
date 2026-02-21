@@ -20,3 +20,9 @@ export interface ChatContext {
   };
   assessmentId?: string;
 }
+
+export interface ChatResponse {
+  message: string;
+  suggestions?: string[];
+}
+

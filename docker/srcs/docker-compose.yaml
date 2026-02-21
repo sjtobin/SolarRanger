@@ -150,6 +150,9 @@ services:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
       - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/chat}
+    volumes:
+      - ./services/frontend/tools/html:/app
+      - /app/node_modules
     networks:
       skynet:
         aliases:
@@ -183,6 +186,8 @@ services:
       - redis
     networks:
       - skynet
+      - pubnet
+      - squidnet
     restart: unless-stopped
 
   chat-bot:
@@ -199,7 +204,7 @@ services:
       - pubnet
     environment:
       # Database
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}"
+      DATABASE_URL: "postgresql://${CHATBOT_DB_USER:-postgres}:${CHATBOT_DB_PASSWORD:-postgres}@chatbot-db:5432/${CHATBOT_DB_NAME:-chatbot_db}"
       # OpenAI & LlamaIndex
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
       # Pinecone Vector Store
@@ -211,19 +216,56 @@ services:
     container_name: chatbot-db
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-chatbot_db}
+      POSTGRES_USER: ${CHATBOT_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${CHATBOT_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${CHATBOT_DB_NAME:-chatbot_db}
     volumes:
       - chatbot_data:/var/lib/postgresql/data
     networks:
       - skynet
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-chatbot_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${CHATBOT_DB_USER:-postgres} -d ${CHATBOT_DB_NAME:-chatbot_db}"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  postgresdb:
+    image: mirror.gcr.io/library/postgres:16
+    container_name: postgresdb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - pubnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  account-service:
+    build: ./services/account-service
+    container_name: account_service
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+    # ports: # just for development --> use swagger UI from host
+    #   - "8000:8000"
+    volumes:
+      - ./account-service/app:/app  # mounted app code for hot reload
+      - media_data:/app/media  # avatar volume nginx needs also access
+    networks:
+      - pubnet
 
 networks:
   pubnet:
@@ -238,3 +280,5 @@ networks:
 volumes:
   openeo_data:
   chatbot_data:
+  postgres_data:
+  media_data:

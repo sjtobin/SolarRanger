@@ -14,7 +14,6 @@ export interface ExportData {
   annualEnergy: number;  // kWh
   co2Savings: number;    // tons
   monthlyEnergy: { month: string; energy: number }[];
-  recommendations: string[];
 }
 
 /**
@@ -143,28 +142,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
     }
   }
 
-  // Recommendations Section
-  if (data.recommendations.length > 0) {
-    if (yPos > pdf.internal.pageSize.getHeight() - 50) {
-      pdf.addPage();
-      yPos = 20;
-    }
-    
-    pdf.setFont('helvetica', 'bold');
-    leftText('Recommendations', yPos, 14);
-    yPos += 8;
-    
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    data.recommendations.forEach((rec, index) => {
-      const lines = pdf.splitTextToSize(`${index + 1}. ${rec}`, pageWidth - 2 * margin);
-      lines.forEach((line: string) => {
-        pdf.text(line, margin, yPos);
-        yPos += 5;
-      });
-      yPos += 2;
-    });
-  }
+
 
   // Footer
   const pageCount = pdf.getNumberOfPages();
@@ -211,9 +189,7 @@ export function generateCSV(data: ExportData): void {
     ['Monthly Energy Production'],
     ['Month', 'Energy (kWh)'],
     ...data.monthlyEnergy.map(({ month, energy }) => [month, energy.toString()]),
-    [],
-    ['Recommendations'],
-    ...data.recommendations.map((rec, i) => [`${i + 1}. ${rec}`]),
+
   ];
 
   // Convert to CSV string
