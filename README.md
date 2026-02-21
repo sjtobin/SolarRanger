@@ -54,10 +54,22 @@ The purpose of the project is to enable technical and non-technical stakholders 
     * 60GB of diskspace, 
 * Modern Linux Host (e.g., Ubuntu Server 22.04)
 * Up to date software packages (e.g., via `apt`): 
-    * docker.io version >=29.2
+    * [docker.io](https://docs.docker.com/engine/install/) version >=29.2
     * make version >= 4.3
     * curl version >= 8.5
-    * git version >= 2.43
+    * git version >= 2.4
+    * N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/). The remaining prerequisites can be installed with `apt`:
+```bash
+sudo apt update
+sudo apt install make curl git
+```
+
+* The repo must be cloned to your host. Unless stated otherwise, commands are assumed to be run in `bash` from the project root:
+```bash
+git clone https://github.com/HeartThanakorn/SolarScout.git
+cd SolarScout
+```
+
 * a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/services/.env.example` for details)
 * srcs/.secrets folder and files must be present after openEO refresh tokens have been bootstrapped, before full deployment
 * Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
@@ -96,35 +108,49 @@ make compose-ps
 make compose-logs SERVICE=openeo-worker
 ```
 
+More advanced options can be found by inspecting the Makefile or entering the command
+
+```bash
+make help
+```
 
 ### Execution
-
 [step-by-step instructions to run the project]
-
-
-### User Stories & Usage Examples
-
-
+1 Navigate to URL of deployed project: [URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
+1 Log in or follow the steps to create an account and then log in
+1 View the map to identify one or more areas you would like to evaluate for solar power potential
+1 Click to select the area of interest on the map
+1 Once the correct area is selected, click the "Analyze" button in the bottom-right corner
+1 The analysis job will be submitted and progress updated beneath the "Analyze" button
+1 Once the job has completed, the corresponding heatmap will be overlayed onto the selected map area
+1 The analysis, summary and associated files are available to view and download in the analysis tab
+1 Repeat the previous steps as necessary
 
 
 ## Team Information
-* Ivan Vernihora
+* Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-* Joschka Beck
+* Joschka Beck [GitHub](https://github.com/beXxou)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-* Leon Worden
+* Leon Worden [GitHub](https://github.com/crispPacketTriangle)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-* Stephen Tobin
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
+* Stephen Tobin [GitHub](https://github.com/sjtobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
+  * Project Manager
+    * Scheduling and Organizing team meetings
+    * Tracking progress and deadlines
+    * Ensuring team communication
+  * Developer
+    * Building interface with openEO's APIs
+    * Implementing analyses in collaboration with Thanakorn
+    * Integrating services in collaboration with Leon and all team members 
 
-* Thanakorn Thajan
+* Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
