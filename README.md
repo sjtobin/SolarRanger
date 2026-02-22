@@ -11,68 +11,68 @@ Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar radiati
 ### Goal
 The purpose of the project is to enable technical and non-technical stakholders in solar power projects to quickly assess whether a location is promising for development. It achieves these goals by...
 
-* offering a user-friendly and intuitive interface for area selection and job submission
-* fully automating data retrieval from openEO and spatiotemperal analysis
-* providing understandable and usable outputs for feasability analyses and workflow planning
+- offering a user-friendly and intuitive interface for area selection and job submission
+- fully automating data retrieval from openEO and spatiotemperal analysis
+- providing understandable and usable outputs for feasability analyses and workflow planning
 
 ### Overview
 
 #### Project Name: SolarScout
 
 #### Key Features:
-* Interactive map-based area-selection within Germany
-* Parallel job submission to APIs with status polling retrieval of results
-* Simplification of openEO API token creation and update
-* Rendering of local/global radiation heatmap with legend
-* Chat assistant (LLM interface)
-* User management with teams and admins
-* (TBD): Fully compliant with the WCAG accessibility standard
-* Available in English, French and German
+- Interactive map-based area-selection within Germany
+- Parallel job submission to APIs with status polling retrieval of results
+- Simplification of openEO API token creation and update
+- Rendering of local/global radiation heatmap with legend
+- Chat assistant (LLM interface)
+- User management with teams and admins
+- (TBD): Fully compliant with the WCAG accessibility standard
+- Available in English, French and German
 
 ### MODULES
 #### Major Modules
-    ∗ Why you chose this module.
-    ∗ What technical challenges it addresses.
-    ∗ How it adds value to your project.
-    ∗ Why it deserves Major module status (2 points).
+- Why you chose this module.
+- What technical challenges it addresses.
+- How it adds value to your project.
+- Why it deserves Major module status (2 points).
 
 
 #### Minor Modules
-    ∗ Why you chose this module.
-    ∗ What technical challenges it addresses.
-    ∗ How it adds value to your project.
-    ∗ Why it deserves Minor module status (1 point).
+- Why you chose this module.
+- What technical challenges it addresses.
+- How it adds value to your project.
+- Why it deserves Minor module status (1 point).
 
 
 
 ## Instructions
 
 ### Prerequisites
-* Minimum hardware: 
-    * 4 virtual processors, 
-    * 12GB of RAM, 
-    * 60GB of diskspace, 
-* Modern Linux Host (e.g., Ubuntu Server 22.04)
-* Up to date software packages (e.g., via `apt`): 
-    * [docker.io](https://docs.docker.com/engine/install/) version >=29.2
-    * make version >= 4.3
-    * curl version >= 8.5
-    * git version >= 2.4
-    * N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/). The remaining prerequisites can be installed with `apt`:
+- Minimum hardware: 
+    - 4 virtual processors, 
+    - 12GB of RAM, 
+    - 60GB of diskspace, 
+- Modern Linux Host (e.g., Ubuntu Server 22.04)
+- Up to date software packages (e.g., via `apt`): 
+    - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
+    - make version >= 4.3
+    - curl version >= 8.5
+    - git version >= 2.4
+    - N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/). The remaining prerequisites can be installed with `apt`:
 ```bash
 sudo apt update
 sudo apt install make curl git
 ```
 
-* The repo must be cloned to your host. Unless stated otherwise, commands are assumed to be run in `bash` from the project root:
+- The repo must be cloned to your host. Unless stated otherwise, commands are assumed to be run in `bash` from the project root:
 ```bash
 git clone https://github.com/HeartThanakorn/SolarScout.git
 cd SolarScout
 ```
 
-* a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/services/.env.example` for details)
-* srcs/.secrets folder and files must be present after openEO refresh tokens have been bootstrapped, before full deployment
-* Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
+- a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/services/.env.example` for details)
+- srcs/.secrets folder and files must be present after openEO refresh tokens have been bootstrapped, before full deployment
+- Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
 
 ### Deployment
 #### Operational Deployment (docker swarm)
@@ -115,7 +115,7 @@ make help
 ```
 
 ### Execution
-[step-by-step instructions to run the project]
+[any further step-by-step instructions to run the project?]
 1 Navigate to URL of deployed project: [URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
 1 Log in or follow the steps to create an account and then log in
 1 View the map to identify one or more areas you would like to evaluate for solar power potential
@@ -128,73 +128,84 @@ make help
 
 
 ## Team Information
-* Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
+- Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-* Joschka Beck [GitHub](https://github.com/beXxou)
+- Joschka Beck [GitHub](https://github.com/beXxou)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-* Leon Worden [GitHub](https://github.com/crispPacketTriangle)
+- Leon Worden [GitHub](https://github.com/crispPacketTriangle)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-* Stephen Tobin [GitHub](https://github.com/sjtobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
-  * Project Manager
-    * Scheduling and Organizing team meetings
-    * Tracking progress and deadlines
-    * Ensuring team communication
-  * Developer
-    * Building interface with openEO's APIs
-    * Implementing analyses in collaboration with Thanakorn
-    * Integrating services in collaboration with Leon and all team members 
+- Stephen Tobin [GitHub](https://github.com/sjtobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
+  - Project Manager
+    - Scheduling and Organizing team meetings
+    - Tracking progress and deadlines
+    - Ensuring team communication
+  - Developer
+    - Building interface with openEO's APIs
+    - Implementing analyses in collaboration with Thanakorn
+    - Integrating services in collaboration with Leon and all team members 
 
-* Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
+- Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
 
 ## Project Management:
-* How the team organized the work (task distribution, meetings, etc.).
-* Tools used for project management (GitHub Issues, Trello, etc.).
-* Communication channels used (Discord, Slack, etc.).
+- Work Organization:
+Once we had decided on our project topic, we discussed modules likely to match the project well. Each group member selected major modules in which they had prior experience or were enthusiastic about implementing. Initially, team members developed their code in separate directories, before building them into one or more docker containers. As the software matured, team members collaborated to integrate the containers into a single coordinated docker network.
+
+Initially, Thanakorn and Stephen assigned tasks agreed on in meetings to team members via the Kanban board. Subsequently, team members kept track of their own tasks independently, revising, expanding on and updating the status of them as appropriate. 
+
+All team members attended a regular meeting on Fridays to update each other on progress, get input on problems and demonstrate the current state of their modules.
+
+- Project management tools
+For ease and convenience, since our repo is stored on GitHub, we opted to use a *Kanban board connected to GitHub Issues* to manage tasks and worfklow. This kept all of our work and workflow accessible behind a single login.
+
+- Communication channel
+Given that we all regularly use Slack, we opted to use a Slack group chat for our communication. As a back-up communication channel we used [email? Telegram?? WhatsApp???]
+
 
 
 ## Technical Stack:
-* Frontend technologies and frameworks used.
-* Backend technologies and frameworks used.
-* Database system and why it was chosen.
-* Any other significant technologies or libraries.
-* Justification for major technical choices.
+- Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state), Mapbox, Turf (map selection)
+- Backend: FastAPI (analysis jobs, chat proxy, async support)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot storage)
+- openEO: micromamba/python (geo & openeo auth/job libraries)
+- Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- Particular justifications:
 
 
 
 ## Database Schema:
-* Visual representation or description of the database structure.
-* Tables/collections and their relationships.
-* Key fields and data types.
+- Visual representation or description of the database structure.
+- Tables/collections and their relationships.
+- Key fields and data types.
 
 
 
 ## Database Schema:
-* Visual representation or description of the database structure.
-* Tables/collections and their relationships.
-* Key fields and data types.
+- Visual representation or description of the database structure.
+- Tables/collections and their relationships.
+- Key fields and data types.
 
 
 
 ## Database Schema:
-* Visual representation or description of the database structure.
-* Tables/collections and their relationships.
-* Key fields and data types.
+- Visual representation or description of the database structure.
+- Tables/collections and their relationships.
+- Key fields and data types.
 
 
 
 ## Individual Contributions:
-* Detailed breakdown of what each team member contributed.
-* Specific features, modules, or components implemented by each person.
-* Any challenges faced and how they were overcome.
+- Detailed breakdown of what each team member contributed.
+- Specific features, modules, or components implemented by each person.
+- Any challenges faced and how they were overcome.
 
 
 
@@ -204,6 +215,7 @@ make help
 
 
 ### How AI was used
+
 
 
 
