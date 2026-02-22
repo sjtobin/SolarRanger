@@ -9,7 +9,7 @@ Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar radiati
 
 
 ### Goal
-The purpose of the project is to enable technical and non-technical stakholders in solar power projects to quickly assess whether a location is promising for development. It achieves these goals by...
+The purpose of the project is to enable technical and non-technical stakeholders in solar power projects to quickly assess whether a location is promising for development. It achieves these goals by...
 
 - offering a user-friendly and intuitive interface for area selection and job submission
 - fully automating data retrieval from openEO and spatiotemperal analysis
@@ -26,7 +26,7 @@ The purpose of the project is to enable technical and non-technical stakholders 
 - Rendering of local/global radiation heatmap with legend
 - Chat assistant (LLM interface)
 - User management with teams and admins
-- (TBD): Fully compliant with the WCAG accessibility standard
+- (TBD): Fully compliant with the WCAG accessibility standard ???
 - Available in English, French and German
 
 ### MODULES
@@ -58,7 +58,7 @@ The purpose of the project is to enable technical and non-technical stakholders 
     - make version >= 4.3
     - curl version >= 8.5
     - git version >= 2.4
-    - N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/). The remaining prerequisites can be installed with `apt`:
+    - N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/) above. The remaining prerequisites can be installed with `apt`:
 ```bash
 sudo apt update
 sudo apt install make curl git
@@ -178,24 +178,14 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 - openEO: micromamba/python (geo & openeo auth/job libraries)
 - Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
 - Particular justifications:
+  - relevant library availability (python)
+  - established reputation for security/usability (nginx)
+  - ...
+  - ...
 
 
 
-## Database Schema:
-- Visual representation or description of the database structure.
-- Tables/collections and their relationships.
-- Key fields and data types.
-
-
-
-## Database Schema:
-- Visual representation or description of the database structure.
-- Tables/collections and their relationships.
-- Key fields and data types.
-
-
-
-## Database Schema:
+## Database Schema (Ivan, Joschka, Leon):
 - Visual representation or description of the database structure.
 - Tables/collections and their relationships.
 - Key fields and data types.
@@ -212,10 +202,18 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 ## Resources
 
 ### References
+Newman, S., 20XX, Building Microservices.
 
+https://openeo.org/
+https://www.eo4eu.eu/
+https://dataspace.copernicus.eu/
+https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
 
 ### How AI was used
-
-
+ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used to...
+- debugging
+- drafting code fixes and documentation 
+- drafting resolutions for complex merge-conflicts 
+- N.B. All suggestions were reviewed and tested before being committed to the repo 
 
 
