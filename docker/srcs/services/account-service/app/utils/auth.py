@@ -2,11 +2,11 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 from jose import JWTError
 
-from database import get_db
-from models import User
-from error import create_error, AppError
-from .tokens import decode_token
-from .settings import SECRET_KEY, ALGORITHM
+from app.database import get_db
+from app.models import User
+from app.error import create_error, AppError
+from app.utils.tokens import decode_token
+from app.utils.settings import SECRET_KEY, ALGORITHM
 from jose import jwt
 
 

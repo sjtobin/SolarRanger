@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
-from database import get_db
-from models import User
-from utils import (
+from app.database import get_db
+from app.models import User
+from app.utils import (
     generate_totp_secret,
     verify_totp_code,
     generate_backup_codes,
@@ -13,14 +13,14 @@ from utils import (
     get_2fa_user,
     create_access_token
 )
-from schemas import (
+from app.schemas import (
     TwoFAVerify,
     TwoFAEnable,
     TwoFADisable,
     TwoFABackupCodes,
     UserResponse
 )
-from error import AppError, create_error
+from app.error import AppError, create_error
 from datetime import datetime, timezone
 import pyotp
 import urllib

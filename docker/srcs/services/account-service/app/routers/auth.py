@@ -3,11 +3,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from error import AppError, create_error
-from database import get_db
-from models import User
-from schemas import UserCreate, UserResponse, UserLogin
-from utils import (
+from app.error import AppError, create_error
+from app.database import get_db
+from app.models import User
+from app.schemas import UserCreate, UserResponse, UserLogin
+from app.utils import (
 	hash_password,
 	verify_password,
 	create_access_token,
@@ -15,7 +15,7 @@ from utils import (
 	get_current_user,
 	optional_current_user
 )
-from error import create_error
+from app.error import create_error
 from datetime import datetime, timezone
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])

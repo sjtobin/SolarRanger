@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON
 from sqlalchemy.dialects.postgresql import UUID
-from database import Base
+from app.database import Base
 
 
 class User(Base):

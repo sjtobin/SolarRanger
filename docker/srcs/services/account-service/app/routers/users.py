@@ -7,12 +7,12 @@ from PIL import Image, UnidentifiedImageError
 from urllib.parse import urlparse
 import os
 
-from database import get_db
-from schemas import UpdateMe, UserResponse, DeleteAccountRequest
-from utils import (
+from app.database import get_db
+from app.schemas import UpdateMe, UserResponse, DeleteAccountRequest
+from app.utils import (
 	get_current_user
 )
-from models import User
+from app.models import User
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])

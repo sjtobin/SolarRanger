@@ -844,6 +844,7 @@ class SolarDataProcessor:
                 timeout=300,
             )
 
+
             with open(tmp_path, "wb") as f:
                 for chunk in r.iter_content(chunk_size=8192):
                     if chunk:

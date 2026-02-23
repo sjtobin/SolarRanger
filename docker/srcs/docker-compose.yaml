@@ -32,6 +32,7 @@ services:
     volumes:
       - ./certs/backend:/certs:ro
     networks:
+      pubnet: # DEV: to install tools for testing (rm in production)
       skynet:
         aliases:
           - backend
@@ -249,7 +250,7 @@ services:
 
   account-service:
     build: ./services/account-service
-    container_name: account_service
+    container_name: account-service
     depends_on:
       postgresdb:
         condition: service_healthy
@@ -262,8 +263,9 @@ services:
     # ports: # just for development --> use swagger UI from host
     #   - "8000:8000"
     volumes:
-      - ./account-service/app:/app  # mounted app code for hot reload
+      # - ./account-service/app:/app  # mounted app code for hot reload
       - media_data:/app/media  # avatar volume nginx needs also access
+      - ./certs/account-service:/certs
     networks:
       - pubnet
 
@@ -275,7 +277,7 @@ networks:
     internal: true
   squidnet:
     driver: bridge
-    internal: true    
+    # internal: true    
 
 volumes:
   openeo_data:

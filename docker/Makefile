@@ -18,7 +18,7 @@ BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
 
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
-TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid
+TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service
 
 .DEFAULT_GOAL := help
 

@@ -1,8 +1,8 @@
 from fastapi import FastAPI
-from routers import auth, auth_2fa, users, auth_OAuth
+from app.routers import auth, auth_2fa, users, auth_OAuth
 from fastapi.middleware.cors import CORSMiddleware
-from database import Base, engine
-from error import validation_exception_handler, http_exception_handler
+from app.database import Base, engine
+from app.error import validation_exception_handler, http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi import HTTPException
 
@@ -24,7 +24,7 @@ app.mount("/media", StaticFiles(directory="media"), name="media")
 # connect backend with react dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["https://backend:8000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
