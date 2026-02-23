@@ -144,16 +144,19 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./services/frontend
+    build:
+      context: ./services/frontend
+      args:
+        NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN}
     image: srcs-frontend:latest
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
       - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/chat}
-    volumes:
-      - ./services/frontend/tools/html:/app
-      - /app/node_modules
+#    volumes:
+#      - ./services/frontend/tools/html:/app
+#      - /app/node_modules
     networks:
       skynet:
         aliases:
@@ -265,9 +268,11 @@ services:
     volumes:
       # - ./account-service/app:/app  # mounted app code for hot reload
       - media_data:/app/media  # avatar volume nginx needs also access
-      - ./certs/account-service:/certs
+      - ./certs/account-service:/certs:ro
     networks:
-      - pubnet
+      pubnet:
+        aliases:
+          - account-service
 
 networks:
   pubnet:
