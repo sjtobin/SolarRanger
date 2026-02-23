@@ -9,6 +9,7 @@ services:
     depends_on:
       - frontend
       - backend
+      - account-service
     volumes:
       - openeo_data:/data:ro
       - ./certs/nginx:/etc/nginx/certs:ro
