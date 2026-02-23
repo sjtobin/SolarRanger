@@ -1,10 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from routers import auth, auth_2fa, users, auth_OAuth
 from fastapi.middleware.cors import CORSMiddleware
-from database import Base, engine
+from database import Base, engine, SessionLocal
 from error import validation_exception_handler, http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi import HTTPException
+from sqlalchemy import text
 
 Base.metadata.create_all(bind=engine)
 
@@ -34,3 +34,14 @@ app.include_router(auth.router)
 app.include_router(auth_2fa.router)
 app.include_router(users.router)
 app.include_router(auth_OAuth.router)
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    try:
+        db = SessionLocal()
+        db.execute(text("SELECT 1"))
+        db.close()
+        return {"status": "ok"}
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"unhealthy: {e}")
+
