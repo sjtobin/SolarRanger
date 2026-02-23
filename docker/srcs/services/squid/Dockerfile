@@ -27,15 +27,11 @@ RUN set -eux; \
 RUN mkdir -p /var/log/squid /var/spool/squid /var/run \
  && chown -R proxy:proxy /var/log/squid /var/spool/squid /var/run
 
-#HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-#  CMD squid -k parse -f /etc/squid/squid.conf >/dev/null 2>&1 || exit 1
-
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD squid -k parse -f /etc/squid/squid.conf >/dev/null 2>&1 \
-   && pid="$(cat /var/run/squid.pid 2>/dev/null)" \
+  CMD pid="$(cat /var/run/squid.pid 2>/dev/null)" \
    && [ -n "$pid" ] \
    && kill -0 "$pid" >/dev/null 2>&1 \
    || exit 1
 
-CMD ["squid", "-N", "-f", "/etc/squid/squid.conf"]
+CMD ["sh", "-c", "rm -f /var/run/squid.pid && exec squid -N -f /etc/squid/squid.conf"]
 
