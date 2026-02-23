@@ -163,7 +163,7 @@ certs-if-missing:
 
 # WORKFLOW COMMANDS
 # Compose workflow
-.PHONY: compose-up
+.PHONY: compose-up certs-if-missing
 compose-up: check-env
 	@docker compose -f $(COMPOSE_FILE) up -d
 
