@@ -2,7 +2,7 @@
 
 import { User } from '@/types/user';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1/auth';
+const API_URL = process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth';
 
 // Storage keys
 const PENDING_2FA_USER_KEY = 'pending_2fa_user';

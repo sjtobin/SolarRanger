@@ -1,5 +1,4 @@
 import { type UserLogin, type UserCreate, type UserResponse } from '@/types/user';
-import { auth } from '@/lib/auth';
 
 const API_URL = process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth';
 
@@ -10,12 +9,6 @@ export const authService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-
-    if (response.status === 404) {
-      // TODO(auth-live): remove mock fallback once backend auth routes are available.
-      // Real endpoint expected: POST /api/v1/auth/register
-      return auth.register(data);
-    }
 
     if (!response.ok) {
       const error = await response.json();
@@ -38,12 +31,6 @@ export const authService = {
       return response.json();
     }
 
-    if (response.status === 404) {
-      // TODO(auth-live): remove mock fallback once backend auth routes are available.
-      // Real endpoint expected: POST /api/v1/auth/login
-      return auth.login(data);
-    }
-
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error_key || error.message || error.detail || 'Login failed');
@@ -54,21 +41,12 @@ export const authService = {
 
   async logout(): Promise<void> {
     try {
-      const response = await fetch(`${API_URL}/logout`, {
+      await fetch(`${API_URL}/logout`, {
         method: 'POST',
         credentials: 'include',
       });
-      if (response.status === 404) {
-        // TODO(auth-live): remove mock fallback once backend auth routes are available.
-        // Real endpoint expected: POST /api/v1/auth/logout
-        await auth.logout();
-      } else if (!response.ok) {
-        // Backend responded but not successfully; preserve dev usability.
-        await auth.logout();
-      }
     } catch {
-      // Backend unreachable — preserve dev usability via mock fallback.
-      await auth.logout();
+      // Backend unreachable — that's okay, we still clear client-side state
     }
     // Always delete cookie client-side as fallback
     document.cookie = 'auth_token=; Max-Age=0; path=/;';
@@ -79,14 +57,6 @@ export const authService = {
       method: 'GET',
       credentials: 'include',
     });
-
-    if (response.status === 404) {
-      // TODO(auth-live): remove mock fallback once backend auth routes are available.
-      // Real endpoint expected: GET /api/v1/auth/me
-      const user = await auth.getCurrentUser();
-      if (user) return user;
-      throw new Error('Not authenticated');
-    }
 
     if (!response.ok) {
       throw new Error('Not authenticated');

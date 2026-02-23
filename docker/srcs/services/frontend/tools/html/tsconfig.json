@@ -6,11 +6,6 @@
       "dom.iterable",
       "esnext"
     ],
-    "types": [
-      "@testing-library/jest-dom",
-      "@types/jest",
-      "geojson"
-    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
