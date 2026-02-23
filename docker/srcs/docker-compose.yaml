@@ -9,6 +9,7 @@ services:
     depends_on:
       - frontend
       - backend
+      - account-service
     volumes:
       - openeo_data:/data:ro
       - ./certs/nginx:/etc/nginx/certs:ro
@@ -262,12 +263,14 @@ services:
     # ports: # just for development --> use swagger UI from host
     #   - "8000:8000"
     volumes:
-      - ./account-service/app:/app  # mounted app code for hot reload
+    #    - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerilfe
       - media_data:/app/media  # avatar volume nginx needs also access
+      - ./certs/account-service:/certs:ro # certificates
     networks:
       pubnet:
         aliases:
           - account-service
+    restart: unless-stopped
 
 networks:
   pubnet:
