@@ -30,9 +30,9 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
   const searchParams = useSearchParams();
   const router = useRouter();
-  const assessmentId = searchParams.get('id');
-  const lat = parseFloat(searchParams.get('lat') || '52.52');
-  const lng = parseFloat(searchParams.get('lng') || '13.40');
+  const assessmentId = searchParams?.get('id') ?? null;
+  const lat = parseFloat(searchParams?.get('lat') ?? '52.52');
+  const lng = parseFloat(searchParams?.get('lng') ?? '13.40');
   
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId);
