@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 
 export function CookieConsent() {
-    const [show, setShow] = useState(true);
+    const [show, setShow] = useState(false);
 
     useEffect(() => {
         // Check if cookie consent is already set
@@ -13,9 +13,10 @@ export function CookieConsent() {
             .find((row) => row.startsWith("cookie_consent="));
         console.log("Consent cookie check:", consent); // Debug log
 
-        // If consent exists, hide the banner
-        if (consent) {
-            setShow(false);
+        // If consent does NOT exist, show the banner.
+        // This prevents the banner from flashing on load for users who already accepted.
+        if (!consent) {
+            setShow(true);
         }
     }, []);
 
