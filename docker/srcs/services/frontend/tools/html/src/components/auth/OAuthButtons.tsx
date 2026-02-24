@@ -9,8 +9,9 @@ export function OAuthButtons({ isLoading }: OAuthButtonsProps) {
   const t = useTranslations("auth");
 
   const handleGoogleLogin = () => {
-    // Redirect to backend OAuth endpoint
-    window.location.href = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/auth/oauth/google`;
+    // Redirect to backend OAuth endpoint via Nginx reverse proxy
+    const API_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '');
+    window.location.href = `${API_URL}/auth/oauth/google`;
   };
 
   return (
