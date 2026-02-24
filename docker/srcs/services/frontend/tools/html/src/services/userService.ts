@@ -1,10 +1,7 @@
 import { type UserResponse } from '@/types/user';
 
 // Base URL — strips /auth suffix if present in NEXT_PUBLIC_API_URL
-const BASE_URL = '/api/v1';
-const API_URL = typeof process !== 'undefined' && process.env.NEXT_PUBLIC_AUTH_API_URL
-  ? process.env.NEXT_PUBLIC_AUTH_API_URL.replace(/\/auth$/, '')
-  : BASE_URL;
+const API_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '');
 
 export const userService = {
   /**

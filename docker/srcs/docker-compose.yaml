@@ -242,6 +242,7 @@ services:
   postgresdb:
     image: mirror.gcr.io/library/postgres:16
     container_name: postgresdb
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -259,6 +260,7 @@ services:
   account-service:
     build: ./services/account-service
     container_name: account-service
+    restart: unless-stopped
     depends_on:
       postgresdb:
         condition: service_healthy
