@@ -12,6 +12,7 @@ services:
       - account-service
     volumes:
       - openeo_data:/data:ro
+      - media_data:/media:ro
       - ./certs/nginx:/etc/nginx/certs:ro
     networks:
       - skynet
@@ -85,7 +86,7 @@ services:
       - "127.0.0.1:1410:1410"
     user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
-    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force"]
+    command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force" ]
     environment:
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_eo4eu_refresh_token"
@@ -101,7 +102,7 @@ services:
       - ./.secrets:/run/bootstrap-secrets
     depends_on:
       - squid
-    profiles: ["bootstrap"]
+    profiles: [ "bootstrap" ]
     networks:
       - pubnet
       - skynet
@@ -113,7 +114,7 @@ services:
     container_name: openeo-bootstrap-cdse
     user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
-    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force"]
+    command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force" ]
     environment:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_cdse_refresh_token"
@@ -124,24 +125,24 @@ services:
       - ./.secrets:/run/bootstrap-secrets
     depends_on:
       - squid
-    profiles: ["bootstrap"]
+    profiles: [ "bootstrap" ]
     networks:
       - skynet
       - squidnet
-    restart: "no" 
+    restart: "no"
 
   squid:
     build: ./services/squid
     image: srcs-squid:7.3
     container_name: squid
     volumes:
-      - ./services/squid/squid.conf:/etc/squid/squid.conf:ro 
+      - ./services/squid/squid.conf:/etc/squid/squid.conf:ro
     networks:
       skynet:
         aliases:
           - squid
       squidnet:
-      pubnet: 
+      pubnet:
     restart: unless-stopped
     dns:
       - 1.1.1.1
@@ -159,9 +160,9 @@ services:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
       - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/chat}
-#    volumes:
-#      - ./services/frontend/tools/html:/app
-#      - /app/node_modules
+    #    volumes:
+    #      - ./services/frontend/tools/html:/app
+    #      - /app/node_modules
     networks:
       skynet:
         aliases:
@@ -202,7 +203,7 @@ services:
   chat-bot:
     build: ./services/chat-bot
     container_name: chat-bot
-    restart: unless-stopped 
+    restart: unless-stopped
     depends_on:
       backend:
         condition: service_started
@@ -233,7 +234,7 @@ services:
     networks:
       - skynet
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${CHATBOT_DB_USER:-postgres} -d ${CHATBOT_DB_NAME:-chatbot_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${CHATBOT_DB_USER:-postgres} -d ${CHATBOT_DB_NAME:-chatbot_db}" ]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -252,7 +253,7 @@ services:
     networks:
       - pubnet
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres"]
+      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres" ]
       interval: 2s
       timeout: 2s
       retries: 10
@@ -272,7 +273,7 @@ services:
       SECRET_KEY: ${SECRET_KEY}
     volumes:
       # - ./account-service/app:/app  # mounted app code for hot reload
-      - media_data:/app/media  # avatar volume nginx needs also access
+      - media_data:/app/media # avatar volume nginx needs also access
       - ./certs/account-service:/certs:ro
     networks:
       pubnet:
