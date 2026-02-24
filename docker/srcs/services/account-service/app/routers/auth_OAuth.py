@@ -21,8 +21,10 @@ GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://localhost")
+
 @router.get("/google")
-def oauth_google_login(redirect_uri: str = "http://localhost:3000/dashboard"):
+def oauth_google_login(redirect_uri: str = f"{FRONTEND_URL}/dashboard"):
 	
 	csrf_state = secrets.token_urlsafe(16)
 	
@@ -64,7 +66,7 @@ def oauth_google_login(redirect_uri: str = "http://localhost:3000/dashboard"):
 def oauth_google_callback(
 	code: str,
 	request: Request,
-	state: str = "http://localhost:3000/dashboard",
+	state: str = f"{FRONTEND_URL}/dashboard",
 	db: Session = Depends(get_db)
 	):
 
@@ -92,7 +94,7 @@ def oauth_google_callback(
 	# Errors should be redirect errors here? JSONResponse for now
 	if not access_token:
 		return JSONResponse({"error": token_data}, status_code=400)
-		#return RedirectResponse(url="http://localhost:3000/login?error=oauth_failed")
+		#return RedirectResponse(url=f"{FRONTEND_URL}/login?error=oauth_failed")
 
 	# Get user profile
 	userinfo_resp = requests.get(
@@ -107,7 +109,7 @@ def oauth_google_callback(
 
 	if not email:
 		return JSONResponse({"error": "No email returned"}, status_code=400)
-		#return RedirectResponse(url="http://localhost:3000/login?error=no_email")
+		#return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_email")
 
 	# Find or create user
 	user = db.query(User).filter(User.email == email).first()
