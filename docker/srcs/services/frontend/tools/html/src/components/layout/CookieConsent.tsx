@@ -30,26 +30,27 @@ export function CookieConsent() {
     if (!show) return null;
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 z-50 p-4 bg-background border-t border-border shadow-lg md:p-6 animate-in slide-in-from-bottom duration-300">
-            <div className="container mx-auto max-w-4xl flex flex-col md:flex-row items-center justify-between gap-4">
-                <div className="flex-1 space-y-2 text-center md:text-left">
-                    <h3 className="text-lg font-semibold text-accent-foreground">Cookie Consent</h3>
-                    <p className="text-sm text-muted-foreground">
+        <div className="fixed bottom-0 left-0 right-0 md:bottom-6 md:left-6 md:right-auto z-50 p-5 bg-background border-t md:border border-border shadow-2xl md:rounded-xl md:max-w-[320px] animate-in slide-in-from-bottom duration-300">
+            <div className="flex flex-col gap-4">
+                <div className="space-y-1.5 text-center md:text-left">
+                    <p className="text-sm font-semibold text-foreground">Cookie Consent</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                         We use cookies to improve your experience and analyze our traffic.
-                        By clicking "Accept", you agree to our use of cookies.
                     </p>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                <div className="flex gap-2 w-full">
                     <Button
                         variant="outline"
+                        size="sm"
                         onClick={() => handleConsent(false)}
-                        className="w-full sm:w-auto text-accent-foreground cursor-pointer"
+                        className="flex-1 text-xs cursor-pointer"
                     >
                         Decline
                     </Button>
                     <Button
+                        size="sm"
                         onClick={() => handleConsent(true)}
-                        className="w-full sm:w-auto cursor-pointer"
+                        className="flex-1 text-xs cursor-pointer"
                     >
                         Accept
                     </Button>
