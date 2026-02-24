@@ -300,5 +300,11 @@
             "contact": "Contact",
             "contactText": "Pour toute question relative à la confidentialité ou pour exercer vos droits RGPD, veuillez contacter notre Délégué à la Protection des Données à privacy@solarscout.io."
         }
+    },
+    "cookieConsent": {
+        "title": "Consentement aux cookies",
+        "description": "Nous utilisons des cookies pour améliorer votre expérience et analyser notre trafic.",
+        "decline": "Refuser",
+        "accept": "Accepter"
     }
 }

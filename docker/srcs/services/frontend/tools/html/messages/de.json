@@ -300,5 +300,11 @@
             "contact": "Kontakt",
             "contactText": "Bei datenschutzbezogenen Fragen oder zur Ausübung Ihrer DSGVO-Rechte kontaktieren Sie bitte unseren Datenschutzbeauftragten unter privacy@solarscout.io."
         }
+    },
+    "cookieConsent": {
+        "title": "Cookie-Zustimmung",
+        "description": "Wir verwenden Cookies, um Ihre Erfahrung zu verbessern und unseren Datenverkehr zu analysieren.",
+        "decline": "Ablehnen",
+        "accept": "Akzeptieren"
     }
 }

@@ -300,5 +300,11 @@
       "contact": "Contact",
       "contactText": "For any privacy-related questions or to exercise your GDPR rights, please contact our Data Protection Officer at privacy@solarscout.io."
     }
+  },
+  "cookieConsent": {
+    "title": "Cookie Consent",
+    "description": "We use cookies to improve your experience and analyze our traffic.",
+    "decline": "Decline",
+    "accept": "Accept"
   }
 }
