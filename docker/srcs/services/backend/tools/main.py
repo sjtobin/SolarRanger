@@ -15,9 +15,13 @@ import logging
 import threading
 import ssl
 
-# r = redis.Redis(host='job_queue', port=6379, decode_responses=True)
+# ---------------------------------------------------------------------------
+# OPENEO
+# ---------------------------------------------------------------------------
+
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+# 'in' returns boolean
 REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
 REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "/certs/ca.crt")
 
@@ -26,15 +30,29 @@ redis_kwargs = {
     "port": REDIS_PORT,
     "decode_responses": True,
 }
+
+# why are we checking for REDIS_SSL? All data transfers over
+# internal network must be encrypted
 if REDIS_SSL:
     redis_kwargs["ssl"] = True
     redis_kwargs["ssl_ca_certs"] = REDIS_CA_CERT
 
+# create python object to talk to redis server
 r = redis.Redis(**redis_kwargs)
 
+# REDIS_RESULT_STREAM defaults to openeo:results
+# this env var is the name of a redis 'stream' set up so the
+# backend can poll for completed jobs
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 logger = logging.getLogger("backend")
 
+
+# runs in loop, blocking on XREAD
+# listens for results published by workers
+# when result arrives is written into the job's Redis hash so
+# GET /jobs/{job_id} and GET /jobs/{job_id}/results can serve it
+# cancelled jobs are skipped so their status is never overwritten
+# block=5000 - wait 5 seconds before reading stream again
 def _result_stream_poller():
     last_id = "$"  # only new messages (no replays)
     while True:
@@ -81,14 +99,18 @@ def _result_stream_poller():
             logger.exception("Result poller error: %s", exc)
             time.sleep(2)
 
+
 app = FastAPI()
 
+
+# should this be specific domains? or it is fine to use wildcards?
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # here specify your frontend domain
+    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 class BBox(BaseModel):
     north: float
@@ -96,14 +118,17 @@ class BBox(BaseModel):
     south: float
     west: float
 
+
 class Polygon(BaseModel):
     # GeoJSON Polygon
     type: Literal["Polygon"] = "Polygon"
     coordinates: list[list[list[float]]]
 
+
 class Item(BaseModel):
     user_id: str
     data: BBox
+
 
 class JobOptions(BaseModel):
     basemap_zoom: int | None = None
@@ -113,22 +138,28 @@ class JobOptions(BaseModel):
     write_geotiff: bool | None = None
     verbose: bool | None = None
 
+
 class JobRequestIn(BaseModel):
     bbox: BBox | None = None
     polygon: Polygon | None = None
     product: str = "solar_potential"
     options: JobOptions | None = None
 
-## HTTP routes
+
+# HTTP routes
 @app.on_event("startup")
 def start_result_poller():
     t = threading.Thread(target=_result_stream_poller, daemon=True)
     t.start()
 
+
+# (is there anything useful we can do with root directory
+# or is this redundant?)
 # set root directory
 @app.get("/")
 def read_root():
     return {"ai": "ba"}
+
 
 @app.post("/jobs")
 def create_job(req: JobRequestIn):
@@ -192,6 +223,8 @@ def create_job(req: JobRequestIn):
     r.xadd("openeo:jobs", {"payload": json.dumps(payload)})
     return {"job_id": job_id, "status": "QUEUED"}
 
+
+# frontend polls for status of job
 @app.get("/jobs/{job_id}")
 def get_job_status(job_id: str):
     data = r.hgetall(f"job:{job_id}")
@@ -201,13 +234,15 @@ def get_job_status(job_id: str):
         "job_id": job_id,
         "status": data.get("status"),
         "created_at": data.get("created_at"),
-#        "started_at": data.get("started_at"),
         "finished_at": data.get("finished_at"),
         "updated_at": data.get("updated_at"),
         "error_code": data.get("error_code"),
         "error_message": data.get("error_message"),
     }
 
+
+# TODO: frontend mockup has been replaced see comments below
+# frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
 def get_job_results(job_id: str):
     data = r.hgetall(f"job:{job_id}")
@@ -217,6 +252,7 @@ def get_job_results(job_id: str):
     status = data.get("status")
     payload = data.get("result_payload")
 
+    # seems redundant - if job not ready frontend should not call to jobs/id/results
     if not payload:
         # Job exists but no result yet
         raise HTTPException(status_code=202, detail="Result not ready")
@@ -257,6 +293,9 @@ def get_job_results(job_id: str):
         "metadata": result.get("metadata", {}),
     }
 
+
+# TODO: remove min ownership check for production
+# returns url for download
 @app.get("/jobs/{job_id}/results/{artifact_id}")
 def get_job_artifact(job_id: str, artifact_id: int):
     data = r.hgetall(f"job:{job_id}")
@@ -294,21 +333,8 @@ def get_job_artifact(job_id: str, artifact_id: int):
     rel = path[len("/data/"):]
     return {"download_url": f"/downloads/{quote(rel)}"}
 
-# # set paths to resources
-# @app.get("/items/{item_id}")
-# def read_item(item_id: int, q: Union[str, None] = None):
-#     match item_id:
-#         #        case 0:
-#         #            return 
-#         #                r.rpush('openEO_queue', 'dynamic_job_id')
-#         #                r.json.set('dynamic_job_id',  {NE, NW, SE, SW})
-#         case 1:
-#             return {"name": "beebop", "style": 1}
-#         case 2:
-#             return {"name": "rocksteady", "style": 0}
-#         case _:  # default case
-#             return {"item_id": item_id, "q": q}
 
+# cancel a job
 @app.delete("/jobs/{job_id}")
 def cancel_job(job_id: str):
     data = r.hgetall(f"job:{job_id}")
@@ -323,8 +349,14 @@ def cancel_job(job_id: str):
 
     return {"job_id": job_id, "status": "CANCELLED"}
 
+
+# ---------------------------------------------------------------------------
+# CHATBOT
+# ---------------------------------------------------------------------------
+
 CHATBOT_URL = os.getenv("CHATBOT_URL", "http://chat-bot:3232")
 _chatbot_client: httpx.AsyncClient | None = None
+
 
 @app.on_event("startup")
 async def _start_chatbot_client():
@@ -334,15 +366,18 @@ async def _start_chatbot_client():
         timeout=httpx.Timeout(10.0, read=120.0),  # 120s read timeout for streaming
     )
 
+
 @app.on_event("shutdown")
 async def _stop_chatbot_client():
     global _chatbot_client
     if _chatbot_client:
         await _chatbot_client.aclose()
 
+
 class ChatMessageProxy(BaseModel):
     message: str
     session_id: str | None = None
+
 
 @app.post("/chat")
 async def chat(body: ChatMessageProxy):
@@ -380,6 +415,7 @@ async def chat(body: ChatMessageProxy):
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Chat-bot service timed out")
 
+
 @app.get("/chat/history/{session_id}")
 async def chat_history(session_id: str):
     try:
@@ -393,72 +429,3 @@ async def chat_history(session_id: str):
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Chat-bot service timed out")
 
-#    r.xadd(
-#            "openeo:jobs",
-#            {"payload": json.dumps({
-#              "schema_version": "1.0",
-#              "user_id": "demo-user",
-#              "job_id": "berlin-0001",
-#              "bbox": {
-#                "west": 13.30,
-#                "south": 52.38,
-#                "east": 13.60,
-#                "north": 52.55
-#              },
-#              "product": "solar_potential",
-#              "options": {
-#                "basemap_zoom": 12,
-#                "use_local_scale": False,
-#                "fetch_concurrency": 3,
-#                "provider_delay_seconds": 0.0,
-#                "write_geotiff": True,
-#                "verbose": False
-#              }
-#            })
-
-# @app.post("/items/{item_id}")
-# # def create_job(req: JobRequestIn):
-# def create_job(item_id: int, item: Item):
-#     match item_id:
-#         case 0:
-#             user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
-#             job_id = str(uuid.uuid4())
-# 
-#             payload = {
-#                 "schema_version": "1.0",
-#                 "user_id": user_id,
-#                 "job_id": job_id,
-#                 "bbox": item.data.model_dump(),
-# 
-#                 "product": "solar_potential",
-#             }
-# 
-#             r.xadd("openeo:jobs", {"payload": json.dumps(payload)})
-# 
-#     return {"job_id": job_id, "status": "QUEUED"}
-
-
-## set paths for PUT requests
-#@app.put("/items/{item_id}")
-#def update_item(item_id: int, item: Item):
-#
-#    match item_id:
-#        case 0:
-#            # r.xadd('test_post_queue', item.dict())
-#            # rather add all items as strings explicitly
-#            r.xadd('openeo:jobs', {k: str(v) for k, v in item.dict().items()})
-
-#@app.put("/items/{item_id}")
-#def update_item(item_id: int, item: Item):
-#    print("=== FastAPI received request ===")
-#    print("item_id (path param):", item_id)
-#    print("item (body):", item.dict())
-#    print("Raw item JSON:", item.json())
-#    print("===============================")
-#
-#    match item_id:
-#        case 0:
-#            r.xadd('test_post_queue', {k: str(v) for k, v in item.dict().items()})
-#            #pass
-#
-#    return {"status": "received"}
