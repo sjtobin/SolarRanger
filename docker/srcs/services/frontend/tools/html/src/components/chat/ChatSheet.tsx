@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Sheet,
@@ -14,17 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Trash2, Bot } from 'lucide-react';
 import { useAppStore } from '@/stores/useAppStore';
 import { useChatStore } from '@/stores/useChatStore';
-import { useMapStore } from '@/stores/useMapStore';
 import { ChatWindow } from './ChatWindow';
 import { ChatInput } from './ChatInput';
 import { chatService } from '@/lib/chatService';
-import type { ChatMessage, ChatContext } from '@/types/chat';
+import type { ChatMessage } from '@/types/chat';
 
 export function ChatSheet() {
   const t = useTranslations('chat');
-  const pathname = usePathname();
   const { isChatOpen, setChatOpen } = useAppStore();
-  const { selectedPolygon } = useMapStore();
   const {
     messages,
     isLoading,
@@ -32,7 +28,6 @@ export function ChatSheet() {
     hasShownGreeting,
     sendMessage,
     addMessage,
-    setContext,
     setHasShownGreeting,
     clearHistory,
     initSession,
@@ -42,27 +37,6 @@ export function ChatSheet() {
   useEffect(() => {
     initSession();
   }, [initSession]);
-
-  // Update context based on current page and selected polygon
-  useEffect(() => {
-    const pageName = (pathname ?? '').split('/').pop() || 'home';
-    const context: ChatContext = {
-      page: pageName,
-    };
-
-    // Add polygon context if on map page with selection
-    if (pageName === 'map' && selectedPolygon) {
-      // Calculate area from polygon if available
-      context.polygonArea = selectedPolygon.coordinates ?
-        Math.abs(selectedPolygon.coordinates[0].reduce((area, coord, i, arr) => {
-          if (i === 0) return 0;
-          const prev = arr[i - 1];
-          return area + (prev[0] * coord[1] - coord[0] * prev[1]);
-        }, 0) / 2 / 10000) : undefined; // Convert to hectares
-    }
-
-    setContext(context);
-  }, [pathname, selectedPolygon, setContext]);
 
   // Show greeting message on first open
   useEffect(() => {

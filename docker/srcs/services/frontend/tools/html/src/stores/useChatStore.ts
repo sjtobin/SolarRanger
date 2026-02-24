@@ -1,21 +1,21 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ChatMessage, ChatContext } from '@/types/chat';
+import type { ChatMessage } from '@/types/chat';
 import { streamChat } from '@/lib/stream-chat';
+import { useAppStore } from './useAppStore';
+import { chatService } from '@/lib/chatService';
 
 interface ChatState {
   messages: ChatMessage[];
   isLoading: boolean;
   isStreaming: boolean;
   hasShownGreeting: boolean;
-  currentContext: ChatContext | null;
   sessionId: string;
 
   // Actions
   sendMessage: (content: string) => Promise<void>;
   cancelStream: () => void;
   addMessage: (message: ChatMessage) => void;
-  setContext: (context: ChatContext | null) => void;
   setHasShownGreeting: (shown: boolean) => void;
   clearHistory: () => void;
   initSession: () => void;
@@ -30,10 +30,9 @@ export const useChatStore = create<ChatState>()(
       isLoading: false,
       isStreaming: false,
       hasShownGreeting: false,
-      currentContext: null,
       sessionId: '',
 
-      initSession: () => {
+      initSession: async () => {
         if (typeof window === 'undefined') return;
         let storedSessionId = localStorage.getItem('chat_session_id');
         if (!storedSessionId) {
@@ -41,6 +40,14 @@ export const useChatStore = create<ChatState>()(
           localStorage.setItem('chat_session_id', storedSessionId);
         }
         set({ sessionId: storedSessionId });
+
+        // Load chat history from the backend securely
+        const history = await chatService.loadHistory(storedSessionId);
+        if (history.length > 0) {
+           set({ messages: history, hasShownGreeting: true });
+        } else {
+           set({ messages: [], hasShownGreeting: false });
+        }
       },
 
       cancelStream: () => {
@@ -63,7 +70,6 @@ export const useChatStore = create<ChatState>()(
           content,
           role: 'user',
           timestamp: new Date(),
-          context: get().currentContext || undefined,
         };
 
         // Placeholder for streamed assistant response
@@ -80,8 +86,10 @@ export const useChatStore = create<ChatState>()(
           isStreaming: false,
         }));
 
+        const userId = useAppStore.getState().user?.id;
+
         try {
-          for await (const token of streamChat(content, sessionId || undefined, signal)) {
+          for await (const token of streamChat(content, sessionId || undefined, userId, signal)) {
             // First token received — switch from "loading" to "streaming"
             set((state) => {
               const msgs = [...state.messages];
@@ -116,10 +124,6 @@ export const useChatStore = create<ChatState>()(
         set((state) => ({ messages: [...state.messages, message] }));
       },
 
-      setContext: (context) => {
-        set({ currentContext: context });
-      },
-
       setHasShownGreeting: (hasShownGreeting) => {
         set({ hasShownGreeting });
       },
@@ -144,8 +148,8 @@ export const useChatStore = create<ChatState>()(
     {
       name: 'solar-chat-storage',
       partialize: (state) => ({
-        messages: state.messages,
-        hasShownGreeting: state.hasShownGreeting,
+        // We do NOT persist messages or greetings to localStorage anymore, backend handles it
+        // and fresh sessions get fresh greetings.
       }),
     },
   ),

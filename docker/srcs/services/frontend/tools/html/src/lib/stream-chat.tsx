@@ -7,12 +7,13 @@ const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/chat';
 export async function* streamChat(
   message: string,
   sessionId?: string,
+  userId?: string,
   signal?: AbortSignal,
 ): AsyncGenerator<string> {
   const response = await fetch(CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({ message, session_id: sessionId, user_id: userId }),
     signal,
   });
 
