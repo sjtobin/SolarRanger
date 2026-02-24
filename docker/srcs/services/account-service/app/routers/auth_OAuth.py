@@ -24,7 +24,7 @@ GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://localhost")
 
 @router.get("/google")
-def oauth_google_login(redirect_uri: str = f"{FRONTEND_URL}/dashboard"):
+def oauth_google_login(redirect_uri: str = FRONTEND_URL):
 	
 	csrf_state = secrets.token_urlsafe(16)
 	
@@ -66,7 +66,7 @@ def oauth_google_login(redirect_uri: str = f"{FRONTEND_URL}/dashboard"):
 def oauth_google_callback(
 	code: str,
 	request: Request,
-	state: str = f"{FRONTEND_URL}/dashboard",
+	state: str = FRONTEND_URL,
 	db: Session = Depends(get_db)
 	):
 
