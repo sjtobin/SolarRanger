@@ -1,0 +1,219 @@
+*This project has been created as part of the 42 curriculum by iverniho, jbeck, lworden, stobin, tthajan*
+
+# Inception: SolarScout
+
+## Description
+SolarScout is a geospatial research and decision support platform for governments, investors and startups evaluating new solar power plants developments. By leveraging satellite data, it enables users to find optimal locations for building solar power infrastructure.
+
+Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar radiation data in user-selected geopraphic areas. The platform transforms this data into heatmaps to optimize solar panel construction to match regional capacity and seasonal demand. Further development is under way to complement these insights with cross references to other data sets (land prices, grid proximity, transmission infrastructure, terrain and local/regional regulation to build a comprehensive economic and feasability analysis.
+
+
+### Goal
+The purpose of the project is to enable technical and non-technical stakeholders in solar power projects to quickly assess whether a location is promising for development. It achieves these goals by...
+
+- offering a user-friendly and intuitive interface for area selection and job submission
+- fully automating data retrieval from openEO and spatiotemperal analysis
+- providing understandable and usable outputs for feasability analyses and workflow planning
+
+### Overview
+
+#### Project Name: SolarScout
+
+#### Key Features:
+- Interactive map-based area-selection within Germany
+- Parallel job submission to APIs with status polling retrieval of results
+- Simplification of openEO API token creation and update
+- Rendering of local/global radiation heatmap with legend
+- Chat assistant (LLM interface)
+- User management with teams and admins
+- (TBD): Fully compliant with the WCAG accessibility standard ???
+- Available in English, French and German
+
+### MODULES
+#### Major Modules
+- Why you chose this module.
+- What technical challenges it addresses.
+- How it adds value to your project.
+- Why it deserves Major module status (2 points).
+
+
+#### Minor Modules
+- Why you chose this module.
+- What technical challenges it addresses.
+- How it adds value to your project.
+- Why it deserves Minor module status (1 point).
+
+
+
+## Instructions
+
+### Prerequisites
+- Minimum hardware: 
+    - 4 virtual processors, 
+    - 12GB of RAM, 
+    - 60GB of diskspace, 
+- Modern Linux Host (e.g., Ubuntu Server 22.04)
+- Up to date software packages (e.g., via `apt`): 
+    - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
+    - make version >= 4.3
+    - curl version >= 8.5
+    - git version >= 2.4
+    - N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/) above. The remaining prerequisites can be installed with `apt`:
+```bash
+sudo apt update
+sudo apt install make curl git
+```
+
+- The repo must be cloned to your host. Unless stated otherwise, commands are assumed to be run in `bash` from the project root:
+```bash
+git clone https://github.com/HeartThanakorn/SolarScout.git
+cd SolarScout
+```
+
+- a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/services/.env.example` for details)
+- srcs/.secrets folder and files must be present after openEO refresh tokens have been bootstrapped, before full deployment
+- Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
+
+### Deployment
+#### Operational Deployment (docker swarm)
+To obtain the necessary openEO API tokens, the following make commands should be run from a shell at the project root before full deployment:
+
+```bash
+make stack-bootstrap-eo4u
+make stack-bootstrap-cdse
+```
+
+Once the tokens have been stored, the project can be fully deployed:
+
+```bash
+make deploy 
+```
+
+The deployed services can be viewed as a group and their logs can be viewed individually with the following commands:
+
+```bash
+make stack-ps
+make stack-logs SERVICE=name 
+```
+
+Type `make help` to see further related commands.
+
+#### Developer Deployment (docker compose)
+During development, developers may prefer to work with docker compose rather than docker swarm if making modifications and testing patches. The following constitutes a typical developer command sequence:
+
+```bash
+make build-fast
+make compose-up
+make compose-ps
+make compose-logs SERVICE=openeo-worker
+```
+
+More advanced options can be found by inspecting the Makefile or entering the command
+
+```bash
+make help
+```
+
+### Execution
+[any further step-by-step instructions to run the project?]
+1 Navigate to URL of deployed project: [URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
+1 Log in or follow the steps to create an account and then log in
+1 View the map to identify one or more areas you would like to evaluate for solar power potential
+1 Click to select the area of interest on the map
+1 Once the correct area is selected, click the "Analyze" button in the bottom-right corner
+1 The analysis job will be submitted and progress updated beneath the "Analyze" button
+1 Once the job has completed, the corresponding heatmap will be overlayed onto the selected map area
+1 The analysis, summary and associated files are available to view and download in the analysis tab
+1 Repeat the previous steps as necessary
+
+
+## Team Information
+- Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+- Joschka Beck [GitHub](https://github.com/beXxou)
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+- Leon Worden [GitHub](https://github.com/crispPacketTriangle)
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+- Stephen Tobin [GitHub](https://github.com/sjtobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
+  - Project Manager
+    - Scheduling and Organizing team meetings
+    - Tracking progress and deadlines
+    - Ensuring team communication
+  - Developer
+    - Building interface with openEO's APIs
+    - Implementing analyses in collaboration with Thanakorn
+    - Integrating services in collaboration with Leon and all team members 
+
+- Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
+  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
+  Brief description of responsibilities
+
+
+## Project Management:
+- Work Organization:
+Once we had decided on our project topic, we discussed modules likely to match the project well. Each group member selected major modules in which they had prior experience or were enthusiastic about implementing. Initially, team members developed their code in separate directories, before building them into one or more docker containers. As the software matured, team members collaborated to integrate the containers into a single coordinated docker network.
+
+Initially, Thanakorn and Stephen assigned tasks agreed on in meetings to team members via the Kanban board. Subsequently, team members kept track of their own tasks independently, revising, expanding on and updating the status of them as appropriate. 
+
+All team members attended a regular meeting on Fridays to update each other on progress, get input on problems and demonstrate the current state of their modules.
+
+- Project management tools
+For ease and convenience, since our repo is stored on GitHub, we opted to use a *Kanban board connected to GitHub Issues* to manage tasks and worfklow. This kept all of our work and workflow accessible behind a single login.
+
+- Communication channel
+Given that we all regularly use Slack, we opted to use a Slack group chat for our communication. As a back-up communication channel we used [email? Telegram?? WhatsApp???]
+
+
+
+## Technical Stack:
+- Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state), Mapbox, Turf (map selection)
+- Backend: FastAPI (analysis jobs, chat proxy, async support)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot storage)
+- openEO: micromamba/python (geo & openeo auth/job libraries)
+- Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- Particular justifications:
+  - relevant library availability (python)
+  - established reputation for security/usability (nginx)
+  - ...
+  - ...
+
+
+
+## Database Schema (Ivan, Joschka, Leon):
+- Visual representation or description of the database structure.
+- Tables/collections and their relationships.
+- Key fields and data types.
+
+
+
+## Individual Contributions:
+- Detailed breakdown of what each team member contributed.
+- Specific features, modules, or components implemented by each person.
+- Any challenges faced and how they were overcome.
+
+
+
+## Resources
+
+### References
+Newman, S., 20XX, Building Microservices.
+
+https://openeo.org/
+https://www.eo4eu.eu/
+https://dataspace.copernicus.eu/
+https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
+
+### How AI was used
+ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used to...
+- debugging
+- drafting code fixes and documentation 
+- drafting resolutions for complex merge-conflicts 
+- N.B. All suggestions were reviewed and tested before being committed to the repo 
+
+
