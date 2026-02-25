@@ -5,7 +5,7 @@
 ## Description
 SolarScout is a geospatial research and decision support platform for governments, investors and startups evaluating new solar power plants developments. By leveraging satellite data, it enables users to find optimal locations for building solar power infrastructure.
 
-Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar radiation data in user-selected geopraphic areas. The platform transforms this data into heatmaps to optimize solar panel construction to match regional capacity and seasonal demand. Further development is under way to complement these insights with cross references to other data sets (land prices, grid proximity, transmission infrastructure, terrain and local/regional regulation to build a comprehensive economic and feasability analysis.
+Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar radiation data in user-selected geopraphic areas. The platform transforms this data into heatmaps to allow optimization of solar panel construction to match regional capacity and seasonal demand. Further development is under way to complement these insights with cross references to other data sets (land prices, grid proximity, transmission infrastructure, terrain and local/regional regulation) allowing users to build a comprehensive economic and feasability analysis.
 
 
 ### Goal
@@ -29,19 +29,204 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - (TBD): Fully compliant with the WCAG accessibility standard ???
 - Available in English, French and German
 
-### MODULES
-#### Major Modules
+### MAJOR MODULES
+#### Major Module
 - Why you chose this module.
 - What technical challenges it addresses.
 - How it adds value to your project.
 - Why it deserves Major module status (2 points).
 
+#### Frontend & Backend Framework (major: 2 points)
+- Why chosen?
+  - It is required!
+- Technical challenges:
+  - familiarization with frameworks
+  - consistent integration
+  - maintaining compatibility with both VMs and bare metal deployments
+  - reliable domain name resolution across networks
+  - maintaining compose (dev) and stack/swarm (prod) build/deployment profiles
+- Added value:
+  - modularity of code base
+  - ease of maintenance
+- Why major?
+  - core of architecture
+  - both parts are fully framework-based
+  - integration of components is of considerable complexity
 
-#### Minor Modules
+#### Backend as Microservices
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why major?
+  - e
+
+#### Standard User Management and Authentication (major: 2 points)
+- Why chosen?
+  - It is a fundamental requirement for users to be able maintain profiles and save history, results and files.
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why major?
+  - e
+
+#### Advanced Permission Systems (major: 2 points)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why major?
+  - e
+
+#### Advanced Analytics Dashboard (major: 2 points)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why major?
+  - e
+
+#### RAG System (major: 2 points)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why major?
+  - e
+
+
+#### Minor Modules Template
 - Why you chose this module.
 - What technical challenges it addresses.
 - How it adds value to your project.
 - Why it deserves Minor module status (1 point).
+
+#### Remote Authentication with OAuth 2.0 (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
+
+#### 2FA system for users (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
+
+#### User activity analytics and insights dashboard (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
+
+#### Server-Side Rendering (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
+
+#### Support for Multiple Languages (minor: 1 point)
+- Why chosen?
+  - Platform stakeholders are likely not all from Germany. English, German and French covers some of the most likely used languages among stakeholders in a European enterprise.
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - Increases accessibility internationally
+  - d
+- Why minor?
+  - It is an important part of the UI but did not require substantial reworking of the architecture.
+
+#### Support for Additional Browsers (minor: 1 point)
+- Why chosen?
+  - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
+- Technical challenges:
+  - Resolving browser differences and browser-specific error/warnings
+  - c
+- Added value:
+  - Increases potential user base
+  - d
+- Why minor?
+  - It required adjustments to the code base but no major rewrites.
+
+#### GDPR compliance features (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
+
+#### Use an ORM for DB (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
+
+#### Advanced Search (minor: 1 point)
+- Why chosen?
+  - a
+- Technical challenges:
+  - b
+  - c
+- Added value:
+  - c
+  - d
+- Why minor?
+  - e
 
 
 
@@ -51,7 +236,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Minimum hardware: 
     - 4 virtual processors, 
     - 12GB of RAM, 
-    - 60GB of diskspace, 
+    - 20GB of diskspace, 
 - Modern Linux Host (e.g., Ubuntu Server 22.04)
 - Up to date software packages (e.g., via `apt`): 
     - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
@@ -70,7 +255,7 @@ git clone https://github.com/HeartThanakorn/SolarScout.git
 cd SolarScout
 ```
 
-- a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/services/.env.example` for details)
+- a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/.env.example` for details)
 - srcs/.secrets folder and files must be present after openEO refresh tokens have been bootstrapped, before full deployment
 - Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
 
@@ -79,7 +264,7 @@ cd SolarScout
 To obtain the necessary openEO API tokens, the following make commands should be run from a shell at the project root before full deployment:
 
 ```bash
-make stack-bootstrap-eo4u
+make stack-bootstrap-eo4eu
 make stack-bootstrap-cdse
 ```
 
@@ -202,15 +387,17 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 ## Resources
 
 ### References
-Newman, S., 20XX, Building Microservices.
+#### Books
+Newman, S., 2021, Building Microservices. O'Reilly.
 
+#### Websites:
 https://openeo.org/
 https://www.eo4eu.eu/
 https://dataspace.copernicus.eu/
 https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
 
 ### How AI was used
-ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used to...
+ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used for...
 - debugging
 - drafting code fixes and documentation 
 - drafting resolutions for complex merge-conflicts 
