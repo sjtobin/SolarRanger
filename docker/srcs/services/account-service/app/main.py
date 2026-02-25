@@ -30,7 +30,7 @@ app.add_middleware(
         "https://127.0.0.1",
         "https://localhost",        
     ],
-    allow_credentiaddls=True,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
