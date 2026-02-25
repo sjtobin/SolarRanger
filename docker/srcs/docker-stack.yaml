@@ -180,7 +180,7 @@ services:
   chat-bot:
     image: srcs-chat-bot:latest
     environment:
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}"
+      DATABASE_URL: "postgresql://${CHATBOT_DB_USER:-postgres}:${CHATBOT_DB_PASSWORD:-postgres}@chatbot-db:5432/${CHATBOT_DB_NAME:-chatbot_db}"
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
       PINECONE_API_KEY: "${PINECONE_API_KEY}"
       PINECONE_INDEX_NAME: "${PINECONE_INDEX_NAME}"
@@ -188,8 +188,10 @@ services:
       HTTPS_PROXY: "http://squid:3128"
       NO_PROXY: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
     networks:
-      - skynet
-      - squidnet
+      skynet:
+        aliases:
+          - chat-bot
+      squidnet:
     deploy:
       replicas: 1
       restart_policy:
@@ -198,9 +200,9 @@ services:
   chatbot-db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
-      POSTGRES_DB: "${POSTGRES_DB:-chatbot_db}"
+      POSTGRES_USER: "${CHATBOT_DB_USER:-postgres}"
+      POSTGRES_PASSWORD: "${CHATBOT_DB_PASSWORD:-postgres}"
+      POSTGRES_DB: "${CHATBOT_DB_NAME:-chatbot_db}"
     volumes:
       - chatbot_data:/var/lib/postgresql/data
     networks:
