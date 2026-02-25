@@ -5,7 +5,11 @@
  * Actual chat communication is handled via SSE streaming in stream-chat.tsx.
  */
 
-const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/api/chat';
+const RAW_CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/api/chat';
+// Normalize accidental absolute URLs to keep requests same-origin.
+const CHAT_URL = RAW_CHAT_URL.startsWith('http://') || RAW_CHAT_URL.startsWith('https://')
+  ? new URL(RAW_CHAT_URL).pathname
+  : RAW_CHAT_URL;
 
 export const chatService = {
   /**
@@ -42,4 +46,3 @@ export const chatService = {
     }
   }
 };
-
