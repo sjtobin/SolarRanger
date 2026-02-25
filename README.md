@@ -260,14 +260,22 @@ cd SolarScout
 - Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
 
 ### Deployment
-#### Operational Deployment (docker swarm)
-To obtain the necessary openEO API tokens, the following make commands should be run from a shell at the project root before full deployment:
+
+To obtain the necessary openEO API tokens, the following make commands should be run from a shell at the project root before full deployment. If you are deploying the project for full operation, use the following command:
 
 ```bash
-make stack-bootstrap-eo4eu
-make stack-bootstrap-cdse
+make stack-bootstrap
 ```
 
+If you are deploying for smaller scale development, use the following commands:
+
+```bash
+make compose-bootstrap
+```
+
+Then follow either the Operational or Developer deployment instructions below, as appropriate.
+
+#### Operational Deployment (docker swarm)
 Once the tokens have been stored, the project can be fully deployed:
 
 ```bash
@@ -301,15 +309,16 @@ make help
 
 ### Execution
 [any further step-by-step instructions to run the project?]
-1 Navigate to URL of deployed project: [URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
-1 Log in or follow the steps to create an account and then log in
-1 View the map to identify one or more areas you would like to evaluate for solar power potential
-1 Click to select the area of interest on the map
-1 Once the correct area is selected, click the "Analyze" button in the bottom-right corner
-1 The analysis job will be submitted and progress updated beneath the "Analyze" button
-1 Once the job has completed, the corresponding heatmap will be overlayed onto the selected map area
-1 The analysis, summary and associated files are available to view and download in the analysis tab
-1 Repeat the previous steps as necessary
+
+1. Navigate to URL of deployed project: [URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
+1. Log in or follow the steps to create an account and then log in
+1. View the map to identify one or more areas you would like to evaluate for solar power potential
+1. Click to select the area of interest on the map
+1. Once the correct area is selected, click the "Analyze" button in the bottom-right corner
+1. The analysis job will be submitted and progress updated beneath the "Analyze" button
+1. Once the job has completed, the corresponding heatmap will be overlayed onto the selected map area
+1. The analysis, summary and associated files are available to view and download in the analysis tab
+1. Repeat the previous steps as necessary
 
 
 ## Team Information
@@ -387,7 +396,7 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 ## Resources
 
 ### References
-#### Books
+#### Books:
 - Newman, S., 2021, Building Microservices. O'Reilly.
 
 #### Websites:
@@ -396,7 +405,7 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 - https://dataspace.copernicus.eu/
 - https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
 
-### How AI was used
+### How AI was used:
 ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used for...
 - debugging
 - drafting code fixes and documentation 
