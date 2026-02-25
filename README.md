@@ -325,7 +325,7 @@ make help
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-- Stephen Tobin [GitHub](https://github.com/sjtobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
+- Stephen Tobin [GitHub](https://github.com/sjtobin) [GitUP](https://gitup.uni-potsdam.de/tobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
   - Project Manager
     - Scheduling and Organizing team meetings
     - Tracking progress and deadlines
