@@ -189,7 +189,7 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
     networks:
       - skynet
-      - pubnet
+      - squidnet
     deploy:
       replicas: 1
       restart_policy:
@@ -259,6 +259,8 @@ networks:
 volumes:
   openeo_data:
   chatbot_data:
+  postgres_data:
+  media_data:
 
 secrets:
   openeo_eo4eu_refresh_token:
