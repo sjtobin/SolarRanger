@@ -1,48 +1,22 @@
 ## Quickstart (Docker)
 
 ### 1) Prerequisites
-- Docker + Docker Compose plugin installed
-- For stack mode: Docker Swarm available on host
-- `docker/srcs/.env` present and configured (see `docker/srcs/.env.example`)
+- Docker installed (`docker` + `docker compose` commands available)
+- `docker/srcs/.env` created and configured (see `docker/srcs/.env.example`)
 
-### 2) Bootstrap OpenEO tokens (required once per environment)
-From `docker/`:
+### 2) Compose First (single-host dev)
+Run from `docker/`.
 
-```bash
-make stack-bootstrap-eo4eu 
-make stack-bootstrap-cdse
-```
-
-Notes:
-
-- EO4EU uses interactive OIDC auth-code callback on port 1410.
-- Tokens are written to:
-    - `docker/srcs/.secrets/openeo_eo4eu_refresh_token`
-    - `docker/srcs/.secrets/openeo_cdse_refresh_token`
-
-### 3) Deploy stack
+First-time setup (or after Dockerfile/dependency changes):
 
 ```bash
-make deploy
+make build-fast
+make compose-bootstrap-eo4eu
+make compose-bootstrap-cdse
+make compose-up
 ```
 
-### 4) Verify
-
-```bash
-make health
-make logs SERVICE=openeo-worker
-```
-
-Expected:
-
-- stack services show healthy replicas
-- worker logs process jobs without redis/name-resolution errors
-
-———
-
-## Compose (single-host dev)
-
-From `docker/`:
+Daily/dev loop:
 
 ```bash
 make compose-up
@@ -50,33 +24,52 @@ make compose-ps
 make compose-logs SERVICE=openeo-worker
 ```
 
-Bootstrap with compose profile if needed:
+Notes:
+- EO4EU bootstrap uses interactive OIDC callback on `http://localhost:1410/callback`.
+- Tokens are written to:
+  - `docker/srcs/.secrets/openeo_eo4eu_refresh_token`
+  - `docker/srcs/.secrets/openeo_cdse_refresh_token`
+
+### 3) Swarm/Stack (after compose is validated)
+Run from `docker/`:
 
 ```bash
-make compose-bootstrap-eo4eu
-make compose-bootstrap-cdse
+make deploy
 ```
 
-———
+`make deploy` performs: env check, swarm init, overlay network setup, cert generation if missing, build, bootstrap-if-missing, secret upsert, and stack deploy.
+
+Verify:
+
+```bash
+make health
+make stack-logs SERVICE=openeo-worker
+```
+
+Expected:
+- stack services show healthy replicas
+- worker logs process jobs without redis/name-resolution errors
 
 ## Common Ops
 
-- Restart one stack service:
+Compose:
 
 ```bash
-make stack-restart SERVICE=openeo-worker
+make compose-restart SERVICE=openeo-worker
+make compose-down
 ```
 
-- Remove stack:
+Stack:
 
 ```bash
+make stack-ps
+make stack-restart SERVICE=openeo-worker
 make stack-down
 ```
 
-- Full cleanup:
+Cleanup:
 
 ```bash
 make nuke
 ```
-
 

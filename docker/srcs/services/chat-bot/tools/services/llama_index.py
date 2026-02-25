@@ -1,3 +1,4 @@
+import os
 import logging
 from typing import Optional, AsyncGenerator
 from pinecone import Pinecone
@@ -50,13 +51,24 @@ class LlamaIndexService:
         cls._configured = True
         logger.info("LlamaIndex configured successfully")
 
+#    @classmethod
+#    def _get_pinecone_client(cls) -> Pinecone:
+#        """Get or create the Pinecone client."""
+#        if cls._pinecone_client is None:
+#            cls._pinecone_client = Pinecone(api_key=settings.PINECONE_API_KEY)
+#        return cls._pinecone_client
+
     @classmethod
     def _get_pinecone_client(cls) -> Pinecone:
         """Get or create the Pinecone client."""
         if cls._pinecone_client is None:
-            cls._pinecone_client = Pinecone(api_key=settings.PINECONE_API_KEY)
+            proxy_url = os.getenv("HTTPS_PROXY") or os.getenv("https_proxy")
+            cls._pinecone_client = Pinecone(
+                api_key=settings.PINECONE_API_KEY,
+                proxy_url=proxy_url,
+            )
         return cls._pinecone_client
-
+      
     @classmethod
     def get_vector_store(cls) -> PineconeVectorStore:
         """Get the Pinecone vector store."""
