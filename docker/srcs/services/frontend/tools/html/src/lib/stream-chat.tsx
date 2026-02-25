@@ -1,9 +1,15 @@
 const RAW_CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/api/chat';
-// Normalize accidental absolute URLs (e.g. https://127.0.0.1/api/chat)
-// to a relative path so requests stay same-origin (works for :443, :8443, etc.).
-const CHAT_URL = RAW_CHAT_URL.startsWith('http://') || RAW_CHAT_URL.startsWith('https://')
-  ? new URL(RAW_CHAT_URL).pathname
-  : RAW_CHAT_URL;
+
+const normalizeChatUrl = (raw: string): string => {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return new URL(trimmed).pathname || '/api/chat';
+  }
+  const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withSlash === '/chat' ? '/api/chat' : withSlash;
+};
+
+const CHAT_URL = normalizeChatUrl(RAW_CHAT_URL);
 
 /**
  * Stream chat response from the backend via Server-Sent Events.
