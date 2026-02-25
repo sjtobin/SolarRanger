@@ -1,4 +1,9 @@
-const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/chat';
+const RAW_CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/api/chat';
+// Normalize accidental absolute URLs (e.g. https://127.0.0.1/api/chat)
+// to a relative path so requests stay same-origin (works for :443, :8443, etc.).
+const CHAT_URL = RAW_CHAT_URL.startsWith('http://') || RAW_CHAT_URL.startsWith('https://')
+  ? new URL(RAW_CHAT_URL).pathname
+  : RAW_CHAT_URL;
 
 /**
  * Stream chat response from the backend via Server-Sent Events.
