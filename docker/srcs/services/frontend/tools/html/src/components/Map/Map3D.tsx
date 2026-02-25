@@ -25,6 +25,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const { setMap, downloadUrl, overlayBBox, legend } = useMapStore();
 
   useEffect(() => {
@@ -32,7 +33,9 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
 
     const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     if (!token) {
-      console.error("Mapbox token is missing!");
+      const msg = "Mapbox token is missing. Set NEXT_PUBLIC_MAPBOX_TOKEN before frontend build.";
+      console.error(msg);
+      setMapError(msg);
       return;
     }
     mapboxgl.accessToken = token;
@@ -52,6 +55,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     });
 
     map.current.on("load", () => {
+      setMapError(null);
       setMapLoaded(true);
       if (map.current) {
         setMap(map.current);
@@ -79,6 +83,11 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
 
         if (onMapLoad) onMapLoad(map.current);
       }
+    });
+    map.current.on("error", (event) => {
+      const msg = event?.error?.message ?? "Map failed to load.";
+      console.error("Mapbox error:", msg);
+      setMapError(msg);
     });
 
     return () => {
@@ -136,9 +145,14 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   return (
     <div className={`relative w-full h-full ${className}`}>
       <div ref={mapContainer} className="absolute inset-0 w-full h-full rounded-lg" />
-      {!mapLoaded && (
+      {!mapLoaded && !mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm z-10 text-primary">
           <span>{t('loadingMap')}</span>
+        </div>
+      )}
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-background/85 backdrop-blur-sm z-10 text-destructive px-6 text-center">
+          <span>{mapError}</span>
         </div>
       )}
         {legend && (

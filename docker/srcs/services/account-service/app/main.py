@@ -1,10 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.routers import auth, auth_2fa, users, auth_OAuth
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import Base, engine
+from app.database import Base, engine, SessionLocal
 from app.error import validation_exception_handler, http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi import HTTPException
+from sqlalchemy import text
 
 Base.metadata.create_all(bind=engine)
 
@@ -24,8 +24,13 @@ app.mount("/media", StaticFiles(directory="media"), name="media")
 # connect backend with react dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://backend:8000"],
-    allow_credentials=True,
+    allow_origins=[
+        "https://127.0.0.1:8443",
+        "https://localhost:8443",
+        "https://127.0.0.1",
+        "https://localhost",        
+    ],
+    allow_credentiaddls=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -34,3 +39,15 @@ app.include_router(auth.router)
 app.include_router(auth_2fa.router)
 app.include_router(users.router)
 app.include_router(auth_OAuth.router)
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok"}
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"unhealthy: {e}")
+    finally:
+        db.close()
+

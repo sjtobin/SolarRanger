@@ -158,7 +158,7 @@ services:
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
-      - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/api/chat}
+      - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/chat}
     #    volumes:
     #      - ./services/frontend/tools/html:/app
     #      - /app/node_modules
@@ -276,7 +276,7 @@ services:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
     volumes:
-      # - ./account-service/app:/app  # mounted app code for hot reload
+      # - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerfile
       - media_data:/app/media # avatar volume nginx needs also access
       - ./certs/account-service:/certs:ro
     networks:
