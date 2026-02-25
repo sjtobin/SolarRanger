@@ -325,7 +325,7 @@ make help
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
-- Stephen Tobin [GitHub](https://github.com/sjtobin) [GitUP](https://gitup.uni-potsdam.de/tobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
+- Stephen Tobin [GitHub](https://github.com/sjtobin) [GitUP](https://gitup.uni-potsdam.de/tobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/) [ORCiD](https://orcid.org/0000-0002-8229-289X)
   - Project Manager
     - Scheduling and Organizing team meetings
     - Tracking progress and deadlines
@@ -341,17 +341,17 @@ make help
 
 
 ## Project Management:
-- Work Organization:
+### Work Organization:
 Once we had decided on our project topic, we discussed modules likely to match the project well. Each group member selected major modules in which they had prior experience or were enthusiastic about implementing. Initially, team members developed their code in separate directories, before building them into one or more docker containers. As the software matured, team members collaborated to integrate the containers into a single coordinated docker network.
 
 Initially, Thanakorn and Stephen assigned tasks agreed on in meetings to team members via the Kanban board. Subsequently, team members kept track of their own tasks independently, revising, expanding on and updating the status of them as appropriate. 
 
 All team members attended a regular meeting on Fridays to update each other on progress, get input on problems and demonstrate the current state of their modules.
 
-- Project management tools
+### Project management tools
 For ease and convenience, since our repo is stored on GitHub, we opted to use a *Kanban board connected to GitHub Issues* to manage tasks and worfklow. This kept all of our work and workflow accessible behind a single login.
 
-- Communication channel
+### Communication channel
 Given that we all regularly use Slack, we opted to use a Slack group chat for our communication. As a back-up communication channel we used [email? Telegram?? WhatsApp???]
 
 
@@ -388,13 +388,13 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 
 ### References
 #### Books
-Newman, S., 2021, Building Microservices. O'Reilly.
+- Newman, S., 2021, Building Microservices. O'Reilly.
 
 #### Websites:
-https://openeo.org/
-https://www.eo4eu.eu/
-https://dataspace.copernicus.eu/
-https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
+- https://openeo.org/
+- https://www.eo4eu.eu/
+- https://dataspace.copernicus.eu/
+- https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
 
 ### How AI was used
 ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used for...
