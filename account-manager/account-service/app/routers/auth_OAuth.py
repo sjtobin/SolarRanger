@@ -4,10 +4,10 @@ import os
 import requests
 
 from sqlalchemy.orm import Session
-from database import get_db
+from app.database import get_db
 
-from utils import create_access_token
-from models import User
+from app.utils import create_access_token
+from app.models import User
 
 import secrets
 
@@ -21,8 +21,10 @@ GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://localhost")
+
 @router.get("/google")
-def oauth_google_login(redirect_uri: str = "http://localhost:3000/dashboard"):
+def oauth_google_login(redirect_uri: str = FRONTEND_URL):
 	
 	csrf_state = secrets.token_urlsafe(16)
 	
@@ -43,7 +45,7 @@ def oauth_google_login(redirect_uri: str = "http://localhost:3000/dashboard"):
 		key="oauth_state",
 		value=csrf_state,
 		httponly=True,
-		secure=False,  # dev only, True in prod
+		secure=True,  # False --> dev only, True in prod
 		samesite="lax",
 		max_age=300
 	)
@@ -64,7 +66,7 @@ def oauth_google_login(redirect_uri: str = "http://localhost:3000/dashboard"):
 def oauth_google_callback(
 	code: str,
 	request: Request,
-	state: str = "http://localhost:3000/dashboard",
+	state: str = FRONTEND_URL,
 	db: Session = Depends(get_db)
 	):
 
@@ -91,8 +93,8 @@ def oauth_google_callback(
 
 	# Errors should be redirect errors here? JSONResponse for now
 	if not access_token:
-		return JSONResponse({"error": token_data}, status_code=400)
-		#return RedirectResponse(url="http://localhost:3000/login?error=oauth_failed")
+		#return JSONResponse({"error": token_data}, status_code=400)
+		return RedirectResponse(url=f"{FRONTEND_URL}/login?error=oauth_failed")
 
 	# Get user profile
 	userinfo_resp = requests.get(
@@ -106,8 +108,8 @@ def oauth_google_callback(
 	avatar_url = profile.get("picture")
 
 	if not email:
-		return JSONResponse({"error": "No email returned"}, status_code=400)
-		#return RedirectResponse(url="http://localhost:3000/login?error=no_email")
+		#return JSONResponse({"error": "No email returned"}, status_code=400)
+		return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_email")
 
 	# Find or create user
 	user = db.query(User).filter(User.email == email).first()
@@ -140,7 +142,7 @@ def oauth_google_callback(
 		key="auth_token",
 		value=token,
 		httponly=True,
-		secure=False,  # IMPORTANT for HTTP dev
+		secure=True,  # IMPORTANT for HTTP dev --> false
 		samesite="lax",
 		max_age=60*60*24
 	)
