@@ -117,7 +117,14 @@ export function PolygonDrawer({
   onPolygonUpdate,
   onPolygonDelete,
   maxAreaHectares = 1000,
+  // --- OLD BLOCK (kept commented for easy rollback) ---
+  // minAreaHectares = 0.01,
+  // --- END OLD BLOCK ---
+
+  // --- NEW BLOCK ---
+  // Match backend rule: minimum area 0.01 ha + minimum side 5 m.
   minAreaHectares = 0.01,
+  // --- END NEW BLOCK ---
   enabled = true,
 }: PolygonDrawerProps) {
   const drawRef = useRef<MapboxDraw | null>(null);
@@ -254,15 +261,54 @@ export function PolygonDrawer({
         return `${ha.toFixed(2)} ha`;
       };
 
+      // --- OLD BLOCK (kept commented for easy rollback) ---
+      // if (areaHectares < minAreaHectaresRef.current) {
+      //   if (drawRef.current && feature.id) {
+      //     drawRef.current.delete(feature.id as string);
+      //   }
+      //   toast.error('Area too small', {
+      //     description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})`
+      //   });
+      //   return;
+      // }
+      // --- END OLD BLOCK ---
+
+      // --- NEW BLOCK ---
+      // Mirror backend geometry validation:
+      // - minimum area 0.01 ha
+      // - minimum bbox side 5 m (prevents degenerate slivers)
+      const ring = feature.geometry.coordinates[0];
+      const lons = ring.map((c) => c[0]);
+      const lats = ring.map((c) => c[1]);
+      const west = Math.min(...lons);
+      const east = Math.max(...lons);
+      const south = Math.min(...lats);
+      const north = Math.max(...lats);
+      const meanLat = (north + south) / 2;
+      const heightKm = (north - south) * 111.32;
+      const widthKm = (east - west) * 111.32 * Math.cos((meanLat * Math.PI) / 180);
+      const minSideKm = 0.005; // 5 m
+
+      if (heightKm < minSideKm || widthKm < minSideKm) {
+        if (drawRef.current && feature.id) {
+          drawRef.current.delete(feature.id as string);
+        }
+        toast.error('Area shape too narrow', {
+          description: `Minimum side is 5 m (current: ${(widthKm * 1000).toFixed(1)} m × ${(heightKm * 1000).toFixed(1)} m)`,
+        });
+        return;
+      }
+
       if (areaHectares < minAreaHectaresRef.current) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area too small', { 
-          description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})` 
+        toast.error('Area too small', {
+          description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})`,
         });
         return;
       }
+      // --- END NEW BLOCK ---
 
       // Warning for small areas (0.01 - 0.09 ha) where data might be less accurate
       const warningThreshold = 0.09;
