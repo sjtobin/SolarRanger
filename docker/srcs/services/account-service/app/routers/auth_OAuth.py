@@ -45,7 +45,7 @@ def oauth_google_login(redirect_uri: str = FRONTEND_URL):
 		key="oauth_state",
 		value=csrf_state,
 		httponly=True,
-		secure=False,  # dev only, True in prod
+		secure=True,  # dev only, True in prod
 		samesite="lax",
 		max_age=300
 	)
@@ -93,8 +93,8 @@ def oauth_google_callback(
 
 	# Errors should be redirect errors here? JSONResponse for now
 	if not access_token:
-		return JSONResponse({"error": token_data}, status_code=400)
-		#return RedirectResponse(url=f"{FRONTEND_URL}/login?error=oauth_failed")
+		#return JSONResponse({"error": token_data}, status_code=400)
+		return RedirectResponse(url=f"{FRONTEND_URL}/login?error=oauth_failed")
 
 	# Get user profile
 	userinfo_resp = requests.get(
@@ -108,8 +108,8 @@ def oauth_google_callback(
 	avatar_url = profile.get("picture")
 
 	if not email:
-		return JSONResponse({"error": "No email returned"}, status_code=400)
-		#return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_email")
+		#return JSONResponse({"error": "No email returned"}, status_code=400)
+		return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_email")
 
 	# Find or create user
 	user = db.query(User).filter(User.email == email).first()
@@ -142,7 +142,7 @@ def oauth_google_callback(
 		key="auth_token",
 		value=token,
 		httponly=True,
-		secure=False,  # IMPORTANT for HTTP dev
+		secure=True,  # IMPORTANT for HTTP dev
 		samesite="lax",
 		max_age=60*60*24
 	)
