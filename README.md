@@ -38,9 +38,11 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Frontend & Backend Framework (major: 2 points)
 - Why chosen?
-  - It is required!
+  - It is a required module!
+    - Next.js frontend chosen because of familiarity
+    - FastAPI backend chosen for compatibility with other Python backend services
 - Technical challenges:
-  - familiarization with frameworks
+  - familiarization with frameworks (for those unfamiliar)
   - consistent integration
   - maintaining compatibility with both VMs and bare metal deployments
   - reliable domain name resolution across networks
@@ -53,17 +55,19 @@ The purpose of the project is to enable technical and non-technical stakeholders
   - both parts are fully framework-based
   - integration of components is of considerable complexity
 
-#### Backend as Microservices
+#### Backend as Microservices (major: 2 points)
 - Why chosen?
-  - a
+  - Conceptually the platform consists of several clearly distinguishable funcational services. Microservice architecture allows for modularity and clear ownership of these services.
 - Technical challenges:
-  - b
-  - c
+  - Consistent integration of services (esp. regarding network requirements/paths)
+  - Maintaining docker-compose.yaml, docker-stack.yaml and keeping them aligned
 - Added value:
-  - c
-  - d
+  - Ease of bug localization --> easier bug fixes in the long term
+  - Capability of fine-grained allocation of resources when scaling up
 - Why major?
-  - e
+  - The backend consists of one "backend manager" and seven other services (8 services in total)
+  - Each service took substantial work to set up
+  - Combining the services took further collaborative adaptation to ensure each service's requirements were met 
 
 #### Standard User Management and Authentication (major: 2 points)
 - Why chosen?
@@ -103,15 +107,18 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### RAG System (major: 2 points)
 - Why chosen?
-  - a
+  - For many users, having responses to their questions makes for easier interaction with a system
+  - RAG reduces the probability of hallucination, given that LLM responses must be supported a predetermined knowledge base.
 - Technical challenges:
-  - b
-  - c
+  - Ensuring secure network access of the chatbot service to its APIs
+  - ... 
 - Added value:
-  - c
-  - d
+  - Directly relevant response to user questions
+  - Factual grounding for responses to project-related questions
+  - Greater trust (vs. non-RAG LLM) and usability (vs. ordinary documentation)
 - Why major?
-  - e
+  - The chatbot service required construciton of multiple non-trivial processes and components (a, b, c, d, ...)
+  - Integration with other backend and frontend services required substantial adaptation and collaborative work
 
 
 #### Minor Modules Template
@@ -158,15 +165,16 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Server-Side Rendering (minor: 1 point)
 - Why chosen?
-  - a
+  - Initial response is with SSR for speed / responsiveness of site
+  - Selectively applied where it matters most (CSR elsewhere)
 - Technical challenges:
   - b
   - c
 - Added value:
-  - c
-  - d
+  - Faster initial page loading 
+  - Reduction in processing required of client
 - Why minor?
-  - e
+  - It is an enhancement to a single service, not a critical requirement
 
 #### Support for Multiple Languages (minor: 1 point)
 - Why chosen?
@@ -194,7 +202,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### GDPR compliance features (minor: 1 point)
 - Why chosen?
-  - a
+  - It is an essential part of any online service to be provided in the EU
 - Technical challenges:
   - b
   - c
@@ -206,15 +214,15 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Use an ORM for DB (minor: 1 point)
 - Why chosen?
-  - a
+  - Make database access/schema more easily maintainable / developable
 - Technical challenges:
   - b
   - c
 - Added value:
-  - c
+  - More stable, predictable and reliable DB structure
   - d
 - Why minor?
-  - e
+  - It provides more structured DB interactions but is an enhancement / feature of existing modules
 
 #### Advanced Search (minor: 1 point)
 - Why chosen?
