@@ -25,3 +25,10 @@ class User(Base):
 	hashedPassword = Column(String, nullable=True)
 	backupCodes = Column(JSON, nullable=True)
 	totpSecret = Column(String, nullable=True)
+
+
+class	Invite(Base):
+	__tablename__ = "invites"
+
+	email = Column(String, primary_key=True, unique=True, nullable=False)
+	status = Column(String, default="pending", nullable=True)

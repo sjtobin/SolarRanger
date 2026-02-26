@@ -56,6 +56,17 @@ class AppError(Enum):
         "status_code": 400
     }
 
+    INVITE_EMAIL_EXISTS = {
+        "error_key": "invite.email_exists",
+        "message": "User already invited",
+        "status_code": 409
+    }
+
+    USER_EXISTS = {
+        "error_key": "invite.user_exists",
+        "message": "User already registered",
+        "status_code": 409
+    }
 
 
 def validation_exception_handler(request: Request, exc: RequestValidationError):

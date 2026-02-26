@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from routers import auth, auth_2fa, users, auth_OAuth
+from routers import auth, auth_2fa, users, auth_OAuth, team
 from fastapi.middleware.cors import CORSMiddleware
 from database import Base, engine
 from error import validation_exception_handler, http_exception_handler
@@ -34,3 +34,4 @@ app.include_router(auth.router)
 app.include_router(auth_2fa.router)
 app.include_router(users.router)
 app.include_router(auth_OAuth.router)
+app.include_router(team.router)
