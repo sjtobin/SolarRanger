@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from error import AppError, create_error
 from database import get_db
-from models import User
+from models import User, Invite
 from schemas import UserCreate, UserResponse, UserLogin
 from utils import (
 	hash_password,
@@ -51,7 +51,12 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 			AppError.EMAIL_EXISTS,
 			details={"field": "email"}
 		)
-
+	
+	pending_invite = db.query(Invite).filter(Invite.email == user_in.email).first()
+	if pending_invite:
+		pending_invite.status = "finished"
+	db.commit()
+	
 	return user
 
 #-----------------------LOGIN----------------------
