@@ -1,6 +1,7 @@
 from __future__ import annotations
 import os
 import json
+import time
 import redis
 import logging
 from pathlib import Path
@@ -66,6 +67,17 @@ def main():
             continue
 
         job_id = req.job_id
+        current_status = r.hget(f"job:{job_id}", "status")
+        if current_status == "CANCELLED":
+            logger.info(f"Skipping cancelled job_id={job_id} msg_id={msg_id}")
+            ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
+            continue
+
+        now = str(time.time())
+        r.hset(f"job:{job_id}", mapping={
+            "status": "RUNNING",
+            "updated_at": now,
+        })
         job_dir = job_base_dir(req.user_id, job_id)
         job_dir.mkdir(parents=True, exist_ok=True)
 
