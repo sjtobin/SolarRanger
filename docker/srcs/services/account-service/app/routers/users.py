@@ -95,6 +95,32 @@ def upload_avatar(
 	return {"avatarUrl": avatar_url}
 
 
+@router.delete("/me/avatar")
+def remove_avatar(
+	current_user: User = Depends(get_current_user),
+	db: Session = Depends(get_db)
+):
+	if not current_user.avatarUrl:
+		raise HTTPException(status_code=400, detail="No avatar to remove")
+
+	# Delete the file from disk
+	try:
+		parsed_url = urlparse(current_user.avatarUrl)
+		old_filename = os.path.basename(parsed_url.path)
+		old_file_path = UPLOAD_DIR / old_filename
+		if old_file_path.exists() and old_file_path.is_file():
+			old_file_path.unlink()
+	except Exception:
+		pass
+
+	# Clear avatarUrl in DB
+	current_user.avatarUrl = None
+	db.commit()
+	db.refresh(current_user)
+
+	return {"message": "Avatar removed"}
+
+
 @router.delete("/me")
 def delete_account(
 	delete_request: DeleteAccountRequest,

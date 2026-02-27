@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAppStore } from '@/stores/useAppStore';
-import { Camera, Loader2 } from 'lucide-react';
+import { Camera, Loader2, Trash2 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 import { userService } from '@/services/userService';
 import { toast } from 'sonner';
@@ -29,6 +29,7 @@ function ProfileForm() {
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -79,6 +80,21 @@ function ProfileForm() {
     }
   };
 
+  const handleRemoveAvatar = async () => {
+    setIsRemovingAvatar(true);
+    try {
+      await userService.removeAvatar();
+      if (user) setUser({ ...user, avatarUrl: null });
+      setAvatarPreview(null);
+      toast.success(t('profile.avatarRemoved') || 'Avatar removed');
+    } catch (error) {
+      console.error('Avatar remove error:', error);
+      toast.error(t('profile.avatarRemoveError') || 'Failed to remove avatar');
+    } finally {
+      setIsRemovingAvatar(false);
+    }
+  };
+
   const currentAvatar = avatarPreview ?? user?.avatarUrl ?? undefined;
 
   return (
@@ -104,21 +120,34 @@ function ProfileForm() {
                 {user?.fullName ? getInitials(user.fullName) : 'U'}
               </AvatarFallback>
             </Avatar>
-            <button
-              onClick={handleAvatarClick}
-              disabled={isUploadingAvatar}
-              className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-background-dark hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isUploadingAvatar
-                ? <Loader2 className="h-4 w-4 animate-spin" />
-                : <Camera className="h-4 w-4" />
-              }
-            </button>
           </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-sm text-muted-foreground">
-              {t('profile.avatarHint')}
-            </p>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleAvatarClick}
+                disabled={isUploadingAvatar || isRemovingAvatar}
+                className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isUploadingAvatar
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : <Camera className="h-4 w-4" />
+                }
+                {isUploadingAvatar ? 'Uploading...' : t('profile.changeAvatar') || 'Change photo'}
+              </button>
+              {currentAvatar && (
+                <button
+                  onClick={handleRemoveAvatar}
+                  disabled={isRemovingAvatar || isUploadingAvatar}
+                  className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isRemovingAvatar
+                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                    : <Trash2 className="h-4 w-4" />
+                  }
+                  {isRemovingAvatar ? 'Removing...' : t('profile.removeAvatar') || 'Remove'}
+                </button>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground/60">
               JPG, PNG, WEBP accepted
             </p>

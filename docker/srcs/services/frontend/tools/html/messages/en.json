@@ -146,7 +146,11 @@
       "saveSuccess": "Profile updated successfully!",
       "saveError": "Failed to update profile. Please try again.",
       "avatarSuccess": "Avatar updated successfully!",
-      "avatarError": "Failed to upload avatar. Please try again."
+      "avatarError": "Failed to upload avatar. Please try again.",
+      "changeAvatar": "Change photo",
+      "removeAvatar": "Remove photo",
+      "avatarRemoved": "Avatar removed successfully!",
+      "avatarRemoveError": "Failed to remove avatar. Please try again."
     },
     "security": {
       "title": "Security",

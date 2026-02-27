@@ -49,6 +49,23 @@ export const userService = {
   },
 
   /**
+   * Remove avatar and revert to default initials
+   * DELETE /api/v1/users/me/avatar
+   */
+  async removeAvatar(): Promise<void> {
+    const response = await fetch(`${API_URL}/users/me/avatar`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || error.message || 'Failed to remove avatar');
+    }
+  },
+
+
+  /**
    * Delete user account
    * DELETE /api/v1/users/me
    */
