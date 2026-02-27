@@ -66,7 +66,7 @@ def oauth_google_login(redirect_uri: str = FRONTEND_URL):
 def oauth_google_callback(
 	code: str,
 	request: Request,
-	state: str = FRONTEND_URL,
+	state: str,
 	db: Session = Depends(get_db)
 	):
 

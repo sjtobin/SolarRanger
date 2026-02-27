@@ -71,3 +71,6 @@ class InviteResponse(BaseModel):
 	model_config = {
 		"from_attributes": True
 	}
+
+class AdminUpdateUser(BaseModel):
+	role: Optional[str] = None

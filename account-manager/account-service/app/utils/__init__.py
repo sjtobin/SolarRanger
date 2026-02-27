@@ -6,4 +6,4 @@ from .two_factor import (
     generate_backup_codes,
     format_totp_secret_for_display,
 )
-from .auth import get_current_user, get_2fa_user, optional_current_user
+from .auth import get_current_user, get_2fa_user, optional_current_user, get_current_admin
