@@ -5,8 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { DashboardTabs } from '@/components/dashboard/DashboardTabs';
 import { DashboardEmptyState } from '@/components/dashboard/DashboardEmptyState';
 import { SavedAssessmentsList } from '@/components/dashboard/SavedAssessmentsList';
-import { generateMockData, type DashboardData } from '@/services/mockDashboardData';
-import { assessmentService } from '@/services/mockAssessmentService';
+import type { DashboardData } from '@/services/mockDashboardData';
+import { assessmentService } from '@/services/apiAssessmentService';
 import { useMapStore } from '@/stores/useMapStore';
 
 /**
@@ -14,9 +14,9 @@ import { useMapStore } from '@/stores/useMapStore';
  * Falls back to mock data if stats are missing.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapStatsToDashboardData(stats: Record<string, any>, areaHectares: number): DashboardData {
+function mapStatsToDashboardData(stats: Record<string, any>): DashboardData | null {
   const biz = stats?.business;
-  if (!biz) return generateMockData(areaHectares);
+  if (!biz) return null;
 
   const monthly = (biz.monthly ?? []).map((m: { month: string; h_kwh_m2: number; e_kwh: number }) => ({
     month: m.month,           // e.g. "2024-07"
@@ -46,30 +46,54 @@ function mapStatsToDashboardData(stats: Record<string, any>, areaHectares: numbe
 
 export function DashboardContent() {
   const searchParams = useSearchParams();
-  const areaParam = searchParams?.get('area');
+  const idParam = searchParams?.get('id');
   const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean | null>(null);
+  const [savedData, setSavedData] = useState<DashboardData | null>(null);
   const { jobStats, selectedAreaHectares } = useMapStore();
 
-  // Check if user has any saved assessments
+  // Check if user has any saved assessments or load specific assessment
   useEffect(() => {
-    if (!areaParam && !jobStats) {
+    if (idParam) {
+      assessmentService.getById(idParam).then((assessment) => {
+        if (assessment) {
+          // Reconstruct DashboardData from saved flat fields
+          setSavedData({
+            solar: {
+              monthly: [], // We didn't save monthly graph data to DB to save space
+              totalAnnualEnergy: assessment.annualEnergyMWh * 1000,
+              systemSizeKW: assessment.systemSizeKW,
+              peakSunHours: 0,
+              performanceRatio: 82,
+            },
+            financial: {
+              investmentCost: assessment.systemSizeKW * 800, // Approximate
+              annualRevenue: assessment.annualRevenue,
+              paybackPeriod: assessment.paybackYears,
+              roi: 0,
+              co2Savings: assessment.co2SavingsTons,
+            }
+          });
+        }
+      });
+    } else if (!jobStats) {
       assessmentService.list().then((assessments) => {
         setHasSavedAssessments(assessments.length > 0);
       });
     }
-  }, [areaParam, jobStats]);
+  }, [idParam, jobStats]);
 
   // If we have real stats from a completed job — show Dashboard with real data
   if (jobStats && selectedAreaHectares) {
-    const dashboardData = mapStatsToDashboardData(jobStats, selectedAreaHectares);
-    return <DashboardTabs data={dashboardData} areaHectares={selectedAreaHectares} />;
+    const dashboardData = mapStatsToDashboardData(jobStats);
+    if (dashboardData) {
+      return <DashboardTabs data={dashboardData} areaHectares={selectedAreaHectares} />;
+    }
   }
 
-  // If viewing a specific assessment (has area param) — fallback to mock
-  if (areaParam) {
-    const areaSize = parseFloat(areaParam);
-    const dashboardData = generateMockData(areaSize);
-    return <DashboardTabs data={dashboardData} areaHectares={areaSize} />;
+  // If viewing a specific saved assessment
+  if (idParam && savedData) {
+    const areaSize = parseFloat(searchParams?.get('area') || '0');
+    return <DashboardTabs data={savedData} areaHectares={areaSize} />;
   }
 
   // Still loading

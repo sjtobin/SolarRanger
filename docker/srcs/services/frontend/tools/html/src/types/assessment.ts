@@ -107,6 +107,11 @@ export interface CreateAssessmentInput {
   areaHectares: number;
   centerLat: number;
   centerLng: number;
+  systemSizeKW?: number;
+  annualEnergyMWh?: number;
+  annualRevenue?: number;
+  paybackYears?: number;
+  co2SavingsTons?: number;
 }
 
 /**

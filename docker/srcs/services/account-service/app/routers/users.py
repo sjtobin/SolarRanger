@@ -152,3 +152,48 @@ def delete_account(
 	return {"detail": "Account deleted successfully."}
 
 
+
+from typing import List
+from app.models import Assessment
+from app.schemas import AssessmentCreate, AssessmentResponse
+
+@router.get("/me/assessments", response_model=List[AssessmentResponse])
+def get_my_assessments(
+current_user: User = Depends(get_current_user),
+db: Session = Depends(get_db)
+):
+	assessments = db.query(Assessment).filter(Assessment.user_id == current_user.id).all()
+	return assessments
+
+@router.post("/me/assessments", response_model=AssessmentResponse)
+def create_assessment(
+payload: AssessmentCreate,
+current_user: User = Depends(get_current_user),
+db: Session = Depends(get_db)
+):
+	new_assessment = Assessment(
+user_id=current_user.id,
+**payload.model_dump()
+	)
+	db.add(new_assessment)
+	db.commit()
+	db.refresh(new_assessment)
+	return new_assessment
+
+@router.delete("/me/assessments/{assessment_id}")
+def delete_assessment(
+assessment_id: str,
+current_user: User = Depends(get_current_user),
+db: Session = Depends(get_db)
+):
+	assessment = db.query(Assessment).filter(
+Assessment.id == assessment_id, 
+Assessment.user_id == current_user.id
+).first()
+	
+	if not assessment:
+		raise HTTPException(status_code=404, detail="Assessment not found")
+		
+	db.delete(assessment)
+	db.commit()
+	return {"message": "Assessment deleted successfully"}

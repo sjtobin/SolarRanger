@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { MapPin, Trash2, Plus, Loader2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { assessmentService } from '@/services/mockAssessmentService';
+import { assessmentService } from '@/services/apiAssessmentService';
 import { DashboardEmptyState } from './DashboardEmptyState';
 import type { SavedAssessment } from '@/types/assessment';
 

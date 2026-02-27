@@ -56,6 +56,11 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       areaHectares,
       centerLat: lat,
       centerLng: lng,
+      systemSizeKW: data.solar.systemSizeKW,
+      annualEnergyMWh: data.solar.totalAnnualEnergy / 1000,
+      annualRevenue: data.financial.annualRevenue,
+      paybackYears: data.financial.paybackPeriod,
+      co2SavingsTons: data.financial.co2Savings,
     });
 
     setSaving(false);

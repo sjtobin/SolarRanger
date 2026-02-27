@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON
+from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON, Float
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 
@@ -25,3 +25,22 @@ class User(Base):
 	hashedPassword = Column(String, nullable=True)
 	backupCodes = Column(JSON, nullable=True)
 	totpSecret = Column(String, nullable=True)
+
+class Assessment(Base):
+	__tablename__ = "assessments"
+
+	id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+	user_id = Column(UUID(as_uuid=True), index=True, nullable=False)
+	name = Column(String, nullable=False)
+	areaHectares = Column(Float, nullable=False)
+	centerLat = Column(Float, nullable=False)
+	centerLng = Column(Float, nullable=False)
+	
+	systemSizeKW = Column(Float, nullable=False)
+	annualEnergyMWh = Column(Float, nullable=False)
+	annualRevenue = Column(Float, nullable=False)
+	paybackYears = Column(Float, nullable=False)
+	co2SavingsTons = Column(Float, nullable=False)
+	
+	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)

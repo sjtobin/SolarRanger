@@ -1,7 +1,7 @@
 from typing import Union, Literal
 from pydantic import BaseModel
 from urllib.parse import quote
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
@@ -14,6 +14,7 @@ import uuid
 import logging
 import threading
 import ssl
+from utils.auth import get_current_user_id
 
 # ---------------------------------------------------------------------------
 # OPENEO
@@ -162,8 +163,9 @@ def read_root():
 
 
 @app.post("/jobs")
-def create_job(req: JobRequestIn):
-    user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
+def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depends(get_current_user_id)):
+    if not user_id:
+        user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
     job_id = str(uuid.uuid4())
 
     now = str(time.time())

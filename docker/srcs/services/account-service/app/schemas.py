@@ -60,3 +60,32 @@ class UpdateMe(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
 	confirmation: str
+class AssessmentCreate(BaseModel):
+	name: str
+	areaHectares: float
+	centerLat: float
+	centerLng: float
+	systemSizeKW: float
+	annualEnergyMWh: float
+	annualRevenue: float
+	paybackYears: float
+	co2SavingsTons: float
+
+class AssessmentResponse(BaseModel):
+	id: UUID
+	user_id: UUID
+	name: str
+	areaHectares: float
+	centerLat: float
+	centerLng: float
+	systemSizeKW: float
+	annualEnergyMWh: float
+	annualRevenue: float
+	paybackYears: float
+	co2SavingsTons: float
+	createdAt: datetime
+	updatedAt: Optional[datetime]
+
+	model_config = {
+		"from_attributes": True
+	}
