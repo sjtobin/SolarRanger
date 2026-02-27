@@ -3,11 +3,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from app.error import AppError, create_error
-from app.database import get_db
-from app.models import User
-from app.schemas import UserCreate, UserResponse, UserLogin
-from app.utils import (
+from error import AppError, create_error
+from database import get_db
+from models import User, Invite
+from schemas import UserCreate, UserResponse, UserLogin
+from utils import (
 	hash_password,
 	verify_password,
 	create_access_token,
@@ -15,7 +15,7 @@ from app.utils import (
 	get_current_user,
 	optional_current_user
 )
-from app.error import create_error
+from error import create_error
 from datetime import datetime, timezone
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -51,7 +51,12 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 			AppError.EMAIL_EXISTS,
 			details={"field": "email"}
 		)
-
+	
+	pending_invite = db.query(Invite).filter(Invite.email == user_in.email).first()
+	if pending_invite:
+		pending_invite.status = "finished"
+	db.commit()
+	
 	return user
 
 #-----------------------LOGIN----------------------
