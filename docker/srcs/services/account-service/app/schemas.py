@@ -60,3 +60,17 @@ class UpdateMe(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
 	confirmation: str
+
+class InviteCreate(BaseModel):
+	email: EmailStr
+
+class InviteResponse(BaseModel):
+	email: EmailStr
+	status: str
+	
+	model_config = {
+		"from_attributes": True
+	}
+
+class AdminUpdateUser(BaseModel):
+	role: Optional[str] = None
