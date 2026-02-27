@@ -20,6 +20,9 @@ interface MapState {
     local?: { vmin: number | null; vmax: number | null };
     labels?: string[];
   } | null;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  jobStats: Record<string, any> | null;
     
   // Actions
   setMap: (map: MapboxMap | null) => void;
@@ -39,6 +42,8 @@ interface MapState {
       labels?: string[];
     } | null
   ) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setJobStats: (stats: Record<string, any> | null) => void;
 }
 
 // Map configuration constants (Germany-centric)
@@ -61,6 +66,7 @@ const initialState = {
   jobStatus: null,
   overlayBBox: null,
   legend: null,
+  jobStats: null,
 };
 
 export const useMapStore = create<MapState>((set) => ({
@@ -78,6 +84,7 @@ export const useMapStore = create<MapState>((set) => ({
   setDownloadUrl: (downloadUrl) => set({ downloadUrl }),
   setOverlayBBox: (overlayBBox) => set({ overlayBBox }),
   setLegend: (legend) => set({ legend }),
+  setJobStats: (jobStats) => set({ jobStats }),
 
   resetMap: () => set(initialState),
 }));
