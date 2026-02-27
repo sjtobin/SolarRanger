@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 
 from utils import create_access_token
-from models import User
+from app.models import User
 
 import secrets
 

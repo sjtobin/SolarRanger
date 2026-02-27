@@ -6,7 +6,7 @@ from database import get_db
 from utils import (
 	get_current_admin
 )
-from models import User
+from app.models import User
 from uuid import UUID
 from urllib.parse import urlparse
 import os
