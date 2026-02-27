@@ -7,6 +7,7 @@ from database import Base
 
 class User(Base):
 	__tablename__ = "users"
+	__table_args__ = {"extend_existing": True} 
 
 	id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 	email = Column(String, unique=True, nullable=False)
@@ -29,6 +30,7 @@ class User(Base):
 
 class	Invite(Base):
 	__tablename__ = "invites"
+	__table_args__ = {'extend_existing': True}
 
 	email = Column(String, primary_key=True, unique=True, nullable=False)
 	status = Column(String, default="pending", nullable=True)

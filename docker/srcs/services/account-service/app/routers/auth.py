@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from error import AppError, create_error
 from database import get_db
-from models import User, Invite
+from app.models import User, Invite
 from schemas import UserCreate, UserResponse, UserLogin
 from utils import (
 	hash_password,

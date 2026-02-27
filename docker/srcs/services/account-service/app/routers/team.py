@@ -9,7 +9,7 @@ from schemas import UserResponse, InviteCreate, InviteResponse, DeleteAccountReq
 from utils import (
 	get_current_user
 )
-from models import User, Invite
+from app.models import User, Invite
 
 
 router = APIRouter(prefix="/api/v1/team", tags=["team"])
