@@ -8,9 +8,6 @@ import { useMapStore, MAP_CONFIG } from '@/stores/useMapStore';
 import type { Polygon, Feature } from 'geojson';
 import { toast } from 'sonner';
 
-// Import Mapbox Draw CSS
-import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
-
 export interface PolygonDrawerProps {
   map: mapboxgl.Map;
   onPolygonComplete?: (polygon: Polygon, areaHectares: number) => void;
