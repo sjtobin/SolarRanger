@@ -4,7 +4,7 @@ import type {
   IAssessmentService 
 } from '@/types/assessment';
 
-const API_BASE = '/api/account/users/me/assessments';
+const API_BASE = '/api/v1/users/me/assessments';
 
 class ApiAssessmentService implements IAssessmentService {
   async list(): Promise<SavedAssessment[]> {

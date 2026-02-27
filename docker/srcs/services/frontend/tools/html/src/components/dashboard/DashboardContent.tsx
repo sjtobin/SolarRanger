@@ -8,6 +8,7 @@ import { SavedAssessmentsList } from '@/components/dashboard/SavedAssessmentsLis
 import type { DashboardData } from '@/services/mockDashboardData';
 import { assessmentService } from '@/services/apiAssessmentService';
 import { useMapStore } from '@/stores/useMapStore';
+import { Loader2 } from 'lucide-react';
 
 /**
  * Maps real stats from openeo-worker result.json to DashboardData.
@@ -47,42 +48,60 @@ function mapStatsToDashboardData(stats: Record<string, any>): DashboardData | nu
 export function DashboardContent() {
   const searchParams = useSearchParams();
   const idParam = searchParams?.get('id');
-  const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean | null>(null);
+  
+  const [loading, setLoading] = useState(true);
+  const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean>(false);
   const [savedData, setSavedData] = useState<DashboardData | null>(null);
   const { jobStats, selectedAreaHectares } = useMapStore();
 
-  // Check if user has any saved assessments or load specific assessment
   useEffect(() => {
-    if (idParam) {
-      assessmentService.getById(idParam).then((assessment) => {
-        if (assessment) {
-          // Reconstruct DashboardData from saved flat fields
-          setSavedData({
-            solar: {
-              monthly: [], // We didn't save monthly graph data to DB to save space
-              totalAnnualEnergy: assessment.annualEnergyMWh * 1000,
-              systemSizeKW: assessment.systemSizeKW,
-              peakSunHours: 0,
-              performanceRatio: 82,
-            },
-            financial: {
-              investmentCost: assessment.systemSizeKW * 800, // Approximate
-              annualRevenue: assessment.annualRevenue,
-              paybackPeriod: assessment.paybackYears,
-              roi: 0,
-              co2Savings: assessment.co2SavingsTons,
-            }
-          });
+    async function loadDashboard() {
+      setLoading(true);
+      try {
+        if (idParam) {
+          const assessment = await assessmentService.getById(idParam);
+          if (assessment) {
+            setSavedData({
+              solar: {
+                monthly: [],
+                totalAnnualEnergy: assessment.annualEnergyMWh * 1000,
+                systemSizeKW: assessment.systemSizeKW,
+                peakSunHours: 0,
+                performanceRatio: 82,
+              },
+              financial: {
+                investmentCost: assessment.systemSizeKW * 800,
+                annualRevenue: assessment.annualRevenue,
+                paybackPeriod: assessment.paybackYears,
+                roi: 0,
+                co2Savings: assessment.co2SavingsTons,
+              }
+            });
+          }
         }
-      });
-    } else if (!jobStats) {
-      assessmentService.list().then((assessments) => {
-        setHasSavedAssessments(assessments.length > 0);
-      });
-    }
-  }, [idParam, jobStats]);
 
-  // If we have real stats from a completed job — show Dashboard with real data
+        // Always fetch the list so we know whether to show the list page or the empty state
+        const assessments = await assessmentService.list();
+        setHasSavedAssessments(assessments.length > 0);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadDashboard();
+  }, [idParam]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // 1. If we have real stats from a newly completed job, show it
   if (jobStats && selectedAreaHectares) {
     const dashboardData = mapStatsToDashboardData(jobStats);
     if (dashboardData) {
@@ -90,23 +109,18 @@ export function DashboardContent() {
     }
   }
 
-  // If viewing a specific saved assessment
+  // 2. If viewing a specific saved assessment via URL param
   if (idParam && savedData) {
     const areaSize = parseFloat(searchParams?.get('area') || '0');
     return <DashboardTabs data={savedData} areaHectares={areaSize} />;
   }
 
-  // Still loading
-  if (hasSavedAssessments === null) {
-    return null;
-  }
-
-  // Has saved assessments - show list
+  // 3. User has saved assessments, show the list
   if (hasSavedAssessments) {
     return <SavedAssessmentsList />;
   }
 
-  // No saved assessments - show empty state
+  // 4. No job running, no URL param, no saved assessments -> show Empty State
   return <DashboardEmptyState />;
 }
 
