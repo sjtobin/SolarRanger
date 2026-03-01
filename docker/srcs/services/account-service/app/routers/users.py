@@ -1,12 +1,8 @@
 from fastapi import APIRouter, Depends, Request, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
 from pathlib import Path
-import shutil
-import uuid
 from PIL import Image, UnidentifiedImageError
 from urllib.parse import urlparse
-import os
-
 from app.database import get_db
 from app.schemas import UpdateMe, UserResponse, DeleteAccountRequest
 from app.utils import (
@@ -14,10 +10,52 @@ from app.utils import (
 )
 from app.models import User
 
+import shutil
+import uuid
+import threading
+import os
+import redis
+
+# TODO: add deps: redis, threading
+
+# -------------------------------------------------------
+# INIT REDIS
+# -------------------------------------------------------
+
+REDIS_HOST = os.getenv("REDIS_HOST", "redis")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
+REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "/certs/ca.crt")
+
+redis_kwargs = {
+    "host": REDIS_HOST,
+    "port": REDIS_PORT,
+    "decode_responses": True,
+    "ssl": True,
+    "ssl_ca_cests": REDIS_CA_CERT,
+}
+
+# create python object to talk to redis server
+r = redis.Redis(**redis_kwargs)
+
+# REDIS_RESULT_STREAM defaults to gdpr:delete
+RESULT_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
+
+# TODO: complete account-service delet job poller
+# all services should poll for this job. However, the job should not be deleted
+# rather the service should inform backend of completed job or else error
+def _delete_request_poller():
+    pass
+
+# -------------------------------------------------------
+# ROUTES TO USER MANAGEMENT
+# -------------------------------------------------------
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
+# -------------------------------------------------------
 # UPDATE PROFILE
+# -------------------------------------------------------
 
 @router.patch("/me", response_model=UserResponse)
 def update_me(
@@ -35,7 +73,9 @@ def update_me(
 
 	return current_user
 
+# -------------------------------------------------------
 # UPLOAD AVATAR
+# -------------------------------------------------------
 
 UPLOAD_DIR = Path("media/avatars")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -95,6 +135,17 @@ def upload_avatar(
 	return {"avatarUrl": avatar_url}
 
 
+# -------------------------------------------------------
+# POLL REDIS FOR GDPR DELETE REQUESTS
+# -------------------------------------------------------
+
+@router.on_event("startup")
+def start_delete_request_poller():
+    t = threading.Thread(target=_delete_request_poller, daemon=True)
+    t.start()
+
+# TODO: DeleteAccountRequest redundant - handled by backend endpoint
+# replace with loop that polls redis
 @router.delete("/me")
 def delete_account(
 	delete_request: DeleteAccountRequest,
