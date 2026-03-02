@@ -1,7 +1,7 @@
 from typing import Union, Literal
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from urllib.parse import quote
-from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -14,7 +14,6 @@ import uuid
 import logging
 import threading
 import ssl
-
 
 # ---------------------------------------------------------------------------
 # INIT REDIS
@@ -47,6 +46,7 @@ r = redis.Redis(**redis_kwargs)
 # backend can poll for completed jobs
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 GDPR_DELETE_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
+GDPR_DELETE_STATUS_HASH = "gdpr:delete:status"
 logger = logging.getLogger("backend")
 
 
@@ -112,22 +112,27 @@ def _result_stream_poller():
 # GDPR JOBS
 # ---------------------------------------------------------------------------
 
+# rather create service names from env var
+SERVICE_NAMES = ["service-a", "service-b", "service-c"] 
+
 def _gdpr_delete_poller():
     while True:
         try:
-            # get list of pending entry_ids
-            pending = r.xpending(GDPR_DELETE_STREAM,
-                             "gdpr-delete-workers", min="-", max="+", count=100)
-            still_pending_ids = {msg["message_id"] for msg in pending}
-
             # get all jobs
-            all_jobs = r.hgetall("gdpr:delete:jobs")
+            all_jobs = r.hgetall(GDPR_DELETE_STATUS_HASH)
+        
+            # check all current jobs for completion
+            # extract entry_id and remaining services
+            for entry_id_bytes, remaining_bytes in all_jobs.items():
+                entry_id = entry_id_bytes.decode()
+                remaining = int(remaining_bytes)
 
-            for entry_id, user_id in all_jobs.items():
-                if entry_id not in still_pending_ids:
-                    logger.info(f"GDPR deletion completed: user {user_id}")
-                    # notify frontend
-                    r.hdel("gdpr:delete:jobs", entry_id)
+                # if all services deletion complete
+                if remaining <= 0:
+                    r.hdel(GDPR_DELETE_STATUS_HASH, entry_id)
+                    r.xdel(GDPR_DELETE_STREAM, entry_id)
+                    logger.info(f"GDPR deletion completed:job {entry_id}")
+                    # TODO: inform frontend job done
 
         except Exception as exp:
             logger.exception("_gdpr_delete_poller error: %s", exp)
@@ -150,7 +155,7 @@ app.add_middleware(
 
 
 # ---------------------------------------------------------------------------
-# CREATE PYTHON CLASSES TO REPRESENT JSON STRUCTURES RECEIVED OVER HTTP
+# PYTHON CLASSES TO REPRESENT JSON STRUCTURES RECEIVED OVER HTTP
 # ---------------------------------------------------------------------------
 
 class BBox(BaseModel):
@@ -190,16 +195,6 @@ class JobRequestIn(BaseModel):
 # ---------------------------------------------------------------------------
 # ROUTES
 # ---------------------------------------------------------------------------
-
-# TODO: have all services depend on backend otherwise potentially
-# polling for non existent service
-@app.on_event("startup")
-def create_gdpr_deletion_service():
-    try:
-        r.xgroup_create("gdpr:delete", "gdpr-delete-workers", id="$", mkstream=True)
-    except redis.exceptions.ResponseError as e:
-        if "BUSYGROUP" not in str(e):
-            raise
 
 @app.on_event("startup")
 def start_result_poller():
@@ -407,28 +402,41 @@ def cancel_job(job_id: str):
 
     return {"job_id": job_id, "status": "CANCELLED"}
 
+# <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< CREATE DELETE JOB
 # TODO: move DeleteDataRequest schema somewhere more sensible
 class DeleteDataRequest(BaseModel):
 	confirmation: str
 
+# current_user.id - actual user id to delete
+# entry_id - what workers use to acknowledge
+# STATUS_HASH - updated with the number of services still to process job
+# SERVICE_NAMES - all the services that will consume job
 
 @app.delete("/me")
 def delete_account(
-        delete_request: DeleteDataRequest
-        # current_user: User = Depends(get_current_user),
-        ):
+        delete_request: DeleteDataRequest,
+        current_user: User = Depends(get_current_user), # copy over this method from account service?
+        ):                                              # backend not currently aware of user_id
     if delete_request.confirmation != "DELETE":
         raise HTTPException(
                 status_code=400,
                 detail="You must type DELETE to confirm deletion."
                 )
-    r.xadd(GDPR_DELETE_STREAM, {"user_id": delete_request.user_id})
+    # add deletion job to stream
+    entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": current_user.id})
+    
+    # create status counter for all services to track delete completion
+    r.hset(GDPR_DELETE_STATUS_HASH, entry_id, len(SERVICE_NAMES))
+
     return {"detail": "Deleting all user data..."}
-        
+# >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>< 
+
 # ---------------------------------------------------------------------------
 # CHATBOT
 # ---------------------------------------------------------------------------
 
+# TODO: order by category, e.g. schema, routes, etc, or by service
+# current code organisation is inconsistent 
 CHATBOT_URL = os.getenv("CHATBOT_URL", "http://chat-bot:3232")
 _chatbot_client: httpx.AsyncClient | None = None
 
