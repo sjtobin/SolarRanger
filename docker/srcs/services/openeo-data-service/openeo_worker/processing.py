@@ -91,7 +91,12 @@ def run_solar_potential_job(
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
     def fetch_cloud():
-        return processor.get_cloud_coverage_grid(bbox_fetch_4326, start_date, end_date)
+        return processor.get_cloud_coverage_grid(
+            bbox_fetch_4326,
+            start_date,
+            end_date,
+            cancel_checker=is_cancelled,
+        )
 
     def fetch_radiation():
         return processor.get_solar_radiation_grid(

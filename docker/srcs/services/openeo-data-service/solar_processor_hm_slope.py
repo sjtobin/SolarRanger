@@ -1008,7 +1008,8 @@ class SolarDataProcessor:
         bbox: Tuple[float, float, float, float],
         start_date: str,
         end_date: str,
-        resolution: int = 1000
+        resolution: int = 1000,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
         Fetch cloud coverage data from Sentinel-2
@@ -1055,11 +1056,121 @@ class SolarDataProcessor:
 
         result_pct = clear_percentage.apply(multiply_100)
 
-        # Save and download
+        # Build explicit batch job to track remote job id and support cancellation.
         result_cube = result_pct.save_result(format="GTiff")
+        process_graph = result_cube.flat_graph()
+        unique_title = f"S2 cloud coverage {start_date} to {end_date} [{uuid.uuid4()}]"
 
-        with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
-            self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+        def _create_and_recover_job_id(title_value: str) -> str | None:
+            response_local = self.s2_conn.post(
+                "/jobs",
+                json={
+                    "process": {"process_graph": process_graph},
+                    "title": title_value,
+                    "description": "Sentinel-2 cloud coverage",
+                },
+                expected_status=[201, 202, 204],
+            )
+
+            jid = response_local.headers.get("OpenEO-Identifier")
+            if not jid:
+                location = response_local.headers.get("Location", "")
+                if "/jobs/" in location:
+                    jid = location.split("/jobs/")[-1].split("/")[0].split("?")[0]
+
+            if not jid:
+                try:
+                    resp_json = response_local.json()
+                    jid = resp_json.get("id") or resp_json.get("job_id")
+                except Exception:
+                    pass
+
+            if not jid:
+                # CDSE usually returns proper id/location, but keep a defensive fallback.
+                jobs = self.s2_conn.list_jobs()
+                jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
+                for j in jobs_iter:
+                    if j.get("title") == title_value and j.get("id"):
+                        jid = j["id"]
+                        break
+
+            return jid
+
+        job_id = _create_and_recover_job_id(unique_title)
+        if not job_id:
+            raise RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
+
+        self.s2_conn.post(f"/jobs/{job_id}/results", json={}, expected_status=[201, 202, 204])
+
+        max_wait = 3600
+        poll_interval = 10
+        waited = 0
+        while waited < max_wait:
+            if cancel_checker and cancel_checker():
+                try:
+                    self.s2_conn.delete(
+                        f"/jobs/{job_id}",
+                        expected_status=[200, 202, 204, 404],
+                    )
+                    print(f"  Cancelled remote CDSE job: {job_id}")
+                except Exception as e:
+                    print(f"  Warning: remote CDSE cancel for {job_id} failed: {e}")
+                raise RuntimeError("Job cancelled by user")
+
+            status_resp = self.s2_conn.get(f"/jobs/{job_id}")
+            status_data = status_resp.json()
+            status = status_data.get("status")
+            if status == "finished":
+                break
+            if status in ["error", "canceled"]:
+                error_logs = status_data.get("logs", [])
+                raise RuntimeError(f"CDSE cloud job {status}. Logs: {error_logs}")
+            time.sleep(poll_interval)
+            waited += poll_interval
+
+        if waited >= max_wait:
+            raise RuntimeError("CDSE cloud job timed out after 3600s")
+
+        results_resp = self.s2_conn.get(f"/jobs/{job_id}/results")
+        results = results_resp.json()
+        assets = results.get("assets", {}) or {}
+        download_url = None
+        for asset_name, asset_info in assets.items():
+            href = asset_info.get("href")
+            asset_type = (asset_info.get("type") or "").lower()
+            if href and ("tiff" in asset_type or asset_name.lower().endswith((".tif", ".tiff"))):
+                download_url = href
+                break
+        if not download_url:
+            links = results.get("links", []) or []
+            for l in links:
+                href = l.get("href")
+                ltype = (l.get("type") or "").lower()
+                if not href:
+                    continue
+                if "tiff" in ltype or href.lower().endswith((".tif", ".tiff")):
+                    download_url = href
+                    break
+                if "results" in href:
+                    download_url = href
+                    break
+        if not download_url:
+            raise RuntimeError("CDSE cloud job finished but no downloadable result URL found")
+
+        with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as tmp:
+            r = self._http_get_with_retry(
+                download_url,
+                retries=3,
+                base_delay=2.0,
+                stream=True,
+                allow_redirects=True,
+                timeout=300,
+            )
+            with open(tmp.name, "wb") as f:
+                for chunk in r.iter_content(chunk_size=8192):
+                    if chunk:
+                        f.write(chunk)
+
             # Read with rasterio
             with rasterio.open(tmp.name) as src:
                 arr = src.read(1).astype(float)
@@ -1068,7 +1179,6 @@ class SolarDataProcessor:
                 if src.nodata is not None:
                     arr[arr == src.nodata] = np.nan
 
-        # Clean up
         Path(tmp.name).unlink()
 
         # Clip to valid percentage range (0-100)
