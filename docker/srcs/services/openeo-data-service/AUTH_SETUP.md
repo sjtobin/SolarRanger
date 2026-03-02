@@ -1,6 +1,6 @@
 # OpenEO refresh-token authentication (device flow) for containers
 
-SolarScout uses **OpenID Connect (OIDC) refresh tokens** (no passwords on disk) for headless worker authentication. Password authentication needs to be repeated once weekly.
+SolarScout uses **OpenID Connect (OIDC) refresh tokens** (no passwords on disk) for headless worker authentication.
 
 ## Bootstrap tokens (one-time, interactive)
 Log into your server using `ssh`. Then open a tunnel to forward authentication to the server:
