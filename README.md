@@ -36,16 +36,15 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - How it adds value to your project.
 - Why it deserves Major module status (2 points).
 
-#### Frontend & Backend Framework (major: 2 points)
+#### Frontend & Backend Framework (major: 2 points) -- Stephen
 - Why chosen?
   - It is a required module!
     - Next.js frontend chosen because of familiarity
-    - FastAPI backend chosen for compatibility with other Python backend services
+    - FastAPI backend chosen for ease of use and Python base (cf. other backend services)
 - Technical challenges:
   - familiarization with frameworks (for those unfamiliar)
   - consistent integration
   - maintaining compatibility with both VMs and bare metal deployments
-  - reliable domain name resolution across networks
   - maintaining compose (dev) and stack/swarm (prod) build/deployment profiles
 - Added value:
   - modularity of code base
@@ -55,7 +54,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
   - both parts are fully framework-based
   - integration of components is of considerable complexity
 
-#### Backend as Microservices (major: 2 points)
+#### Backend as Microservices (major: 2 points) -- Leon
 - Why chosen?
   - Conceptually the platform consists of several clearly distinguishable funcational services. Microservice architecture allows for modularity and clear ownership of these services.
 - Technical challenges:
@@ -64,12 +63,14 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Added value:
   - Ease of bug localization --> easier bug fixes in the long term
   - Capability of fine-grained allocation of resources when scaling up
+  - Allows for scaling up at a later date
+  - Facilitates independent development of features
 - Why major?
   - The backend consists of one "backend manager" and seven other services (8 services in total)
   - Each service took substantial work to set up
   - Combining the services took further collaborative adaptation to ensure each service's requirements were met 
 
-#### Standard User Management and Authentication (major: 2 points)
+#### Standard User Management and Authentication (major: 2 points) -- Joschka
 - Why chosen?
   - It is a fundamental requirement for users to be able maintain profiles and save history, results and files.
 - Technical challenges:
@@ -81,7 +82,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why major?
   - e
 
-#### Advanced Permission Systems (major: 2 points)
+#### Advanced Permission Systems (major: 2 points) -- Joschka
 - Why chosen?
   - a
 - Technical challenges:
@@ -93,7 +94,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why major?
   - e
 
-#### Advanced Analytics Dashboard (major: 2 points)
+#### Advanced Analytics Dashboard (major: 2 points) - Thanakorn
 - Why chosen?
   - a
 - Technical challenges:
@@ -105,7 +106,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why major?
   - e
 
-#### RAG System (major: 2 points)
+#### RAG System (major: 2 points) -- Ivan
 - Why chosen?
   - For many users, having responses to their questions makes for easier interaction with a system
   - RAG reduces the probability of hallucination, given that LLM responses must be supported a predetermined knowledge base.
@@ -127,7 +128,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - How it adds value to your project.
 - Why it deserves Minor module status (1 point).
 
-#### Remote Authentication with OAuth 2.0 (minor: 1 point)
+#### Remote Authentication with OAuth 2.0 (minor: 1 point) -- Joschka
 - Why chosen?
   - a
 - Technical challenges:
@@ -139,7 +140,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - e
 
-#### 2FA system for users (minor: 1 point)
+#### 2FA system for users (minor: 1 point) -- Joschka
 - Why chosen?
   - a
 - Technical challenges:
@@ -151,7 +152,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - e
 
-#### User activity analytics and insights dashboard (minor: 1 point)
+#### User activity analytics and insights dashboard (minor: 1 point) ????? Maybe not....
 - Why chosen?
   - a
 - Technical challenges:
@@ -163,7 +164,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - e
 
-#### Server-Side Rendering (minor: 1 point)
+#### Server-Side Rendering (minor: 1 point) -- Thanakorn
 - Why chosen?
   - Initial response is with SSR for speed / responsiveness of site
   - Selectively applied where it matters most (CSR elsewhere)
@@ -176,7 +177,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - It is an enhancement to a single service, not a critical requirement
 
-#### Support for Multiple Languages (minor: 1 point)
+#### Support for Multiple Languages (minor: 1 point) -- Thanakorn
 - Why chosen?
   - Platform stakeholders are likely not all from Germany. English, German and French covers some of the most likely used languages among stakeholders in a European enterprise.
 - Technical challenges:
@@ -188,7 +189,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - It is an important part of the UI but did not require substantial reworking of the architecture.
 
-#### Support for Additional Browsers (minor: 1 point)
+#### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
   - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
 - Technical challenges:
@@ -200,7 +201,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - It required adjustments to the code base but no major rewrites.
 
-#### GDPR compliance features (minor: 1 point)
+#### GDPR compliance features (minor: 1 point) -- Leon
 - Why chosen?
   - It is an essential part of any online service to be provided in the EU
 - Technical challenges:
@@ -212,7 +213,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - e
 
-#### Use an ORM for DB (minor: 1 point)
+#### Use an ORM for DB (minor: 1 point) -- Joschka, Ivan
 - Why chosen?
   - Make database access/schema more easily maintainable / developable
 - Technical challenges:
@@ -224,9 +225,9 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why minor?
   - It provides more structured DB interactions but is an enhancement / feature of existing modules
 
-#### Advanced Search (minor: 1 point)
+#### Advanced Search (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - a
+  - Find team members for big teams (filter/pagination)
 - Technical challenges:
   - b
   - c
