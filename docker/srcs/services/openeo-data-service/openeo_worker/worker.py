@@ -134,6 +134,14 @@ def main():
 
         except Exception as e:
             msg = str(e)
+
+            # If user cancelled while job was running, keep CANCELLED state and do not overwrite to FAILED.
+            current_status = r.hget(f"job:{job_id}", "status")
+            if current_status == "CANCELLED":
+                logger.info(f"Job cancelled during processing job_id={job_id} msg_id={msg_id}")
+                ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
+                continue
+
             logger.exception(f"Job FAILED job_id={job_id} msg_id={msg_id} err={msg}")
 
             jr = JobResult(

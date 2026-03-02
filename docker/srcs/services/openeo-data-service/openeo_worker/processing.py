@@ -3,6 +3,8 @@ import time
 import logging
 import concurrent.futures
 import numpy as np
+import os
+import redis
 
 from pathlib import Path
 from datetime import date
@@ -16,6 +18,24 @@ from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
 from solar_processor_hm_slope import SolarDataProcessor
 
 logger = logging.getLogger(__name__)
+
+
+def _build_cancel_checker(job_id: str):
+    redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
+    redis_ca_cert = os.getenv("REDIS_CA_CERT", "")
+    redis_kwargs = {"decode_responses": True}
+    if redis_url.startswith("rediss://") and redis_ca_cert:
+        redis_kwargs["ssl_ca_certs"] = redis_ca_cert
+    r = redis.Redis.from_url(redis_url, **redis_kwargs)
+
+    def _is_cancelled() -> bool:
+        try:
+            return r.hget(f"job:{job_id}", "status") == "CANCELLED"
+        except Exception as exc:
+            logger.warning("Cancel check failed for job_id=%s: %s", job_id, exc)
+            return False
+
+    return _is_cancelled
 
 def _default_time_range():
     # MVP default if backend-manager doesn't provide a time range yet
@@ -52,6 +72,7 @@ def run_solar_potential_job(
     fetch_concurrency = max(1, min(int(options.get("fetch_concurrency", 3)), 3))
     provider_delay_seconds = float(options.get("provider_delay_seconds", 0.0))
     write_geotiff = bool(options.get("write_geotiff", False))
+    is_cancelled = _build_cancel_checker(job_id)
 
     tr = options.get("time_range") or {}
     if tr.get("start_date") and tr.get("end_date"):
@@ -73,7 +94,12 @@ def run_solar_potential_job(
         return processor.get_cloud_coverage_grid(bbox_fetch_4326, start_date, end_date)
 
     def fetch_radiation():
-        return processor.get_solar_radiation_grid(bbox_fetch_4326, start_date, end_date)
+        return processor.get_solar_radiation_grid(
+            bbox_fetch_4326,
+            start_date,
+            end_date,
+            cancel_checker=is_cancelled,
+        )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=fetch_concurrency) as ex:
         futs = {

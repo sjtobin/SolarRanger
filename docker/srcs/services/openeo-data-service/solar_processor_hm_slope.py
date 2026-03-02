@@ -25,7 +25,7 @@ from requests.exceptions import RequestException
 from openeo.rest import OpenEoApiError
 from rasterio.transform import from_bounds
 from contextily import add_basemap, providers
-from typing import Tuple, Optional, Dict, Any
+from typing import Tuple, Optional, Dict, Any, Callable
 from rasterio.warp import reproject, Resampling
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -609,7 +609,8 @@ class SolarDataProcessor:
         resolution: int = 1000,
         target_shape=None,
         target_transform=None,
-        target_crs=None
+        target_crs=None,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
         Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m²/day).
@@ -742,6 +743,17 @@ class SolarDataProcessor:
             waited = 0
             
             while waited < max_wait:
+                if cancel_checker and cancel_checker():
+                    try:
+                        self.era5_conn.delete(
+                            f"/jobs/{job_id}",
+                            expected_status=[200, 202, 204, 404],
+                        )
+                        print(f"  Cancelled remote openEO job: {job_id}")
+                    except Exception as e:
+                        print(f"  Warning: remote cancel for {job_id} failed: {e}")
+                    raise RuntimeError("Job cancelled by user")
+
                 status_resp = self._openeo_call_with_retry(
                     f"get:/jobs/{job_id}",
                     self.era5_conn.get,
