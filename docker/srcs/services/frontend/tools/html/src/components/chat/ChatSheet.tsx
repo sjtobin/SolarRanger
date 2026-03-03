@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Sheet,
@@ -18,8 +19,39 @@ import { ChatInput } from './ChatInput';
 import { chatService } from '@/lib/chatService';
 import type { ChatMessage } from '@/types/chat';
 
+/**
+ * Map the Next.js route segment to a human-readable page name
+ * that matches section names in the knowledge-base documentation.
+ */
+function getPageName(pathname: string): string {
+  // Strip the locale prefix (e.g. "/en/map" → "/map")
+  const segments = pathname.split('/').filter(Boolean);
+  const route = segments.length > 1 ? '/' + segments.slice(1).join('/') : '/';
+
+  switch (route) {
+    case '/':
+      return 'Home';
+    case '/map':
+      return 'Map';
+    case '/dashboard':
+      return 'Dashboard';
+    case '/team':
+      return 'Team';
+    case '/settings':
+      return 'Profile Settings';
+    case '/settings/security':
+      return 'Security Settings';
+    case '/settings/privacy':
+      return 'Privacy & Data';
+    default:
+      return 'Home';
+  }
+}
+
 export function ChatSheet() {
   const t = useTranslations('chat');
+  const pathname = usePathname();
+  const currentPage = getPageName(pathname ?? '/');
   const { isChatOpen, setChatOpen } = useAppStore();
   const {
     messages,
@@ -51,6 +83,11 @@ export function ChatSheet() {
       setHasShownGreeting(true);
     }
   }, [isChatOpen, hasShownGreeting, messages.length, addMessage, setHasShownGreeting]);
+
+  const handleSend = useCallback(
+    (content: string) => sendMessage(content, currentPage),
+    [sendMessage, currentPage],
+  );
 
   const handleClearHistory = () => {
     clearHistory();
@@ -92,7 +129,7 @@ export function ChatSheet() {
         <ChatWindow messages={messages} isLoading={isLoading} isStreaming={isStreaming} />
 
         {/* Input */}
-        <ChatInput onSend={sendMessage} isLoading={isLoading} />
+        <ChatInput onSend={handleSend} isLoading={isLoading} />
       </SheetContent>
     </Sheet>
   );

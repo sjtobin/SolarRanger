@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Bot, User } from 'lucide-react';
 import type { ChatMessage } from '@/types/chat';
+import ReactMarkdown from 'react-markdown';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -12,6 +13,7 @@ interface MessageBubbleProps {
 
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === 'user';
+
   return (
     <div
       className={cn(
@@ -40,21 +42,61 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               : 'bg-surface-dark border border-surface-border text-foreground rounded-bl-md'
           )}
         >
-          {/* Render message with markdown-like formatting */}
-          <div className="whitespace-pre-wrap">
-            {message.content.split('\n').map((line, i) => (
-              <span key={i}>
-                {line.startsWith('•') ? (
-                  <span className="block ml-2">{line}</span>
-                ) : line.startsWith('**') && line.endsWith('**') ? (
-                  <strong>{line.slice(2, -2)}</strong>
-                ) : (
-                  line
-                )}
-                {i < message.content.split('\n').length - 1 && <br />}
-              </span>
-            ))}
-          </div>
+          {isUser ? (
+            <p className="whitespace-pre-wrap">{message.content}</p>
+          ) : (
+            <ReactMarkdown
+              components={{
+                p: ({ children }) => (
+                  <p className="mb-2 last:mb-0">{children}</p>
+                ),
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-primary">{children}</strong>
+                ),
+                em: ({ children }) => (
+                  <em className="italic">{children}</em>
+                ),
+                code: ({ children }) => (
+                  <code className="rounded bg-surface-border/50 px-1 py-0.5 text-xs font-mono">
+                    {children}
+                  </code>
+                ),
+                h1: ({ children }) => (
+                  <h3 className="text-base font-bold mt-2 mb-1">{children}</h3>
+                ),
+                h2: ({ children }) => (
+                  <h4 className="text-sm font-bold mt-1.5 mb-0.5">{children}</h4>
+                ),
+                h3: ({ children }) => (
+                  <h5 className="text-sm font-semibold mt-1 mb-0.5">{children}</h5>
+                ),
+                ul: ({ children }) => (
+                  <ul className="ml-2 space-y-0.5 mb-2 last:mb-0">{children}</ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="ml-3 list-decimal space-y-0.5 mb-2 last:mb-0">{children}</ol>
+                ),
+                li: ({ children }) => (
+                  <li className="flex gap-1.5">
+                    <span className="text-primary shrink-0">•</span>
+                    <span>{children}</span>
+                  </li>
+                ),
+                a: ({ href, children }) => (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline hover:opacity-80"
+                  >
+                    {children}
+                  </a>
+                ),
+              }}
+            >
+              {message.content}
+            </ReactMarkdown>
+          )}
         </div>
         {/* Timestamp */}
         <span className="text-xs text-muted-foreground px-1">
@@ -64,3 +106,4 @@ export function MessageBubble({ message }: MessageBubbleProps) {
     </div>
   );
 }
+
