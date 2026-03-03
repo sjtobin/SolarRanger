@@ -109,12 +109,19 @@ class LlamaIndexService:
         return cls._session_engines[session_id]
 
     @classmethod
-    async def chat_stream(cls, message: str, session_id: str = "default") -> AsyncGenerator[str, None]:
+    async def chat_stream(cls, message: str, session_id: str = "default", current_page: str = None) -> AsyncGenerator[str, None]:
         """Stream a chat response for a given session."""
-        logger.info("Chat message [session=%s]: %s", session_id, message[:80])
+        logger.info("Chat message [session=%s, page=%s]: %s", session_id, current_page, message[:80])
+
+        # Prepend page context so the RAG engine can retrieve page-specific knowledge
+        if current_page:
+            contextual_message = f"[The user is currently on the '{current_page}' page] {message}"
+        else:
+            contextual_message = message
+
         try:
             chat_engine = cls._get_chat_engine(session_id)
-            response = await chat_engine.astream_chat(message)
+            response = await chat_engine.astream_chat(contextual_message)
 
             token_count = 0
             async for token in response.async_response_gen():
