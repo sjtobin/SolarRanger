@@ -13,11 +13,35 @@ from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
 from rasterio.warp import transform_bounds, transform_geom, reproject, Resampling
 
+from openeo_worker.earthsearch_provider import (
+    fetch_cloud_coverage_grid_earthsearch,
+    fetch_terrain_factor_raw_earthsearch,
+)
 from openeo_worker.util_bbox import bbox_fetch_from_basemap_tiles
 from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
 from solar_processor_hm_slope import SolarDataProcessor
 
 logger = logging.getLogger(__name__)
+
+
+## Mirror incorporation: provider switches
+PROVIDER_S2 = os.getenv("PROVIDER_S2", "cdse").strip().lower()
+PROVIDER_DEM = os.getenv("PROVIDER_DEM", "cdse").strip().lower()
+PROVIDER_RAD = os.getenv("PROVIDER_RAD", "eo4eu").strip().lower()
+
+ALLOWED_S2 = {"cdse", "earthsearch"}
+ALLOWED_DEM = {"cdse", "earthsearch"}
+ALLOWED_RAD = {"eo4eu"}
+
+if PROVIDER_S2 not in ALLOWED_S2:
+    logger.warning("Invalid PROVIDER_S2=%s, falling back to 'cdse'", PROVIDER_S2)
+    PROVIDER_S2 = "cdse"
+if PROVIDER_DEM not in ALLOWED_DEM:
+    logger.warning("Invalid PROVIDER_DEM=%s, falling back to 'cdse'", PROVIDER_DEM)
+    PROVIDER_DEM = "cdse"
+if PROVIDER_RAD not in ALLOWED_RAD:
+    logger.warning("Invalid PROVIDER_RAD=%s, falling back to 'eo4eu'", PROVIDER_RAD)
+    PROVIDER_RAD = "eo4eu"
 
 
 def _build_cancel_checker(job_id: str):
@@ -59,6 +83,51 @@ def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
         total,
     )
 
+## Mirrors: alternative source edits
+def _fetch_cloud(
+    *,
+    processor: SolarDataProcessor,
+    bbox_fetch_4326: Tuple[float, float, float, float],
+    start_date: str,
+    end_date: str,
+    is_cancelled,
+):
+    if PROVIDER_S2 == "cdse":
+        return processor.get_cloud_coverage_grid(
+            bbox_fetch_4326,
+            start_date,
+            end_date,
+            cancel_checker=is_cancelled,
+        )
+    if PROVIDER_S2 == "earthsearch":
+        return fetch_cloud_coverage_grid_earthsearch(
+            bbox=bbox_fetch_4326,
+            start_date=start_date,
+            end_date=end_date,
+            cancel_checker=is_cancelled,
+        )
+        
+#        # Step 3 will implement mirror adapter.
+#        # Keep explicit failure for now so mode is visible.
+#        raise NotImplementedError("PROVIDER_S2=earthsearch not wired yet (step 3).")
+#    raise ValueError(f"Unsupported PROVIDER_S2={PROVIDER_S2}")
+
+def _fetch_terrain(
+    *,
+    processor: SolarDataProcessor,
+    bbox_fetch_4326: Tuple[float, float, float, float],
+):
+    if PROVIDER_DEM == "cdse":
+        return processor.get_terrain_factor_raw(bbox_fetch_4326)
+    if PROVIDER_DEM == "earthsearch":
+        return fetch_terrain_factor_raw_earthsearch(
+            processor=processor,
+            bbox=bbox_fetch_4326,
+        )        
+#        # Step 3 will implement mirror adapter.
+#        raise NotImplementedError("PROVIDER_DEM=earthsearch not wired yet (step 3).")
+#    raise ValueError(f"Unsupported PROVIDER_DEM={PROVIDER_DEM}")
+
 def run_solar_potential_job(
     job_id: str,
     bbox_display_4326: Tuple[float, float, float, float],
@@ -73,6 +142,12 @@ def run_solar_potential_job(
     provider_delay_seconds = float(options.get("provider_delay_seconds", 0.0))
     write_geotiff = bool(options.get("write_geotiff", False))
     is_cancelled = _build_cancel_checker(job_id)
+
+    ## mirror incorporation 
+    logger.info(
+        "Provider selection job_id=%s s2=%s dem=%s rad=%s",
+        job_id, PROVIDER_S2, PROVIDER_DEM, PROVIDER_RAD
+    )
 
     tr = options.get("time_range") or {}
     if tr.get("start_date") and tr.get("end_date"):
@@ -90,12 +165,21 @@ def run_solar_potential_job(
     era5_conn = connect_eo4eu()
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
+#    def fetch_cloud():
+#        return processor.get_cloud_coverage_grid(
+#            bbox_fetch_4326,
+#            start_date,
+#            end_date,
+#            cancel_checker=is_cancelled,
+#        )
+## mirror alternative
     def fetch_cloud():
-        return processor.get_cloud_coverage_grid(
-            bbox_fetch_4326,
-            start_date,
-            end_date,
-            cancel_checker=is_cancelled,
+        return _fetch_cloud(
+            processor=processor,
+            bbox_fetch_4326=bbox_fetch_4326,
+            start_date=start_date,
+            end_date=end_date,
+            is_cancelled=is_cancelled,
         )
 
     def fetch_radiation():
@@ -165,8 +249,13 @@ def run_solar_potential_job(
 
     if provider_delay_seconds > 0:
         time.sleep(provider_delay_seconds)
-    terrain_raw, quality3, terrain_transform, terrain_crs = processor.get_terrain_factor_raw(
-        bbox_fetch_4326
+#    terrain_raw, quality3, terrain_transform, terrain_crs = processor.get_terrain_factor_raw(
+#        bbox_fetch_4326
+#    )
+## mirror alternative
+    terrain_raw, quality3, terrain_transform, terrain_crs = _fetch_terrain(
+        processor=processor,
+        bbox_fetch_4326=bbox_fetch_4326,
     )
     _log_array_dims("terrain_raw", terrain_raw, job_id=job_id)
     logger.info(
@@ -435,6 +524,13 @@ def run_solar_potential_job(
             "provider_delay_seconds": provider_delay_seconds,
             "write_geotiff": write_geotiff,
         },
+        # mirror alternative
+        "providers": {
+            "cloud": PROVIDER_S2,
+            "dem": PROVIDER_DEM,
+            "radiation": PROVIDER_RAD,
+        },
+
         # Tile-aligned bounds used to render overlays; use these for placement.
         "overlay_bbox_4326": {
             "west": overlay_extent[0],
