@@ -37,7 +37,7 @@ services:
 #      pubnet: # DEV: to install tools for testing (rm in production)
       skynet:
         aliases:
-          - backend
+          - backend # think alias unnecessary as it matches container_name 
     restart: unless-stopped
 
   openeo-worker:
@@ -167,6 +167,7 @@ services:
     #      - ./services/frontend/tools/html:/app
     #      - /app/node_modules
     networks:
+      pubnet: # !!! DEV TESTING RM IN PROUCTION !!!
       skynet:
         aliases:
           - frontend
@@ -284,6 +285,7 @@ services:
       - media_data:/app/media # avatar volume nginx needs also access
       - ./certs/account-service:/certs:ro
     networks:
+      skynet:
       pubnet:
         aliases:
           - account-service

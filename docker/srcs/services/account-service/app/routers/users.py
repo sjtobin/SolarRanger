@@ -16,10 +16,8 @@ import threading
 import os
 import redis
 
-# TODO: add deps: redis, threading
-
 # -------------------------------------------------------
-# INIT REDIS
+# INIT REDIS (redundatnt if using backend as proxy for del jobs)
 # -------------------------------------------------------
 
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
@@ -32,7 +30,7 @@ redis_kwargs = {
     "port": REDIS_PORT,
     "decode_responses": True,
     "ssl": True,
-    "ssl_ca_cests": REDIS_CA_CERT,
+    "ssl_ca_certs": REDIS_CA_CERT,
 }
 
 # create python object to talk to redis server
@@ -136,7 +134,7 @@ def upload_avatar(
 
 
 # -------------------------------------------------------
-# POLL REDIS FOR GDPR DELETE REQUESTS
+# POLL REDIS FOR GDPR DELETE REQUESTS (redundant)
 # -------------------------------------------------------
 
 @router.on_event("startup")
@@ -144,36 +142,50 @@ def start_delete_request_poller():
     t = threading.Thread(target=_delete_request_poller, daemon=True)
     t.start()
 
-# TODO: DeleteAccountRequest redundant - handled by backend endpoint
-# replace with loop that polls redis
+
+# testing forwarding of requests from backend
+import logging
+logger = logging.getLogger("account-service")
+#############################################
+
 @router.delete("/me")
 def delete_account(
 	delete_request: DeleteAccountRequest,
 	current_user: User = Depends(get_current_user),
 	db: Session = Depends(get_db)
 ):
-	if delete_request.confirmation != "DELETE":
-		raise HTTPException(
+    # log request received
+    logger.info("DELETE /me called for user_id=%s, confirmation=%s",
+        current_user.id if current_user else "unknown",
+        delete_request.confirmation)
+    #####
+
+    if delete_request.confirmation != "DELETE":
+        raise HTTPException(
 			status_code=400,
 			detail="You must type 'DELETE' to confirm account deletion."
 		)
 
 	# Delete user's avatar file if it exists
-	if current_user.avatarUrl:
-		try:
-			parsed_url = urlparse(current_user.avatarUrl)
-			old_filename = os.path.basename(parsed_url.path)
-			old_file_path = UPLOAD_DIR / old_filename
-			if old_file_path.exists() and old_file_path.is_file():
-				old_file_path.unlink()
-		except Exception:
-			# Optional: log this exception
-			pass
+    if current_user.avatarUrl:
+        try:
+            parsed_url = urlparse(current_user.avatarUrl)
+            old_filename = os.path.basename(parsed_url.path)
+            old_file_path = UPLOAD_DIR / old_filename
+            if old_file_path.exists() and old_file_path.is_file():
+                old_file_path.unlink()
+        except Exception:
+	        # Optional: log this exception
+	        pass
 
 	# Delete user from database
-	db.delete(current_user)
-	db.commit()
+    db.delete(current_user)
+    db.commit()
+    
+    #####
+    logger.info("User %s deleted successfully", current_user.id)
+	#####
 
-	return {"detail": "Account deleted successfully."}
+    return {"detail": "Account deleted successfully."}
 
 
