@@ -88,9 +88,11 @@ def upload_avatar(
 			# logging here?
 			pass
 
-	current_user.avatarUrl = avatar_url
+	# Re-query from this session to avoid cross-session conflicts
+	user = db.query(User).filter(User.id == current_user.id).first()
+	user.avatarUrl = avatar_url
 	db.commit()
-	db.refresh(current_user)
+	db.refresh(user)
 
 	return {"avatarUrl": avatar_url}
 
