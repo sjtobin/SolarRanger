@@ -30,7 +30,7 @@ def create_invite(invite_in: InviteCreate, db: Session = Depends(get_db)):
             details={"field": "email"}
         )
     
-    invite = Invite(email = invite_in.email)
+    invite = Invite(email=invite_in.email, role=invite_in.role)
 
     db.add(invite)
     try:

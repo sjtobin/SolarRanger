@@ -92,9 +92,11 @@ class AssessmentResponse(BaseModel):
 
 class InviteCreate(BaseModel):
 	email: EmailStr
+	role: str = "user"
 
 class InviteResponse(BaseModel):
 	email: EmailStr
+	role: str
 	status: str
 	
 	model_config = {

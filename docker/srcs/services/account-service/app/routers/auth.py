@@ -52,10 +52,15 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 			details={"field": "email"}
 		)
 	
+	# If an invite exists for this email: apply invited role & mark accepted
 	pending_invite = db.query(Invite).filter(Invite.email == user_in.email).first()
 	if pending_invite:
-		pending_invite.status = "finished"
+		pending_invite.status = "accepted"
+		# Apply invited role (first user stays admin regardless)
+		if not is_first_user and pending_invite.role:
+			user.role = pending_invite.role
 	db.commit()
+	db.refresh(user)   # reload so returned object reflects the updated role
 	
 	return user
 

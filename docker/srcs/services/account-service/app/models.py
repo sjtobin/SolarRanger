@@ -52,4 +52,5 @@ class	Invite(Base):
 	__table_args__ = {'extend_existing': True}
 
 	email = Column(String, primary_key=True, unique=True, nullable=False)
+	role = Column(String, default="user", nullable=True)
 	status = Column(String, default="pending", nullable=True)

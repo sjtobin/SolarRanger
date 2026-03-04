@@ -121,7 +121,7 @@ export const teamService = {
       const response = await fetch(`${API_URL}/invite`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }), // Basic backend only takes email currently
+        body: JSON.stringify({ email, role }),
         credentials: 'include',
       });
   
