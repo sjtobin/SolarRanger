@@ -189,46 +189,4 @@ export const teamService = {
     }, 500));
   },
 
-  /**
-   * Real-time status updates via WebSocket
-   * WS /ws/status
-   */
-  subscribeToStatusUpdates(onUpdate: (memberId: string, status: OnlineStatus) => void): () => void {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/status`;
-    
-    let ws: WebSocket | null = new WebSocket(wsUrl);
-    
-    ws.onopen = () => {
-      const pingInterval = setInterval(() => {
-        if (ws?.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'ping' }));
-        }
-      }, 30000);
-      
-      ws!.addEventListener('close', () => clearInterval(pingInterval));
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === 'status_update' && data.userId && data.status) {
-          onUpdate(data.userId, data.status as OnlineStatus);
-        }
-      } catch (err) {
-        console.error('WebSocket parsing error:', err);
-      }
-    };
-
-    ws.onerror = (error) => {
-      console.error('WebSocket connection error:', error);
-    };
-
-    return () => {
-      if (ws) {
-        ws.close();
-        ws = null;
-      }
-    };
-  },
 };

@@ -47,10 +47,10 @@ export function TeamPageClient() {
     }
   }, [isAdmin, isAuthenticated, isLoading, router]);
 
-  // Load data
+  // Load data + polling every 30s for real-time status updates
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
+    const loadData = async (showLoading = true) => {
+      if (showLoading) setIsLoading(true);
       try {
         // Fetch members and invitations in parallel (no double-fetch: stats are computed locally)
         const [membersData, invitesData] = await Promise.all([
@@ -67,20 +67,16 @@ export function TeamPageClient() {
       } catch (error) {
         console.error('Failed to load team data:', error);
       } finally {
-        setIsLoading(false);
+        if (showLoading) setIsLoading(false);
       }
     };
 
-    loadData();
+    loadData(true);
 
-    // Subscribe to status updates
-    const unsubscribe = teamService.subscribeToStatusUpdates((memberId, status) => {
-      setMembers((prev) =>
-        prev.map((m) => (m.id === memberId ? { ...m, status } : m))
-      );
-    });
+    // Poll every 30s for live online status updates (replaces WebSocket)
+    const pollInterval = setInterval(() => loadData(false), 30_000);
 
-    return unsubscribe;
+    return () => clearInterval(pollInterval);
   }, []);
 
   // Filtered members
