@@ -7,6 +7,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import rasterio
 import io
+import os
 import uuid
 import json
 import openeo
@@ -1319,18 +1320,33 @@ class SolarDataProcessor:
   
             pending = next_pending
   
-        # Fail only if at least one month has no value after all waves
         failed_months = [m["month_key"] for m in chunks if m["month_key"] not in results_by_month]
-        if failed_months:
+        success_count = len(results_by_month)
+        failed_count = len(failed_months)
+        min_success_months = 6
+        max_failed_months = 6
+
+        # Partial mode: allow up to 6 failed months (and require at least 6 successful months).
+        if failed_months and (failed_count > max_failed_months or success_count < min_success_months):
             details = "; ".join(f"{m}: {last_errors.get(m, 'unknown error')}" for m in failed_months)
             raise RuntimeError(
                 "Monthly irradiation incomplete after retry waves. "
+                f"success_count={success_count}, failed_count={failed_count}, "
                 f"failed_months={failed_months}. details={details}"
+            )
+        if failed_months:
+            self.logger.warning(
+                "Monthly irradiation partial result: success_count=%d failed_count=%d failed_months=%s",
+                success_count,
+                failed_count,
+                failed_months,
             )
   
         out: list[Dict[str, Any]] = []
         for c in chunks:
             month_key = c["month_key"]
+            if month_key not in results_by_month:
+                continue
             out.append(
                 {
                     "month": month_key,
@@ -1686,6 +1702,20 @@ class SolarDataProcessor:
             src_nodata=np.nan,
             dst_nodata=np.nan,
         )
+
+        # Keep transparent overlay dimensions within browser/GPU texture limits.
+        if transparent:
+            max_dim = int(os.getenv("OVERLAY_MAX_DIM", "2048"))
+            max_dim = max(256, max_dim)
+            current_max = max(out_h, out_w)
+            if current_max > max_dim:
+                scale = max_dim / float(current_max)
+                out_h = max(1, int(round(out_h * scale)))
+                out_w = max(1, int(round(out_w * scale)))
+                arr_3857 = np.array(
+                    Image.fromarray(arr_3857, mode="F").resize((out_w, out_h), resample=Image.BILINEAR),
+                    dtype=np.float32,
+                )
 
         # ------------------------------------------------------------
         # (F) Plot
