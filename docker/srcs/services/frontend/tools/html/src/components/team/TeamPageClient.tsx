@@ -125,7 +125,7 @@ export function TeamPageClient() {
   };
 
   // Handle Edit User
-  const handleEditUser = async (userId: string, data: { fullName: string; department: string; role: UserRole }) => {
+  const handleEditUser = async (userId: string, data: { fullName: string; role: UserRole }) => {
     await teamService.updateUser(userId, data);
     // Refresh members list
     const updatedMembers = await teamService.getMembers();

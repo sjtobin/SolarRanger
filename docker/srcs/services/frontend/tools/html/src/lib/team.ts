@@ -15,7 +15,6 @@ const MOCK_TEAM_MEMBERS: TeamMember[] = [
     email: 'sarah.chen@ecoscout.io',
     avatarUrl: 'https://i.pravatar.cc/150?u=sarah',
     role: 'admin',
-    department: 'Engineering',
     lastActive: 'Just now',
     status: 'online',
     joinedAt: '2024-01-15',
@@ -26,7 +25,6 @@ const MOCK_TEAM_MEMBERS: TeamMember[] = [
     email: 'marcus.t@ecoscout.io',
     avatarUrl: 'https://i.pravatar.cc/150?u=marcus',
     role: 'user',
-    department: 'Analysis',
     lastActive: '12 mins ago',
     status: 'online',
     joinedAt: '2024-02-20',
@@ -37,7 +35,6 @@ const MOCK_TEAM_MEMBERS: TeamMember[] = [
     email: 'elena.r@ecoscout.io',
     avatarUrl: 'https://i.pravatar.cc/150?u=elena',
     role: 'user',
-    department: 'Project Mgmt',
     lastActive: '2 hours ago',
     status: 'offline',
     joinedAt: '2024-03-10',
@@ -48,7 +45,6 @@ const MOCK_TEAM_MEMBERS: TeamMember[] = [
     email: 'david.kim@ecoscout.io',
     avatarUrl: 'https://i.pravatar.cc/150?u=david',
     role: 'admin',
-    department: 'Operations',
     lastActive: '5 mins ago',
     status: 'away',
     joinedAt: '2023-11-05',
@@ -59,7 +55,6 @@ const MOCK_TEAM_MEMBERS: TeamMember[] = [
     email: 'olivia.s@ecoscout.io',
     avatarUrl: 'https://i.pravatar.cc/150?u=olivia',
     role: 'user',
-    department: 'Analysis',
     lastActive: '1 hour ago',
     status: 'offline',
     joinedAt: '2024-04-01',
@@ -183,7 +178,7 @@ export const teamService = {
     return member;
   },
 
-  async updateUser(memberId: string, data: Partial<Pick<TeamMember, 'fullName' | 'department' | 'role'>>): Promise<TeamMember> {
+  async updateUser(memberId: string, data: Partial<Pick<TeamMember, 'fullName' | 'role'>>): Promise<TeamMember> {
     await delay(500);
     
     const members = await this.getMembers();
@@ -195,7 +190,6 @@ export const teamService = {
     
     // Update fields
     if (data.fullName) members[memberIndex].fullName = data.fullName;
-    if (data.department) members[memberIndex].department = data.department;
     if (data.role) members[memberIndex].role = data.role;
     
     localStorage.setItem(TEAM_KEY, JSON.stringify(members));

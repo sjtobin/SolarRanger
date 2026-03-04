@@ -65,9 +65,6 @@ export function TeamList({
                 {t('role')}
               </th>
               <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {t('department')}
-              </th>
-              <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 {t('lastActive')}
               </th>
               <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -114,11 +111,6 @@ export function TeamList({
                   >
                     {roleLabels[member.role]}
                   </span>
-                </td>
-
-                {/* Department */}
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-foreground">{member.department}</div>
                 </td>
 
                 {/* Last Active */}
