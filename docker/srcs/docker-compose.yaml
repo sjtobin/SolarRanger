@@ -244,9 +244,9 @@ services:
       retries: 5
       start_period: 15s
 
-  postgresdb:
-    image: mirror.gcr.io/library/postgres:16
-    container_name: postgresdb
+  account-db:
+    image: postgres:16-alpine
+    container_name: account-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -257,7 +257,7 @@ services:
     networks:
       - pubnet
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres" ]
+      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB" ]
       interval: 2s
       timeout: 2s
       retries: 10
@@ -267,14 +267,21 @@ services:
     container_name: account-service
     restart: unless-stopped
     depends_on:
-      postgresdb:
+      backend:
+        condition: service_started
+      squid:
+        condition: service_started
+      account-db:
         condition: service_healthy
     environment:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@account-db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
+      HTTP_PROXY: http://squid:3128
+      HTTPS_PROXY: http://squid:3128
+      NO_PROXY: localhost,127.0.0.1,backend,account-db,redis,nginx,squid
     volumes:
       # - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerfile
       - media_data:/app/media # avatar volume nginx needs also access
