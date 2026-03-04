@@ -79,32 +79,28 @@ export function TeamPageClient() {
     return () => clearInterval(pollInterval);
   }, []);
 
-  // Filtered members
+  // Filtered + sorted members (admin first, then alphabetical)
   const filteredMembers = useMemo(() => {
-    return members.filter((member) => {
-      // Search filter
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
-        if (
-          !member.fullName.toLowerCase().includes(query) &&
-          !member.email.toLowerCase().includes(query)
-        ) {
-          return false;
+    return members
+      .filter((member) => {
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          if (
+            !member.fullName.toLowerCase().includes(query) &&
+            !member.email.toLowerCase().includes(query)
+          ) return false;
         }
-      }
-
-      // Role filter
-      if (roleFilter !== 'all' && member.role !== roleFilter) {
-        return false;
-      }
-
-      // Status filter
-      if (statusFilter !== 'all' && member.status !== statusFilter) {
-        return false;
-      }
-
-      return true;
-    });
+        if (roleFilter !== 'all' && member.role !== roleFilter) return false;
+        if (statusFilter !== 'all' && member.status !== statusFilter) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        // Admin first
+        if (a.role === 'admin' && b.role !== 'admin') return -1;
+        if (a.role !== 'admin' && b.role === 'admin') return 1;
+        // Then alphabetical by name
+        return a.fullName.localeCompare(b.fullName);
+      });
   }, [members, searchQuery, roleFilter, statusFilter]);
 
   // Paginated members
@@ -120,32 +116,34 @@ export function TeamPageClient() {
     setCurrentPage(1);
   }, [searchQuery, roleFilter, statusFilter]);
 
+  const refreshData = async () => {
+    const [membersData, invitesData] = await Promise.all([
+      teamService.getMembers(),
+      teamService.getInvitations(),
+    ]);
+    setMembers(membersData);
+    setStats({
+      totalMembers: membersData.length,
+      onlineNow: membersData.filter((m) => m.status === 'online').length,
+      pendingInvites: invitesData.filter((i) => i.status === 'pending').length,
+    });
+  };
+
   const handleInviteSent = async () => {
-    // Refresh stats after invitation
-    const newStats = await teamService.getStats();
-    setStats(newStats);
+    await refreshData();
   };
 
   // Handle Edit User
   const handleEditUser = async (userId: string, data: { fullName: string; role: UserRole }) => {
     await teamService.updateUser(userId, data);
-    // Refresh members list
-    const updatedMembers = await teamService.getMembers();
-    setMembers(updatedMembers);
-    // Refresh stats
-    const newStats = await teamService.getStats();
-    setStats(newStats);
+    await refreshData();
   };
 
   // Handle Delete User
   const handleDeleteUser = async (userId: string) => {
     await teamService.removeMember(userId);
-    // Refresh members list
-    const updatedMembers = await teamService.getMembers();
-    setMembers(updatedMembers);
-    // Refresh stats
-    const newStats = await teamService.getStats();
-    setStats(newStats);
+    setDeletingUser(null);
+    await refreshData();
   };
 
   // Show access denied if not admin (after all hooks are called)

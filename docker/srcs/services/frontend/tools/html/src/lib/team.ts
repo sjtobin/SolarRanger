@@ -162,31 +162,47 @@ export const teamService = {
 
   /**
    * Remove a member from the team
-   * (Mocked since DELETE /api/v1/team/{memberId} doesn't exist)
+   * DELETE /api/v1/admin/users/{memberId}
    */
   async removeMember(memberId: string): Promise<void> {
-    console.warn("Remove member is mocked locally (endpoint missing)");
-    return new Promise(resolve => setTimeout(resolve, 500));
+    const ADMIN_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/admin');
+    const response = await fetch(`${ADMIN_URL}/users/${memberId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (!response.ok && response.status !== 204) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.detail || 'Failed to remove member');
+    }
   },
 
   /**
-   * Update team member details
-   * (Mocked since PATCH /api/v1/team/{memberId} doesn't exist)
+   * Update team member role
+   * PATCH /api/v1/admin/users/{memberId}
    */
   async updateUser(memberId: string, data: Partial<Pick<TeamMember, 'fullName' | 'role'>>): Promise<TeamMember> {
-    console.warn("Update member is mocked locally (endpoint missing)");
-    return new Promise(resolve => setTimeout(() => {
-        resolve({
-            id: memberId,
-            fullName: data.fullName || 'Updated User',
-            email: 'updated@ecoscout.io',
-            avatarUrl: null,
-            role: data.role || 'user',
-            lastActive: 'Just now',
-            status: 'online',
-            joinedAt: new Date().toISOString()
-        });
-    }, 500));
+    const ADMIN_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/admin');
+    const response = await fetch(`${ADMIN_URL}/users/${memberId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: data.role }),
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.detail || 'Failed to update member');
+    }
+    const user = await response.json();
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      avatarUrl: user.avatarUrl || null,
+      role: user.role === 'admin' ? 'admin' : 'user',
+      lastActive: timeAgo(user.lastSeen || user.updatedAt || user.createdAt),
+      status: (user.isOnline ? 'online' : 'offline') as OnlineStatus,
+      joinedAt: user.createdAt,
+    };
   },
 
 };
