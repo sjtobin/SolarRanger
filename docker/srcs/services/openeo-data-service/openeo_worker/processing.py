@@ -161,8 +161,17 @@ def run_solar_potential_job(
 
     bbox_fetch_4326 = bbox_fetch_from_basemap_tiles(bbox_display_4326, zoom=basemap_zoom)
 
-    s2_conn = connect_cdse()
+    needs_cdse = (PROVIDER_S2 == "cdse") or (PROVIDER_DEM == "cdse")
+    s2_conn = connect_cdse() if needs_cdse else None
     era5_conn = connect_eo4eu()
+
+    if not needs_cdse:
+        logger.info(
+            "Skipping CDSE connection for job_id=%s (s2=%s dem=%s)",
+            job_id,
+            PROVIDER_S2,
+            PROVIDER_DEM,
+        )
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
 #    def fetch_cloud():
@@ -460,10 +469,39 @@ def run_solar_potential_job(
         annual_h_kwh_m2 += h
         annual_energy_kwh += e
 
+    # Determine expected month chunks from requested date range.
+    start_d = date.fromisoformat(start_date)
+    end_d = date.fromisoformat(end_date)
+    months_expected = 0
+    cur = date(start_d.year, start_d.month, 1)
+    while cur < end_d:
+        months_expected += 1
+        if cur.month == 12:
+            cur = date(cur.year + 1, 1, 1)
+        else:
+            cur = date(cur.year, cur.month + 1, 1)
+
+    months_success = len(monthly_rows)
+    months_failed = max(0, months_expected - months_success)
+    completeness_ratio = (months_success / months_expected) if months_expected > 0 else 0.0
+
+    # Observed = only successful months.
+    annual_observed_h_kwh_m2 = annual_h_kwh_m2
+    annual_observed_energy_kwh = annual_energy_kwh
+
+    # Estimated full-year = scale observed totals by month coverage.
+    if months_success > 0 and months_success < months_expected:
+        scale = months_expected / months_success
+    else:
+        scale = 1.0
+
+    annual_estimated_h_kwh_m2 = annual_observed_h_kwh_m2 * scale
+    annual_estimated_energy_kwh = annual_observed_energy_kwh * scale
+
     total_cost_eur = system_size_kwp * capex_eur_per_kwp
-    annual_revenue_eur = annual_energy_kwh * electricity_rate_eur_per_kwh
+    annual_revenue_eur = annual_estimated_energy_kwh * electricity_rate_eur_per_kwh
     payback_years = (total_cost_eur / annual_revenue_eur) if annual_revenue_eur > 0 else None
-    co2_savings_kg = annual_energy_kwh * emission_factor_kg_per_kwh
+    co2_savings_kg = annual_estimated_energy_kwh * emission_factor_kg_per_kwh
     roi_percent = ((annual_revenue_eur / total_cost_eur) * 100.0) if total_cost_eur > 0 else None
 
     stats["business"] = {
@@ -480,10 +518,28 @@ def run_solar_potential_job(
             "area_m2": area_m2,
             "system_size_kwp": system_size_kwp,
         },
+        "completeness": {
+            "months_expected": months_expected,
+            "months_success": months_success,
+            "months_failed": months_failed,
+            "ratio": completeness_ratio,
+            "is_partial": months_success < months_expected,
+        },
         "monthly": monthly_rows,
+        "annual_observed": {
+            "h_kwh_m2": annual_observed_h_kwh_m2,
+            "energy_kwh": annual_observed_energy_kwh,
+        },
+        "annual_estimated_full_year": {
+            "h_kwh_m2": annual_estimated_h_kwh_m2,
+            "energy_kwh": annual_estimated_energy_kwh,
+            "method": "scaled_by_month_coverage",
+            "scale_factor": scale,
+        },
         "annual": {
-            "h_kwh_m2": annual_h_kwh_m2,
-            "energy_kwh": annual_energy_kwh,
+            # Backward-compatible fields now represent estimated full-year values.
+            "h_kwh_m2": annual_estimated_h_kwh_m2,
+            "energy_kwh": annual_estimated_energy_kwh,
             "cost_eur": total_cost_eur,
             "revenue_eur": annual_revenue_eur,
             "payback_years": payback_years,
