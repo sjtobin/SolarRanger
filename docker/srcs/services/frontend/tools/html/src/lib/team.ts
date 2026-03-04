@@ -4,8 +4,7 @@ import { TeamMember, TeamStats, TeamInvitation, UserRole, OnlineStatus } from '@
 // Trailing slash is important: avoids 307 redirect from Nginx (FastAPI route ends with '/')
 const API_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/team');
 
-// Mock data for endpoints that don't exist on the backend yet
-const INVITES_KEY = 'ecoscout_invites';
+
 
 // Utility to calculate time ago
 function timeAgo(dateString: string | null): string {
@@ -85,31 +84,22 @@ export const teamService = {
    * GET /api/v1/team/invitations
    */
   async getInvitations(): Promise<TeamInvitation[]> {
-    try {
-      // The current backend returns simple Invite objects (email, status). We'll try fetching it.
-      const response = await fetch(`${API_URL}/invitations`, {
-        method: 'GET',
-        credentials: 'include',
-      });
-  
-      if (response.ok) {
-        const backendInvites = await response.json();
-        return backendInvites.map((inv: any, idx: number) => ({
-          id: inv.id || `inv-${idx}`,
-          email: inv.email,
-          role: inv.role || 'user',
-          invitedBy: inv.invitedBy || 'Admin',
-          invitedAt: inv.invitedAt || new Date().toISOString(),
-          status: inv.status || 'pending',
-        }));
-      }
-    } catch (e) {
-      console.warn("Failed to fetch real invitations, falling back to mock");
-    }
+    const response = await fetch(`${API_URL}/invitations`, {
+      method: 'GET',
+      credentials: 'include',
+    });
 
-    // Fallback Mock
-    const stored = localStorage.getItem(INVITES_KEY);
-    return stored ? JSON.parse(stored) : [];
+    if (!response.ok) throw new Error('Failed to fetch invitations');
+
+    const backendInvites = await response.json();
+    return backendInvites.map((inv: any, idx: number) => ({
+      id: inv.id || `inv-${idx}`,
+      email: inv.email,
+      role: inv.role || 'user',
+      invitedBy: inv.invitedBy || 'Admin',
+      invitedAt: inv.invitedAt || new Date().toISOString(),
+      status: inv.status || 'pending',
+    }));
   },
 
   /**
@@ -117,47 +107,27 @@ export const teamService = {
    * POST /api/v1/team/invite
    */
   async inviteColleague(email: string, role: UserRole): Promise<TeamInvitation> {
-    try {
-      const response = await fetch(`${API_URL}/invite`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, role }),
-        credentials: 'include',
-      });
-  
-      if (response.ok) {
-        const inv = await response.json();
-        return {
-          id: inv.id || `inv-${Date.now()}`,
-          email: inv.email,
-          role: role,
-          invitedBy: 'Admin',
-          invitedAt: new Date().toISOString(),
-          status: 'pending'
-        };
-      }
-    } catch (e) {
-      console.warn("Real invite endpoint failed, adding to mock storage");
+    const response = await fetch(`${API_URL}/invite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role }),
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.detail || 'Failed to send invitation');
     }
 
-    // Fallback Mock
-    const invites = await this.getInvitations();
-    if (invites.find((i) => i.email === email && i.status === 'pending')) {
-      throw new Error('User already has a pending invitation');
-    }
-    
-    const newInvite: TeamInvitation = {
-      id: `inv${Date.now()}`,
-      email,
+    const inv = await response.json();
+    return {
+      id: inv.id || `inv-${Date.now()}`,
+      email: inv.email,
       role,
-      invitedBy: 'current_user',
+      invitedBy: 'Admin',
       invitedAt: new Date().toISOString(),
       status: 'pending',
     };
-    
-    invites.push(newInvite);
-    localStorage.setItem(INVITES_KEY, JSON.stringify(invites));
-    return newInvite;
   },
 
   /**

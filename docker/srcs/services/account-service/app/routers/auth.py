@@ -120,10 +120,10 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-	# Mark user as online whenever they check their session (handles cookie resume)
-	if not current_user.isOnline:
-		current_user.isOnline = True
-		db.commit()
+	# Update lastSeen + mark online on every session check (heartbeat)
+	current_user.isOnline = True
+	current_user.lastSeen = datetime.now(timezone.utc)
+	db.commit()
 	return current_user
 
 #-----------------------LOGOUT----------------------
