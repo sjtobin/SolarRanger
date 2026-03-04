@@ -1921,10 +1921,11 @@ class SolarDataProcessor:
             "total_pixels": int(solar_potential_grid.size),
             "coverage_percent": float((total_valid / solar_potential_grid.size) * 100),
             "area_distribution": {
-                "excellent_percent": float(np.sum(valid_data >= 75) / total_valid * 100),
-                "good_percent": float(np.sum((valid_data >= 60) & (valid_data < 75)) / total_valid * 100),
-                "moderate_percent": float(np.sum((valid_data >= 45) & (valid_data < 60)) / total_valid * 100),
-                "limited_percent": float(np.sum(valid_data < 45) / total_valid * 100)
+                # kWh/m²/day bands aligned with the absolute legend range (0..8)
+                "excellent_percent": float(np.sum(valid_data >= 6.0) / total_valid * 100),
+                "good_percent": float(np.sum((valid_data >= 4.0) & (valid_data < 6.0)) / total_valid * 100),
+                "moderate_percent": float(np.sum((valid_data >= 2.0) & (valid_data < 4.0)) / total_valid * 100),
+                "limited_percent": float(np.sum(valid_data < 2.0) / total_valid * 100)
             }
         }
 

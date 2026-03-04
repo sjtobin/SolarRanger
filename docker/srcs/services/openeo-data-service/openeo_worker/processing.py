@@ -309,6 +309,7 @@ def run_solar_potential_job(
         )
         solar_potential = np.where(mask, solar_potential, np.nan)
         radiation_kwh = np.where(mask, radiation_kwh, np.nan)
+        clear_sky = np.where(mask, clear_sky, np.nan)
 
     def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
         # pixel area from affine (projected CRS meters -> m2)
@@ -430,6 +431,13 @@ def run_solar_potential_job(
 
     # Existing raster stats
     stats = processor.get_statistics(solar_potential)
+    clr_norm = np.clip(clear_sky / 100.0, 0.0, 1.0)
+    cloud_factor = np.power(clr_norm, 0.30)
+    stats["provider_diagnostics"] = {
+        "mean_radiation_raw_kwh_m2_day": float(np.nanmean(radiation_kwh)) if np.isfinite(radiation_kwh).any() else None,
+        "mean_clear_sky_pct": float(np.nanmean(clear_sky)) if np.isfinite(clear_sky).any() else None,
+        "effective_cloud_factor": float(np.nanmean(cloud_factor)) if np.isfinite(cloud_factor).any() else None,
+    }
 
     # Economic/energy assumptions (defaults from your spec)
     gcr = float(options.get("gcr", 0.6))
