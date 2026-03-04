@@ -195,6 +195,7 @@ export function TeamPageClient() {
       {/* Team List */}
       <TeamList
         members={paginatedMembers}
+        totalMembers={filteredMembers.length}
         isLoading={isLoading}
         currentPage={currentPage}
         totalPages={totalPages}
