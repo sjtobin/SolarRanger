@@ -1,140 +1,147 @@
 import { TeamMember, TeamStats, TeamInvitation, UserRole, OnlineStatus } from '@/types/team';
 
-// Mock storage keys
-const TEAM_KEY = 'ecoscout_team';
+// Base URL — assuming team routes are mounted at /api/v1/team
+// Trailing slash is important: avoids 307 redirect from Nginx (FastAPI route ends with '/')
+const API_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/team');
+
+// Mock data for endpoints that don't exist on the backend yet
 const INVITES_KEY = 'ecoscout_invites';
 
-// Delay to simulate API
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Hardcoded mock team members (from prototype)
-const MOCK_TEAM_MEMBERS: TeamMember[] = [
-  {
-    id: '1',
-    fullName: 'Sarah Chen',
-    email: 'sarah.chen@ecoscout.io',
-    avatarUrl: 'https://i.pravatar.cc/150?u=sarah',
-    role: 'admin',
-    lastActive: 'Just now',
-    status: 'online',
-    joinedAt: '2024-01-15',
-  },
-  {
-    id: '2',
-    fullName: 'Marcus Thorne',
-    email: 'marcus.t@ecoscout.io',
-    avatarUrl: 'https://i.pravatar.cc/150?u=marcus',
-    role: 'user',
-    lastActive: '12 mins ago',
-    status: 'online',
-    joinedAt: '2024-02-20',
-  },
-  {
-    id: '3',
-    fullName: 'Elena Rodriguez',
-    email: 'elena.r@ecoscout.io',
-    avatarUrl: 'https://i.pravatar.cc/150?u=elena',
-    role: 'user',
-    lastActive: '2 hours ago',
-    status: 'offline',
-    joinedAt: '2024-03-10',
-  },
-  {
-    id: '4',
-    fullName: 'David Kim',
-    email: 'david.kim@ecoscout.io',
-    avatarUrl: 'https://i.pravatar.cc/150?u=david',
-    role: 'admin',
-    lastActive: '5 mins ago',
-    status: 'away',
-    joinedAt: '2023-11-05',
-  },
-  {
-    id: '5',
-    fullName: 'Olivia Sterne',
-    email: 'olivia.s@ecoscout.io',
-    avatarUrl: 'https://i.pravatar.cc/150?u=olivia',
-    role: 'user',
-    lastActive: '1 hour ago',
-    status: 'offline',
-    joinedAt: '2024-04-01',
-  },
-];
-
-// Mock pending invitations
-const MOCK_INVITATIONS: TeamInvitation[] = [
-  {
-    id: 'inv1',
-    email: 'newuser@example.com',
-    role: 'user',
-    invitedBy: '1',
-    invitedAt: '2025-01-15',
-    status: 'pending',
-  },
-  {
-    id: 'inv2',
-    email: 'another@example.com',
-    role: 'user',
-    invitedBy: '4',
-    invitedAt: '2025-01-17',
-    status: 'pending',
-  },
-  {
-    id: 'inv3',
-    email: 'third@example.com',
-    role: 'admin',
-    invitedBy: '1',
-    invitedAt: '2025-01-18',
-    status: 'pending',
-  },
-];
+// Utility to calculate time ago
+function timeAgo(dateString: string | null): string {
+  if (!dateString) return 'Never';
+  
+  const date = new Date(dateString);
+  const now = new Date();
+  const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
+  
+  if (seconds < 60) return 'Just now';
+  
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min${minutes !== 1 ? 's' : ''} ago`;
+  
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+  
+  const days = Math.round(hours / 24);
+  return `${days} day${days !== 1 ? 's' : ''} ago`;
+}
 
 export const teamService = {
+  /**
+   * Get all team members
+   * GET /api/v1/team
+   */
   async getMembers(): Promise<TeamMember[]> {
-    await delay(500);
-    
-    // Get stored team or use mock
-    const stored = localStorage.getItem(TEAM_KEY);
-    if (stored) {
-      return JSON.parse(stored);
+    const response = await fetch(`${API_URL}/`, {    // trailing slash avoids Nginx 307 redirect
+      method: 'GET',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('Unauthorized');
+      }
+      throw new Error('Failed to fetch team members');
     }
+
+    const users = await response.json();
     
-    // Initialize with mock data
-    localStorage.setItem(TEAM_KEY, JSON.stringify(MOCK_TEAM_MEMBERS));
-    return MOCK_TEAM_MEMBERS;
+    // Map backend User format to frontend TeamMember format
+    return users.map((user: any) => ({
+      id: user.id || user.email,
+      fullName: user.fullName || 'Unknown User',
+      email: user.email,
+      avatarUrl: user.avatarUrl || null,
+      role: user.role === 'admin' ? 'admin' : 'user',
+      lastActive: timeAgo(user.lastSeen || user.updatedAt || user.createdAt),
+      status: (user.isOnline ? 'online' : 'offline') as OnlineStatus,
+      joinedAt: user.createdAt,
+    }));
   },
 
+  /**
+   * Get team statistics
+   * (Mocked since endpoint doesn't exist on backend)
+   */
   async getStats(): Promise<TeamStats> {
-    await delay(300);
-    
-    const members = await this.getMembers();
-    const invites = await this.getInvitations();
-    
-    return {
-      totalMembers: members.length,
-      onlineNow: members.filter((m) => m.status === 'online').length,
-      pendingInvites: invites.filter((i) => i.status === 'pending').length,
-    };
-  },
-
-  async getInvitations(): Promise<TeamInvitation[]> {
-    await delay(200);
-    
-    const stored = localStorage.getItem(INVITES_KEY);
-    if (stored) {
-      return JSON.parse(stored);
+    try {
+      const members = await this.getMembers();
+      const invites = await this.getInvitations();
+      
+      return {
+        totalMembers: members.length,
+        onlineNow: members.filter((m) => m.status === 'online').length,
+        pendingInvites: invites.filter((i) => i.status === 'pending').length,
+      };
+    } catch (e) {
+      // Fallback if APIs fail
+      return { totalMembers: 0, onlineNow: 0, pendingInvites: 0 };
     }
-    
-    localStorage.setItem(INVITES_KEY, JSON.stringify(MOCK_INVITATIONS));
-    return MOCK_INVITATIONS;
   },
 
+  /**
+   * Get pending invitations
+   * GET /api/v1/team/invitations
+   */
+  async getInvitations(): Promise<TeamInvitation[]> {
+    try {
+      // The current backend returns simple Invite objects (email, status). We'll try fetching it.
+      const response = await fetch(`${API_URL}/invitations`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+  
+      if (response.ok) {
+        const backendInvites = await response.json();
+        return backendInvites.map((inv: any, idx: number) => ({
+          id: inv.id || `inv-${idx}`,
+          email: inv.email,
+          role: inv.role || 'user',
+          invitedBy: inv.invitedBy || 'Admin',
+          invitedAt: inv.invitedAt || new Date().toISOString(),
+          status: inv.status || 'pending',
+        }));
+      }
+    } catch (e) {
+      console.warn("Failed to fetch real invitations, falling back to mock");
+    }
+
+    // Fallback Mock
+    const stored = localStorage.getItem(INVITES_KEY);
+    return stored ? JSON.parse(stored) : [];
+  },
+
+  /**
+   * Invite a new colleague
+   * POST /api/v1/team/invite
+   */
   async inviteColleague(email: string, role: UserRole): Promise<TeamInvitation> {
-    await delay(800);
-    
+    try {
+      const response = await fetch(`${API_URL}/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }), // Basic backend only takes email currently
+        credentials: 'include',
+      });
+  
+      if (response.ok) {
+        const inv = await response.json();
+        return {
+          id: inv.id || `inv-${Date.now()}`,
+          email: inv.email,
+          role: role,
+          invitedBy: 'Admin',
+          invitedAt: new Date().toISOString(),
+          status: 'pending'
+        };
+      }
+    } catch (e) {
+      console.warn("Real invite endpoint failed, adding to mock storage");
+    }
+
+    // Fallback Mock
     const invites = await this.getInvitations();
-    
-    // Check if already invited
     if (invites.find((i) => i.email === email && i.status === 'pending')) {
       throw new Error('User already has a pending invitation');
     }
@@ -143,70 +150,85 @@ export const teamService = {
       id: `inv${Date.now()}`,
       email,
       role,
-      invitedBy: 'current_user', // In real app, get from auth
+      invitedBy: 'current_user',
       invitedAt: new Date().toISOString(),
       status: 'pending',
     };
     
     invites.push(newInvite);
     localStorage.setItem(INVITES_KEY, JSON.stringify(invites));
-    
     return newInvite;
   },
 
+  /**
+   * Remove a member from the team
+   * (Mocked since DELETE /api/v1/team/{memberId} doesn't exist)
+   */
   async removeMember(memberId: string): Promise<void> {
-    await delay(500);
-    
-    const members = await this.getMembers();
-    const filtered = members.filter((m) => m.id !== memberId);
-    localStorage.setItem(TEAM_KEY, JSON.stringify(filtered));
+    console.warn("Remove member is mocked locally (endpoint missing)");
+    return new Promise(resolve => setTimeout(resolve, 500));
   },
 
-  async updateMemberRole(memberId: string, newRole: UserRole): Promise<TeamMember> {
-    await delay(500);
-    
-    const members = await this.getMembers();
-    const member = members.find((m) => m.id === memberId);
-    
-    if (!member) {
-      throw new Error('Member not found');
-    }
-    
-    member.role = newRole;
-    localStorage.setItem(TEAM_KEY, JSON.stringify(members));
-    
-    return member;
-  },
-
+  /**
+   * Update team member details
+   * (Mocked since PATCH /api/v1/team/{memberId} doesn't exist)
+   */
   async updateUser(memberId: string, data: Partial<Pick<TeamMember, 'fullName' | 'role'>>): Promise<TeamMember> {
-    await delay(500);
-    
-    const members = await this.getMembers();
-    const memberIndex = members.findIndex((m) => m.id === memberId);
-    
-    if (memberIndex === -1) {
-      throw new Error('Member not found');
-    }
-    
-    // Update fields
-    if (data.fullName) members[memberIndex].fullName = data.fullName;
-    if (data.role) members[memberIndex].role = data.role;
-    
-    localStorage.setItem(TEAM_KEY, JSON.stringify(members));
-    
-    return members[memberIndex];
+    console.warn("Update member is mocked locally (endpoint missing)");
+    return new Promise(resolve => setTimeout(() => {
+        resolve({
+            id: memberId,
+            fullName: data.fullName || 'Updated User',
+            email: 'updated@ecoscout.io',
+            avatarUrl: null,
+            role: data.role || 'user',
+            lastActive: 'Just now',
+            status: 'online',
+            joinedAt: new Date().toISOString()
+        });
+    }, 500));
   },
 
-  // Mock real-time status updates (simulated)
+  /**
+   * Real-time status updates via WebSocket
+   * WS /ws/status
+   */
   subscribeToStatusUpdates(onUpdate: (memberId: string, status: OnlineStatus) => void): () => void {
-    const interval = setInterval(() => {
-      // Randomly update a member's status every 30 seconds
-      const statuses: OnlineStatus[] = ['online', 'offline', 'away'];
-      const randomMemberId = String(Math.floor(Math.random() * 5) + 1);
-      const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
-      onUpdate(randomMemberId, randomStatus);
-    }, 30000);
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/status`;
     
-    return () => clearInterval(interval);
+    let ws: WebSocket | null = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      const pingInterval = setInterval(() => {
+        if (ws?.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'ping' }));
+        }
+      }, 30000);
+      
+      ws!.addEventListener('close', () => clearInterval(pingInterval));
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'status_update' && data.userId && data.status) {
+          onUpdate(data.userId, data.status as OnlineStatus);
+        }
+      } catch (err) {
+        console.error('WebSocket parsing error:', err);
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error('WebSocket connection error:', error);
+    };
+
+    return () => {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+    };
   },
 };

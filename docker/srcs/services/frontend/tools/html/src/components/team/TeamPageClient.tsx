@@ -52,12 +52,18 @@ export function TeamPageClient() {
     const loadData = async () => {
       setIsLoading(true);
       try {
-        const [membersData, statsData] = await Promise.all([
+        // Fetch members and invitations in parallel (no double-fetch: stats are computed locally)
+        const [membersData, invitesData] = await Promise.all([
           teamService.getMembers(),
-          teamService.getStats(),
+          teamService.getInvitations(),
         ]);
         setMembers(membersData);
-        setStats(statsData);
+        // Compute stats locally from fetched data — avoids a second getMembers() call
+        setStats({
+          totalMembers: membersData.length,
+          onlineNow: membersData.filter((m) => m.status === 'online').length,
+          pendingInvites: invitesData.filter((i) => i.status === 'pending').length,
+        });
       } catch (error) {
         console.error('Failed to load team data:', error);
       } finally {
