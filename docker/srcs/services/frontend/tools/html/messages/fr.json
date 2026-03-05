@@ -119,7 +119,16 @@
     "actions": "Actions",
     "online": "En ligne",
     "offline": "Hors ligne",
-    "away": "Absent"
+    "away": "Absent",
+    "memberRemoved": "Membre supprimé avec succès",
+    "deleteMember": {
+      "title": "Supprimer un membre de l'équipe",
+      "description": "Êtes-vous sûr de vouloir retirer {name} de l'équipe ? Cette action est irréversible.",
+      "confirmText": "Veuillez taper DELETE pour confirmer.",
+      "placeholder": "DELETE",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    }
   },
   "settings": {
     "title": "Paramètres",
@@ -175,7 +184,8 @@
       "typeDelete": "Tapez DELETE pour confirmer :",
       "cancel": "Annuler",
       "confirmDelete": "Supprimer le compte",
-      "deleting": "Suppression..."
+      "deleting": "Suppression...",
+      "deleteAccountError": "Échec de la suppression du compte. Veuillez réessayer."
     }
   },
   "twoFactor": {

@@ -13,6 +13,7 @@ from app.utils import (
 	get_current_user
 )
 from app.models import User
+from app.error import AppError, create_error
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -138,6 +139,12 @@ def delete_account(
 		)
 
 	user = db.query(User).filter(User.id == current_user.id).first()
+
+	# Root Cause Fix: Prevent the last admin from deleting themselves (GDPR)
+	if user.role == "admin":
+		admin_count = db.query(User).filter(User.role == "admin").count()
+		if admin_count <= 1:
+			raise create_error(AppError.LAST_ADMIN_DELETE)
 
 	# Delete user's avatar file if it exists
 	if user.avatarUrl:

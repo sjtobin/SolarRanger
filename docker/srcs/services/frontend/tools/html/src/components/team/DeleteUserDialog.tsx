@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { TeamMember } from '@/types/team';
+import { useTranslations } from 'next-intl';
 
 interface DeleteUserDialogProps {
   user: TeamMember | null;
@@ -22,6 +23,7 @@ interface DeleteUserDialogProps {
 }
 
 export function DeleteUserDialog({ user, isOpen, onClose, onConfirm }: DeleteUserDialogProps) {
+  const t = useTranslations('team');
   const [confirmText, setConfirmText] = useState('');
 
   // Reset input when modal opens/closes
@@ -41,31 +43,34 @@ export function DeleteUserDialog({ user, isOpen, onClose, onConfirm }: DeleteUse
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-gray-900 dark:text-gray-50">Delete Team Member</AlertDialogTitle>
+          <AlertDialogTitle className="text-gray-900 dark:text-gray-50">
+            {t('deleteMember.title')}
+          </AlertDialogTitle>
           <AlertDialogDescription className="text-gray-500 dark:text-gray-400">
-            Are you sure you want to remove <strong className="text-gray-900 dark:text-gray-50">{user?.fullName}</strong> from the team?
-            This action cannot be undone.
+            {t('deleteMember.description', { name: user?.fullName || 'this member' })}
           </AlertDialogDescription>
           <div className="mt-4 space-y-2">
             <p className="text-sm font-medium text-destructive">
-              Please type <strong>DELETE</strong> to confirm.
+              {t('deleteMember.confirmText')}
             </p>
             <Input
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              placeholder="DELETE"
+              placeholder={t('deleteMember.placeholder')}
               className="mt-2"
             />
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose} className="text-gray-700 dark:text-gray-300">Cancel</AlertDialogCancel>
+          <AlertDialogCancel onClick={onClose} className="text-gray-700 dark:text-gray-300">
+            {t('deleteMember.cancel')}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={confirmText !== 'DELETE'}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
           >
-            Delete
+            {t('deleteMember.confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

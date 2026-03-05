@@ -118,7 +118,8 @@ export const teamService = {
 
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err?.detail || 'Failed to send invitation');
+      const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
+      throw new Error(message || 'Failed to send invitation');
     }
 
     const inv = await response.json();
@@ -144,7 +145,8 @@ export const teamService = {
     });
     if (!response.ok && response.status !== 204) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err?.detail || 'Failed to remove member');
+      const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
+      throw new Error(message || 'Failed to remove member');
     }
   },
 
@@ -162,7 +164,8 @@ export const teamService = {
     });
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err?.detail || 'Failed to update member');
+      const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
+      throw new Error(message || 'Failed to update member');
     }
     const user = await response.json();
     return {

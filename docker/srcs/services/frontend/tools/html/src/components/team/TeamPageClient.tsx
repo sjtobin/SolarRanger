@@ -14,6 +14,7 @@ import { EditUserModal } from './EditUserModal';
 import { DeleteUserDialog } from './DeleteUserDialog';
 import { Button } from '@/components/ui/button';
 import { Plus, ShieldAlert } from 'lucide-react';
+import { toast } from 'sonner';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -141,9 +142,15 @@ export function TeamPageClient() {
 
   // Handle Delete User
   const handleDeleteUser = async (userId: string) => {
-    await teamService.removeMember(userId);
-    setDeletingUser(null);
-    await refreshData();
+    try {
+      await teamService.removeMember(userId);
+      setDeletingUser(null);
+      await refreshData();
+      toast.success(t('memberRemoved') || 'Member removed successfully');
+    } catch (error: any) {
+      console.error('Failed to remove member:', error);
+      toast.error(error.message || 'Failed to remove member');
+    }
   };
 
   // Show access denied if not admin (after all hooks are called)

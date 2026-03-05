@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppStore } from '@/stores/useAppStore';
+import { toast } from 'sonner';
 
 export function DeleteAccountModal() {
   const t = useTranslations('settings');
@@ -39,9 +40,9 @@ export function DeleteAccountModal() {
       await userService.deleteAccount(confirmText);
       await logout(); // Clear store state
       router.replace(`/${locale || 'en'}/auth/login`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Delete account error:', error);
-      // Optional: Show error toast here
+      toast.error(error.message || t('privacy.deleteAccountError') || 'Failed to delete account');
       setIsDeleting(false);
     }
   };

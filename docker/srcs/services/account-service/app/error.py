@@ -86,6 +86,12 @@ class AppError(Enum):
         "status_code": 400
     }
 
+    LAST_ADMIN_DELETE = {
+        "error_key": "admin.last_admin_delete",
+        "message": "You are the last admin in the system. Please promote another user to admin before deleting your account.",
+        "status_code": 400
+    }
+
 
 def validation_exception_handler(request: Request, exc: RequestValidationError):
     # convert Pydantic validation errors into contract errors.
