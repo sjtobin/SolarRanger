@@ -97,7 +97,7 @@ export function DeleteAccountModal() {
             <Input
               id="confirmDelete"
               value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmText(e.target.value)}
               placeholder="DELETE"
               className="mt-2 text-foreground bg-background border-input"
             />

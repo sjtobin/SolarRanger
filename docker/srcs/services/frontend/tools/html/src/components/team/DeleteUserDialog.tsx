@@ -40,7 +40,7 @@ export function DeleteUserDialog({ user, isOpen, onClose, onConfirm }: DeleteUse
   };
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog open={isOpen} onOpenChange={(open: boolean) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-gray-900 dark:text-gray-50">
@@ -55,7 +55,7 @@ export function DeleteUserDialog({ user, isOpen, onClose, onConfirm }: DeleteUse
             </p>
             <Input
               value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmText(e.target.value)}
               placeholder={t('deleteMember.placeholder')}
               className="mt-2"
             />

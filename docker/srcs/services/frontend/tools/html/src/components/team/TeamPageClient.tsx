@@ -83,7 +83,7 @@ export function TeamPageClient() {
   // Filtered + sorted members (admin first, then alphabetical)
   const filteredMembers = useMemo(() => {
     return members
-      .filter((member) => {
+      .filter((member: TeamMember) => {
         if (searchQuery) {
           const query = searchQuery.toLowerCase();
           if (
@@ -95,7 +95,7 @@ export function TeamPageClient() {
         if (statusFilter !== 'all' && member.status !== statusFilter) return false;
         return true;
       })
-      .sort((a, b) => {
+      .sort((a: TeamMember, b: TeamMember) => {
         // Admin first
         if (a.role === 'admin' && b.role !== 'admin') return -1;
         if (a.role !== 'admin' && b.role === 'admin') return 1;
@@ -206,8 +206,8 @@ export function TeamPageClient() {
         totalPages={totalPages}
         onPageChange={setCurrentPage}
         isAdmin={isAdmin}
-        onEditMember={(member) => setEditingUser(member)}
-        onDeleteMember={(member) => setDeletingUser(member)}
+        onEditMember={(member: TeamMember) => setEditingUser(member)}
+        onDeleteMember={(member: TeamMember) => setDeletingUser(member)}
       />
 
       {/* Invite Modal */}
