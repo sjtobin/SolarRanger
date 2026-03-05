@@ -147,6 +147,12 @@ def delete_account(
 			# Optional: log this exception
 			pass
 
+	# Delete user's invite if it exists
+	from app.models import Invite
+	invite = db.query(Invite).filter(Invite.email == current_user.email).first()
+	if invite:
+		db.delete(invite)
+
 	# Delete user from database
 	db.delete(current_user)
 	db.commit()

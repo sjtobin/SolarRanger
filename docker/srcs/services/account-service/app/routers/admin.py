@@ -69,5 +69,11 @@ def delete_user(user_id: UUID, db: Session = Depends(get_db), admin: User = Depe
         except Exception:
            pass
 
+    # Delete associated invite if it exists
+    from app.models import Invite
+    invite = db.query(Invite).filter(Invite.email == user.email).first()
+    if invite:
+        db.delete(invite)
+
     db.delete(user)
     db.commit()
