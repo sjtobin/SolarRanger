@@ -27,13 +27,15 @@ def update_me(
 
 	update_data = update.model_dump(exclude_unset=True)
 
+	# Re-query user to attach to current session
+	user = db.query(User).filter(User.id == current_user.id).first()
 	for field, value in update_data.items():
-		setattr(current_user, field, value)
+		setattr(user, field, value)
 
 	db.commit()
-	db.refresh(current_user)
+	db.refresh(user)
 
-	return current_user
+	return user
 
 # UPLOAD AVATAR
 
@@ -135,10 +137,12 @@ def delete_account(
 			detail="You must type 'DELETE' to confirm account deletion."
 		)
 
+	user = db.query(User).filter(User.id == current_user.id).first()
+
 	# Delete user's avatar file if it exists
-	if current_user.avatarUrl:
+	if user.avatarUrl:
 		try:
-			parsed_url = urlparse(current_user.avatarUrl)
+			parsed_url = urlparse(user.avatarUrl)
 			old_filename = os.path.basename(parsed_url.path)
 			old_file_path = UPLOAD_DIR / old_filename
 			if old_file_path.exists() and old_file_path.is_file():
@@ -149,12 +153,12 @@ def delete_account(
 
 	# Delete user's invite if it exists
 	from app.models import Invite
-	invite = db.query(Invite).filter(Invite.email == current_user.email).first()
+	invite = db.query(Invite).filter(Invite.email == user.email).first()
 	if invite:
 		db.delete(invite)
 
 	# Delete user from database
-	db.delete(current_user)
+	db.delete(user)
 	db.commit()
 
 	return {"detail": "Account deleted successfully."}
