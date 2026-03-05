@@ -97,6 +97,7 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 
 	user.isVerified = True
 	user.isOnline = True
+	user.lastSeen = datetime.now(timezone.utc)
 	db.commit()
 
 	token_data = {"sub": str(user.id), "role": user.role}

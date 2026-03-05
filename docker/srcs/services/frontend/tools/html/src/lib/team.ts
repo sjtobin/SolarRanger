@@ -10,7 +10,9 @@ const API_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace
 function timeAgo(dateString: string | null): string {
   if (!dateString) return 'Never';
   
-  const date = new Date(dateString);
+  // Ensure UTC parsing by appending 'Z' if it's missing (PostgreSQL fallback)
+  const utcDateString = dateString.endsWith('Z') ? dateString : `${dateString}Z`;
+  const date = new Date(utcDateString);
   const now = new Date();
   const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
   
