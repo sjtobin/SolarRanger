@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON, Float
 from sqlalchemy.dialects.postgresql import UUID
-from database import Base
+from app.database import Base
 
 
 class User(Base):
@@ -27,9 +27,11 @@ class User(Base):
 	backupCodes = Column(JSON, nullable=True)
 	totpSecret = Column(String, nullable=True)
 
+
 class Assessment(Base):
 	__tablename__ = "assessments"
 	__table_args__ = {"extend_existing": True}
+	__table_args__ = {'keep_existing': True}
 	id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 	user_id = Column(UUID(as_uuid=True), index=True, nullable=False)
 	name = Column(String, nullable=False)
@@ -45,6 +47,8 @@ class Assessment(Base):
 	
 	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
+
+
 
 
 class	Invite(Base):
