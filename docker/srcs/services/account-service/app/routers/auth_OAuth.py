@@ -4,9 +4,9 @@ import os
 import requests
 
 from sqlalchemy.orm import Session
-from database import get_db
+from app.database import get_db
 
-from utils import create_access_token
+from app.utils import create_access_token
 from app.models import User
 
 import secrets

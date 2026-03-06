@@ -1,16 +1,16 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from error import AppError, create_error
-from database import get_db
-from utils import (
+from app.error import AppError, create_error
+from app.database import get_db
+from app.utils import (
 	get_current_admin
 )
 from app.models import User
 from uuid import UUID
 from urllib.parse import urlparse
 import os
-from schemas import UserResponse, AdminUpdateUser
+from app.schemas import UserResponse, AdminUpdateUser
 
 from routers.users import UPLOAD_DIR
 

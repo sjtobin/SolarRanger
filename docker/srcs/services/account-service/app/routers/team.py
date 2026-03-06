@@ -4,10 +4,10 @@ from typing import List
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timezone, timedelta
 
-from error import AppError, create_error
-from database import get_db
-from schemas import UserResponse, InviteCreate, InviteResponse, DeleteAccountRequest
-from utils import (
+from app.error import AppError, create_error
+from app.database import get_db
+from app.schemas import UserResponse, InviteCreate, InviteResponse, DeleteAccountRequest
+from app.utils import (
 	get_current_user
 )
 from app.models import User, Invite
