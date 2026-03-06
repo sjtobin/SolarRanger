@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { DashboardTabs } from '@/components/dashboard/DashboardTabs';
 import { DashboardEmptyState } from '@/components/dashboard/DashboardEmptyState';
 import { SavedAssessmentsList } from '@/components/dashboard/SavedAssessmentsList';
+import { WeatherCard } from '@/components/dashboard/WeatherCard';
 import type { DashboardData } from '@/services/mockDashboardData';
 import { assessmentService } from '@/services/apiAssessmentService';
 import { useMapStore } from '@/stores/useMapStore';
@@ -52,6 +53,7 @@ export function DashboardContent() {
   const [loading, setLoading] = useState(true);
   const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean>(false);
   const [savedData, setSavedData] = useState<DashboardData | null>(null);
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { jobStats, selectedAreaHectares } = useMapStore();
 
   useEffect(() => {
@@ -77,6 +79,7 @@ export function DashboardContent() {
                 co2Savings: assessment.co2SavingsTons,
               }
             });
+            setLocation({ lat: assessment.centerLat, lng: assessment.centerLng });
           }
         }
 
@@ -105,14 +108,28 @@ export function DashboardContent() {
   if (jobStats && selectedAreaHectares) {
     const dashboardData = mapStatsToDashboardData(jobStats);
     if (dashboardData) {
-      return <DashboardTabs data={dashboardData} areaHectares={selectedAreaHectares} />;
+      // Get location from map store or stats
+      const lat = jobStats.location?.lat ?? 52.52;
+      const lng = jobStats.location?.lng ?? 13.40;
+      
+      return (
+        <div className="space-y-6">
+          <WeatherCard lat={lat} lon={lng} systemSizeKW={dashboardData.solar.systemSizeKW} />
+          <DashboardTabs data={dashboardData} areaHectares={selectedAreaHectares} />
+        </div>
+      );
     }
   }
 
   // 2. If viewing a specific saved assessment via URL param
-  if (idParam && savedData) {
+  if (idParam && savedData && location) {
     const areaSize = parseFloat(searchParams?.get('area') || '0');
-    return <DashboardTabs data={savedData} areaHectares={areaSize} />;
+    return (
+      <div className="space-y-6">
+        <WeatherCard lat={location.lat} lon={location.lng} systemSizeKW={savedData.solar.systemSizeKW} />
+        <DashboardTabs data={savedData} areaHectares={areaSize} />
+      </div>
+    );
   }
 
   // 3. User has saved assessments, show the list
