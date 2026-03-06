@@ -1,5 +1,6 @@
 // Assessment and map-related types
 import type { Polygon } from 'geojson';
+import type { MonthlyData } from '@/services/mockDashboardData';
 
 export interface AssessmentArea {
   id: string;
@@ -97,6 +98,7 @@ export interface SavedAssessment {
   annualRevenue: number;
   paybackYears: number;
   co2SavingsTons: number;
+  monthlyData?: MonthlyData[];
 }
 
 /**
@@ -112,6 +114,7 @@ export interface CreateAssessmentInput {
   annualRevenue?: number;
   paybackYears?: number;
   co2SavingsTons?: number;
+  monthlyData?: MonthlyData[];
 }
 
 /**

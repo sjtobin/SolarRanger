@@ -27,6 +27,7 @@ class ApiAssessmentService implements IAssessmentService {
       annualRevenue: input.annualRevenue ?? 0,
       paybackYears: input.paybackYears ?? 0,
       co2SavingsTons: input.co2SavingsTons ?? 0,
+      monthlyData: input.monthlyData ?? [],
     };
 
     const res = await fetch(API_BASE, {

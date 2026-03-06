@@ -70,6 +70,7 @@ class AssessmentCreate(BaseModel):
 	annualRevenue: float
 	paybackYears: float
 	co2SavingsTons: float
+	monthlyData: Optional[List[dict]] = None
 
 class AssessmentResponse(BaseModel):
 	id: UUID
@@ -85,6 +86,7 @@ class AssessmentResponse(BaseModel):
 	co2SavingsTons: float
 	createdAt: datetime
 	updatedAt: Optional[datetime]
+	monthlyData: Optional[List[dict]] = None
 
 	model_config = {
 		"from_attributes": True

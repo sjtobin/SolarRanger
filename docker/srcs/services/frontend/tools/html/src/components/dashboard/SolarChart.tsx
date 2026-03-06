@@ -33,6 +33,16 @@ export function SolarChart({ data, className }: SolarChartProps) {
     return '#FCD34D'; // amber-300
   };
 
+  const formatMonth = (value: any) => {
+    if (typeof value === 'string' && value.includes('-')) {
+      const parts = value.split('-');
+      const month = parseInt(parts[1], 10);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return months[month - 1] || value;
+    }
+    return value;
+  };
+
   // Don't render chart until mounted to avoid "width(-1)" error from Recharts
   if (!isMounted) {
     return <div className={`min-h-[300px] w-full min-w-0 ${className || ''}`} />;
@@ -57,6 +67,7 @@ export function SolarChart({ data, className }: SolarChartProps) {
             axisLine={false}
             tickLine={false}
             interval={0}
+            tickFormatter={formatMonth}
           />
           <YAxis 
             tick={{ fill: '#94a3b8', fontSize: 12 }}
@@ -74,6 +85,7 @@ export function SolarChart({ data, className }: SolarChartProps) {
               fontSize: '12px',
             }}
             labelStyle={{ color: '#ffffff', fontWeight: 600, marginBottom: '2px', fontSize: '13px' }}
+            labelFormatter={formatMonth}
             itemStyle={{ color: '#9db9a6', fontSize: '13px' }}
             formatter={(value: number | undefined) => [`${(value ?? 0).toLocaleString()} kWh`, t('energyLabel')]}
             position={{ y: 0 }}

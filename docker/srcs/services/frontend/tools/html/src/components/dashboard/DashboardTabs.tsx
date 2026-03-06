@@ -9,9 +9,10 @@ import { Download, Save, Check, Loader2, ArrowLeft, FileText, Table } from 'luci
 import { DashboardData } from '@/services/mockDashboardData';
 import { OverviewCards } from './OverviewCards';
 import { useTranslations } from 'next-intl';
-import { assessmentService } from '@/services/mockAssessmentService';
+import { assessmentService } from '@/services/apiAssessmentService';
 import { reverseGeocode } from '@/services/geocodingService';
 import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
+import { useMapStore } from '@/stores/useMapStore';
 
 const SolarChart = dynamic(
   () => import('./SolarChart').then((mod) => mod.SolarChart),
@@ -33,6 +34,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const assessmentId = searchParams?.get('id') ?? null;
   const lat = parseFloat(searchParams?.get('lat') ?? '52.52');
   const lng = parseFloat(searchParams?.get('lng') ?? '13.40');
+  const { resetMap } = useMapStore();
   
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId);
@@ -61,6 +63,7 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
       annualRevenue: data.financial.annualRevenue,
       paybackYears: data.financial.paybackPeriod,
       co2SavingsTons: data.financial.co2Savings,
+      monthlyData: data.solar.monthly,
     });
 
     setSaving(false);
@@ -107,9 +110,11 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors w-fit mb-1"
             onClick={(e) => {
               e.preventDefault();
+              resetMap(); // Clear active job stats to exit the results view
               // Use router.push for client-side navigation (no full page reload)
               const basePath = window.location.pathname.replace(/\?.*/, '');
               router.push(basePath);
+              router.refresh();
             }}
           >
             <ArrowLeft className="w-3 h-3" />

@@ -63,7 +63,7 @@ export function DashboardContent() {
           if (assessment) {
             setSavedData({
               solar: {
-                monthly: [],
+                monthly: assessment.monthlyData || [],
                 totalAnnualEnergy: assessment.annualEnergyMWh * 1000,
                 systemSizeKW: assessment.systemSizeKW,
                 peakSunHours: 0,
