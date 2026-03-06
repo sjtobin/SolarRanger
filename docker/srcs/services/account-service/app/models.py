@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON, Float
+from sqlalchemy import Column, String, Boolean, DateTime, Enum, JSON, Float, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 
@@ -26,6 +27,8 @@ class User(Base):
 	hashedPassword = Column(String, nullable=True)
 	backupCodes = Column(JSON, nullable=True)
 	totpSecret = Column(String, nullable=True)
+	
+	assessments = relationship("Assessment", back_populates="user", cascade="all, delete-orphan")
 
 
 class Assessment(Base):
@@ -33,7 +36,7 @@ class Assessment(Base):
 	__table_args__ = {"extend_existing": True}
 	__table_args__ = {'keep_existing': True}
 	id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-	user_id = Column(UUID(as_uuid=True), index=True, nullable=False)
+	user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
 	name = Column(String, nullable=False)
 	areaHectares = Column(Float, nullable=False)
 	centerLat = Column(Float, nullable=False)
@@ -48,6 +51,8 @@ class Assessment(Base):
 	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
 	monthlyData = Column(JSON, nullable=True)
+
+	user = relationship("User", back_populates="assessments")
 
 
 
