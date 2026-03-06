@@ -72,27 +72,37 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Standard User Management and Authentication (major: 2 points) -- Joschka
 - Why chosen?
-  - It is a fundamental requirement for users to be able maintain profiles and save history, results and files.
+  - SolarScout is a platform where users interact with geospatial analysis tools and external APIs. A secure authentication system is necessary to ensure that each user has a personal account associated with their data, API usage, and platform activity.
+  - User management allows individuals to maintain their profiles and access their own analysis workflows within the platform.
+  - Authentication also protects sensitive operations such as API requests and job submissions to external services.
 - Technical challenges:
-  - b
-  - c
+  - Implementing secure authentication using JSON Web Tokens (JWT) to manage stateless user sessions between the frontend and backend.
+  - Ensuring secure password storage using hashing and salting techniques to prevent credential exposure in case of database compromise.
+  - Designing a user profile system that allows users to update account information while maintaining secure access control.
 - Added value:
-  - c
-  - d
+  - Provides secure access control, ensuring that only authenticated users can use the platform’s analysis features.
+  - Allows users to manage their personal profiles and account settings within the system.
+  - Establishes a structured foundation for managing users and their interactions with the platform.
 - Why major?
-  - e
+  - Implementing authentication requires coordinated work across database schema design, backend authentication logic, API security, and frontend interfaces.
+  - Since secure user identity management is essential for protecting the system and its services, it represents a core architectural component of the platform.
 
 #### Advanced Permission Systems (major: 2 points) -- Joschka
 - Why chosen?
-  - a
+  - SolarScout includes different types of users with varying levels of responsibility within the platform, such as standard users and administrators.
+  - A permission system ensures that sensitive operations—such as user management or administrative actions—are restricted to authorized roles.
+  - This separation of privileges improves the security and maintainability of the platform.
 - Technical challenges:
-  - b
-  - c
+  - Designing a role-based access control (RBAC) system that defines and manages permissions for roles such as administrators and standard users
+  - Integrating authorization checks with JWT authentication, ensuring that protected backend routes validate both the user’s identity and their assigned role
+  - Implementing consistent role-based behavior in the frontend, so that users only see the actions and views allowed by their permissions
 - Added value:
-  - c
-  - d
+  - Enhances application security by preventing unauthorized access to administrative functionality.
+  - Provides clear separation of responsibilities between different user roles.
+  - Makes the system easier to extend and maintain by structuring permissions through defined roles.
 - Why major?
-  - e
+  - Implementing a role-based permission system requires integration across database role management, backend authorization middleware, and frontend role-based UI logic.
+  - Because it controls access to sensitive platform functionality and administrative actions, it represents a key architectural feature of the application.
 
 #### Advanced Analytics Dashboard (major: 2 points) - Thanakorn
 - Why chosen?
@@ -130,27 +140,34 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Remote Authentication with OAuth 2.0 (minor: 1 point) -- Joschka
 - Why chosen?
-  - a
+  - OAuth 2.0 allows users to log in using existing accounts from Google simplifying the registration process.
+  - Reduces friction for users who don’t want to create a separate account and password for SolarScout.
 - Technical challenges:
-  - b
-  - c
+  - Integrating OAuth 2.0 flows securely in a web application, including redirect URLs, tokens, and state parameters.
+  - Ensuring JWT token exchange between SolarScout’s backend and frontend after OAuth login.
 - Added value:
-  - c
-  - d
+  - Improves user experience by allowing quick login without manual registration.
+  - Reduces the risk of weak or reused passwords by relying on trusted OAuth providers.
+  - Makes the platform more accessible to a broader audience with familiar authentication methods.
 - Why minor?
-  - e
+  - OAuth login enhances functionality, but it is not essential for core SolarScout usage.
+  - Implementation affects specific authentication flows only, rather than the full platform architecture.
 
 #### 2FA system for users (minor: 1 point) -- Joschka
 - Why chosen?
-  - a
+  - Adding Two-Factor Authentication (2FA) increases account security, which is important since SolarScout handles API tokens, personal settings, and potentially sensitive geospatial data.
+  - Using an authenticator app allows users to generate time-based one-time passwords (TOTP) without relying on email or SMS, which is safer and more reliable.
 - Technical challenges:
-  - b
-  - c
+  - Implementing TOTP generation and validation compatible with standard authenticator apps (Google Authenticator, Authy, etc.).
+  - Integrating 2FA into the existing JWT-based login flow without breaking session management.
+  - Handling enrollment, QR code generation, and recovery in case a user loses access to their authenticator app.
 - Added value:
-  - c
-  - d
+  - Provides stronger, app-based security for user accounts, preventing unauthorized access even if passwords are compromised.
+  - Enhances user trust and confidence in the platform’s security.
+  - Complements the standard authentication system and fits naturally with JWT sessions, keeping the system robust and professional.
 - Why minor?
-  - e
+  - 2FA improves security but is not required for normal usage of SolarScout.
+  - Implementation touches only authentication flows, so it’s smaller in scope than major modules like full RBAC or user management.
 
 #### User activity analytics and insights dashboard (minor: 1 point) ????? Maybe not....
 - Why chosen?
@@ -215,15 +232,19 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Use an ORM for DB (minor: 1 point) -- Joschka, Ivan
 - Why chosen?
-  - Make database access/schema more easily maintainable / developable
+  - Using an ORM (Object-Relational Mapping) library simplifies interactions with the database, letting developers work with objects in code rather than raw SQL queries.
+  - It improves developer productivity, reduces boilerplate code, and ensures consistent database access patterns across the platform.
 - Technical challenges:
-  - b
-  - c
+  - Mapping database tables to application models while ensuring correct relations (e.g., users, jobs, API tokens).
+  - Handling data validation and type safety between the ORM models and the backend logic.
+  - Configuring migrations and schema updates to keep the database structure synchronized with the evolving application code.
 - Added value:
-  - More stable, predictable and reliable DB structure
-  - d
+  - Makes database interactions safer and more maintainable, reducing the risk of SQL injection and errors.
+  - Speeds up development and testing since CRUD operations are easier to implement.
+  - Provides a consistent and centralized data model, improving readability and long-term maintainability.
 - Why minor?
-  - It provides more structured DB interactions but is an enhancement / feature of existing modules
+  - The ORM improves workflow and code quality but does not introduce new user-facing features or major platform functionality.
+  - Its scope is limited to database abstraction, making it a minor module rather than a major architectural feature.
 
 #### Advanced Search (minor: 1 point) -- Thanakorn
 - Why chosen?
@@ -336,8 +357,11 @@ make help
   Brief description of responsibilities
 
 - Joschka Beck [GitHub](https://github.com/beXxou)
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
+  - Developer
+    - Implemented JWT-based authentication and TOTP 2FA for secure user login
+    - Integrated OAuth 2.0 remote authentication for external provider
+    - Implemented database interactions using an ORM
+    - Ensured secure user management flows and session handling across the platform
 
 - Leon Worden [GitHub](https://github.com/crispPacketTriangle)
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
