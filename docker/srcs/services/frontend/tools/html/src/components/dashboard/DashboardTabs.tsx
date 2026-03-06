@@ -25,16 +25,16 @@ const SolarChart = dynamic(
 interface DashboardTabsProps {
   data: DashboardData;
   areaHectares: number;
+  lat: number;
+  lng: number;
 }
 
-export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
+export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
   const searchParams = useSearchParams();
   const router = useRouter();
   const assessmentId = searchParams?.get('id') ?? null;
-  const lat = parseFloat(searchParams?.get('lat') ?? '52.52');
-  const lng = parseFloat(searchParams?.get('lng') ?? '13.40');
-  const { resetMap } = useMapStore();
+  const { resetMap, setJobStats } = useMapStore();
   
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId);
@@ -53,21 +53,35 @@ export function DashboardTabs({ data, areaHectares }: DashboardTabsProps) {
   const handleSave = async () => {
     setSaving(true);
 
-    await assessmentService.create({
-      name: locationName || 'Unknown Location',
-      areaHectares,
-      centerLat: lat,
-      centerLng: lng,
-      systemSizeKW: data.solar.systemSizeKW,
-      annualEnergyMWh: data.solar.totalAnnualEnergy / 1000,
-      annualRevenue: data.financial.annualRevenue,
-      paybackYears: data.financial.paybackPeriod,
-      co2SavingsTons: data.financial.co2Savings,
-      monthlyData: data.solar.monthly,
-    });
+    try {
+      const newAssessment = await assessmentService.create({
+        name: locationName || 'Unknown Location',
+        areaHectares,
+        centerLat: lat,
+        centerLng: lng,
+        systemSizeKW: data.solar.systemSizeKW,
+        annualEnergyMWh: data.solar.totalAnnualEnergy / 1000,
+        annualRevenue: data.financial.annualRevenue,
+        paybackYears: data.financial.paybackPeriod,
+        co2SavingsTons: data.financial.co2Savings,
+        monthlyData: data.solar.monthly,
+      });
 
-    setSaving(false);
-    setSaved(true);
+      setJobStats(null);
+      setSaved(true);
+
+      const params = new URLSearchParams();
+      params.set('id', newAssessment.id);
+      params.set('lat', lat.toString());
+      params.set('lng', lng.toString());
+      params.set('area', areaHectares.toString());
+      
+      router.push(`/dashboard?${params.toString()}`);
+    } catch (error) {
+      console.error('Failed to save assessment:', error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Prepare export data

@@ -54,7 +54,7 @@ export function DashboardContent() {
   const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean>(false);
   const [savedData, setSavedData] = useState<DashboardData | null>(null);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const { jobStats, selectedAreaHectares } = useMapStore();
+  const { jobStats, selectedAreaHectares, selectedPolygon } = useMapStore();
 
   useEffect(() => {
     async function loadDashboard() {
@@ -105,39 +105,47 @@ export function DashboardContent() {
   }
 
   // 1. If we have real stats from a newly completed job, show it
-  if (jobStats && selectedAreaHectares) {
+  if (jobStats && selectedAreaHectares && selectedPolygon?.type === 'Polygon') {
     const dashboardData = mapStatsToDashboardData(jobStats);
     if (dashboardData) {
-      // Get location from map store or stats
-      const lat = jobStats.location?.lat ?? 52.52;
-      const lng = jobStats.location?.lng ?? 13.40;
+      // Calculate center from selectedPolygon as fallback
+      const coords = selectedPolygon.coordinates[0];
+      const lng = jobStats.location?.lng ?? (coords.reduce((sum, c) => sum + c[0], 0) / coords.length);
+      const lat = jobStats.location?.lat ?? (coords.reduce((sum, c) => sum + c[1], 0) / coords.length);
       
       return (
         <div className="space-y-6">
           <WeatherCard lat={lat} lon={lng} systemSizeKW={dashboardData.solar.systemSizeKW} />
-          <DashboardTabs data={dashboardData} areaHectares={selectedAreaHectares} />
+          <DashboardTabs 
+            data={dashboardData} 
+            areaHectares={selectedAreaHectares} 
+            lat={lat} 
+            lng={lng} 
+          />
         </div>
       );
     }
   }
 
-  // 2. If viewing a specific saved assessment via URL param
   if (idParam && savedData && location) {
     const areaSize = parseFloat(searchParams?.get('area') || '0');
     return (
       <div className="space-y-6">
         <WeatherCard lat={location.lat} lon={location.lng} systemSizeKW={savedData.solar.systemSizeKW} />
-        <DashboardTabs data={savedData} areaHectares={areaSize} />
+        <DashboardTabs 
+          data={savedData} 
+          areaHectares={areaSize} 
+          lat={location.lat} 
+          lng={location.lng} 
+        />
       </div>
     );
   }
 
-  // 3. User has saved assessments, show the list
   if (hasSavedAssessments) {
     return <SavedAssessmentsList />;
   }
 
-  // 4. No job running, no URL param, no saved assessments -> show Empty State
   return <DashboardEmptyState />;
 }
 

@@ -114,14 +114,7 @@ export function PolygonDrawer({
   onPolygonUpdate,
   onPolygonDelete,
   maxAreaHectares = 1000,
-  // --- OLD BLOCK (kept commented for easy rollback) ---
-  // minAreaHectares = 0.01,
-  // --- END OLD BLOCK ---
-
-  // --- NEW BLOCK ---
-  // Match backend rule: minimum area 0.01 ha + minimum side 5 m.
   minAreaHectares = 0.01,
-  // --- END NEW BLOCK ---
   enabled = true,
 }: PolygonDrawerProps) {
   const drawRef = useRef<MapboxDraw | null>(null);
@@ -156,9 +149,42 @@ export function PolygonDrawer({
   useEffect(() => {
     if (!map || !enabled) return;
 
-    // Create draw control
+    // Create draw control with custom modes to disable dragging
+    const modes = MapboxDraw.modes;
+    
+    // Disable dragging the entire feature in simple_select
+    const customSimpleSelect = {
+      ...modes.simple_select,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onDrag: function(state: any, e: any) {
+        // Do nothing on drag to prevent moving the polygon
+        if (state.dragMoving) return;
+        // Call original onDrag but without the movement logic if necessary
+        // In simple_select, onDrag handles moving the feature. By doing nothing, we lock it.
+      }
+    };
+
+    // Disable dragging the entire feature in direct_select (vertex editing mode)
+    const customDirectSelect = {
+      ...modes.direct_select,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onDrag: function(state: any, e: any) {
+        // Only allow dragging if we are dragging a vertex, not the entire feature
+        if (state.featureId && !state.dragVertex) {
+          return; // Prevent dragging the whole feature
+        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return (modes.direct_select as any).onDrag.call(this, state, e);
+      }
+    };
+
     const draw = new MapboxDraw({
       displayControlsDefault: false,
+      modes: {
+        ...modes,
+        simple_select: customSimpleSelect as any,
+        direct_select: customDirectSelect as any,
+      },
       controls: {
         polygon: true,
         trash: true,
@@ -258,19 +284,6 @@ export function PolygonDrawer({
         return `${ha.toFixed(2)} ha`;
       };
 
-      // --- OLD BLOCK (kept commented for easy rollback) ---
-      // if (areaHectares < minAreaHectaresRef.current) {
-      //   if (drawRef.current && feature.id) {
-      //     drawRef.current.delete(feature.id as string);
-      //   }
-      //   toast.error('Area too small', {
-      //     description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})`
-      //   });
-      //   return;
-      // }
-      // --- END OLD BLOCK ---
-
-      // --- NEW BLOCK ---
       // Mirror backend geometry validation:
       // - minimum area 0.01 ha
       // - minimum bbox side 5 m (prevents degenerate slivers)
