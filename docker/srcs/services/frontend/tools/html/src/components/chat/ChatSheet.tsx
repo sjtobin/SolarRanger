@@ -97,7 +97,7 @@ export function ChatSheet() {
     <Sheet open={isChatOpen} onOpenChange={setChatOpen}>
       <SheetContent
         side="right"
-        className="w-[400px] sm:w-[450px] p-0 flex flex-col bg-surface-darker border-l border-surface-border"
+        className="w-full sm:w-[400px] md:w-[450px] p-0 flex flex-col bg-surface-darker border-l border-surface-border"
       >
         {/* Header */}
         <SheetHeader className="px-4 py-3 border-b border-surface-border flex flex-row items-center justify-between shrink-0">
@@ -119,7 +119,7 @@ export function ChatSheet() {
             size="icon"
             onClick={handleClearHistory}
             title={t('clearHistory')}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground cursor-pointer mr-4"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
