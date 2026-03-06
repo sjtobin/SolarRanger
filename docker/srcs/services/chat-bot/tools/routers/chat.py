@@ -21,6 +21,7 @@ class ChatRequest(BaseModel):
     message: str
     session_id: Optional[str] = None
     user_id: Optional[str] = None
+    current_page: Optional[str] = None
 
 
 class IngestRequest(BaseModel):
@@ -36,11 +37,11 @@ class IngestResponse(BaseModel):
 
 # ── SSE stream helper ────────────────────────────────────────────────────
 
-async def generate_stream(message: str, session_id: str):
+async def generate_stream(message: str, session_id: str, current_page: str = None):
     """Generate Server-Sent Events from the LLM and persist the AI reply."""
     full_response = ""
     try:
-        async for token in llama_index_service.chat_stream(message, session_id):
+        async for token in llama_index_service.chat_stream(message, session_id, current_page):
             full_response += token
             yield f"data: {json.dumps({'token': token})}\n\n"
 
@@ -74,7 +75,7 @@ async def chat(request: ChatRequest):
     await chat_history_service.add_message(session_id, "user", request.message)
 
     return StreamingResponse(
-        generate_stream(request.message, session_id),
+        generate_stream(request.message, session_id, request.current_page),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

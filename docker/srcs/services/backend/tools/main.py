@@ -379,6 +379,7 @@ async def _stop_chatbot_client():
 class ChatMessageProxy(BaseModel):
     message: str
     session_id: str | None = None
+    current_page: str | None = None
 
 
 @app.post("/chat")
