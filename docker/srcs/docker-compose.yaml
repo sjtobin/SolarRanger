@@ -63,6 +63,14 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
+      PROVIDER_S2: "earthsearch" # "${PROVIDER_S2:-cdse}"
+      PROVIDER_DEM: "earthsearch" # "${PROVIDER_DEM:-cdse}"
+      PROVIDER_RAD: "eo4eu" # "${PROVIDER_RAD:-eo4eu}"
+      EARTHSEARCH_STAC_URL: "${EARTHSEARCH_STAC_URL:-https://earth-search.aws.element84.com/v1}"
+      EARTHSEARCH_S2_COLLECTION: "${EARTHSEARCH_S2_COLLECTION:-sentinel-2-l2a}"
+      EARTHSEARCH_DEM_COLLECTION: "${EARTHSEARCH_DEM_COLLECTION:-cop-dem-glo-30}"
+      EARTHSEARCH_S2_MAX_ITEMS: "${EARTHSEARCH_S2_MAX_ITEMS:-8}"
+      EARTHSEARCH_S2_CLOUD_COVER_MAX: "${EARTHSEARCH_S2_CLOUD_COVER_MAX:-85}"
     volumes:
       - ./.secrets:/run/secrets:ro
       - openeo_data:/data
@@ -257,11 +265,10 @@ services:
     networks:
       - pubnet
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
+      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres" ]
+      interval: 2s
+      timeout: 2s
+      retries: 10
 
   account-service:
     build: ./services/account-service

@@ -7,6 +7,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import rasterio
 import io
+import os
 import uuid
 import json
 import openeo
@@ -25,7 +26,7 @@ from requests.exceptions import RequestException
 from openeo.rest import OpenEoApiError
 from rasterio.transform import from_bounds
 from contextily import add_basemap, providers
-from typing import Tuple, Optional, Dict, Any
+from typing import Tuple, Optional, Dict, Any, Callable
 from rasterio.warp import reproject, Resampling
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -609,7 +610,8 @@ class SolarDataProcessor:
         resolution: int = 1000,
         target_shape=None,
         target_transform=None,
-        target_crs=None
+        target_crs=None,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
         Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m²/day).
@@ -742,6 +744,17 @@ class SolarDataProcessor:
             waited = 0
             
             while waited < max_wait:
+                if cancel_checker and cancel_checker():
+                    try:
+                        self.era5_conn.delete(
+                            f"/jobs/{job_id}",
+                            expected_status=[200, 202, 204, 404],
+                        )
+                        print(f"  Cancelled remote openEO job: {job_id}")
+                    except Exception as e:
+                        print(f"  Warning: remote cancel for {job_id} failed: {e}")
+                    raise RuntimeError("Job cancelled by user")
+
                 status_resp = self._openeo_call_with_retry(
                     f"get:/jobs/{job_id}",
                     self.era5_conn.get,
@@ -996,7 +1009,8 @@ class SolarDataProcessor:
         bbox: Tuple[float, float, float, float],
         start_date: str,
         end_date: str,
-        resolution: int = 1000
+        resolution: int = 1000,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
         Fetch cloud coverage data from Sentinel-2
@@ -1043,11 +1057,121 @@ class SolarDataProcessor:
 
         result_pct = clear_percentage.apply(multiply_100)
 
-        # Save and download
+        # Build explicit batch job to track remote job id and support cancellation.
         result_cube = result_pct.save_result(format="GTiff")
+        process_graph = result_cube.flat_graph()
+        unique_title = f"S2 cloud coverage {start_date} to {end_date} [{uuid.uuid4()}]"
 
-        with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
-            self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+        def _create_and_recover_job_id(title_value: str) -> str | None:
+            response_local = self.s2_conn.post(
+                "/jobs",
+                json={
+                    "process": {"process_graph": process_graph},
+                    "title": title_value,
+                    "description": "Sentinel-2 cloud coverage",
+                },
+                expected_status=[201, 202, 204],
+            )
+
+            jid = response_local.headers.get("OpenEO-Identifier")
+            if not jid:
+                location = response_local.headers.get("Location", "")
+                if "/jobs/" in location:
+                    jid = location.split("/jobs/")[-1].split("/")[0].split("?")[0]
+
+            if not jid:
+                try:
+                    resp_json = response_local.json()
+                    jid = resp_json.get("id") or resp_json.get("job_id")
+                except Exception:
+                    pass
+
+            if not jid:
+                # CDSE usually returns proper id/location, but keep a defensive fallback.
+                jobs = self.s2_conn.list_jobs()
+                jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
+                for j in jobs_iter:
+                    if j.get("title") == title_value and j.get("id"):
+                        jid = j["id"]
+                        break
+
+            return jid
+
+        job_id = _create_and_recover_job_id(unique_title)
+        if not job_id:
+            raise RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
+
+        self.s2_conn.post(f"/jobs/{job_id}/results", json={}, expected_status=[201, 202, 204])
+
+        max_wait = 3600
+        poll_interval = 10
+        waited = 0
+        while waited < max_wait:
+            if cancel_checker and cancel_checker():
+                try:
+                    self.s2_conn.delete(
+                        f"/jobs/{job_id}",
+                        expected_status=[200, 202, 204, 404],
+                    )
+                    print(f"  Cancelled remote CDSE job: {job_id}")
+                except Exception as e:
+                    print(f"  Warning: remote CDSE cancel for {job_id} failed: {e}")
+                raise RuntimeError("Job cancelled by user")
+
+            status_resp = self.s2_conn.get(f"/jobs/{job_id}")
+            status_data = status_resp.json()
+            status = status_data.get("status")
+            if status == "finished":
+                break
+            if status in ["error", "canceled"]:
+                error_logs = status_data.get("logs", [])
+                raise RuntimeError(f"CDSE cloud job {status}. Logs: {error_logs}")
+            time.sleep(poll_interval)
+            waited += poll_interval
+
+        if waited >= max_wait:
+            raise RuntimeError("CDSE cloud job timed out after 3600s")
+
+        results_resp = self.s2_conn.get(f"/jobs/{job_id}/results")
+        results = results_resp.json()
+        assets = results.get("assets", {}) or {}
+        download_url = None
+        for asset_name, asset_info in assets.items():
+            href = asset_info.get("href")
+            asset_type = (asset_info.get("type") or "").lower()
+            if href and ("tiff" in asset_type or asset_name.lower().endswith((".tif", ".tiff"))):
+                download_url = href
+                break
+        if not download_url:
+            links = results.get("links", []) or []
+            for l in links:
+                href = l.get("href")
+                ltype = (l.get("type") or "").lower()
+                if not href:
+                    continue
+                if "tiff" in ltype or href.lower().endswith((".tif", ".tiff")):
+                    download_url = href
+                    break
+                if "results" in href:
+                    download_url = href
+                    break
+        if not download_url:
+            raise RuntimeError("CDSE cloud job finished but no downloadable result URL found")
+
+        with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as tmp:
+            r = self._http_get_with_retry(
+                download_url,
+                retries=3,
+                base_delay=2.0,
+                stream=True,
+                allow_redirects=True,
+                timeout=300,
+            )
+            with open(tmp.name, "wb") as f:
+                for chunk in r.iter_content(chunk_size=8192):
+                    if chunk:
+                        f.write(chunk)
+
             # Read with rasterio
             with rasterio.open(tmp.name) as src:
                 arr = src.read(1).astype(float)
@@ -1056,7 +1180,6 @@ class SolarDataProcessor:
                 if src.nodata is not None:
                     arr[arr == src.nodata] = np.nan
 
-        # Clean up
         Path(tmp.name).unlink()
 
         # Clip to valid percentage range (0-100)
@@ -1197,18 +1320,33 @@ class SolarDataProcessor:
   
             pending = next_pending
   
-        # Fail only if at least one month has no value after all waves
         failed_months = [m["month_key"] for m in chunks if m["month_key"] not in results_by_month]
-        if failed_months:
+        success_count = len(results_by_month)
+        failed_count = len(failed_months)
+        min_success_months = 6
+        max_failed_months = 6
+
+        # Partial mode: allow up to 6 failed months (and require at least 6 successful months).
+        if failed_months and (failed_count > max_failed_months or success_count < min_success_months):
             details = "; ".join(f"{m}: {last_errors.get(m, 'unknown error')}" for m in failed_months)
             raise RuntimeError(
                 "Monthly irradiation incomplete after retry waves. "
+                f"success_count={success_count}, failed_count={failed_count}, "
                 f"failed_months={failed_months}. details={details}"
+            )
+        if failed_months:
+            self.logger.warning(
+                "Monthly irradiation partial result: success_count=%d failed_count=%d failed_months=%s",
+                success_count,
+                failed_count,
+                failed_months,
             )
   
         out: list[Dict[str, Any]] = []
         for c in chunks:
             month_key = c["month_key"]
+            if month_key not in results_by_month:
+                continue
             out.append(
                 {
                     "month": month_key,
@@ -1565,6 +1703,20 @@ class SolarDataProcessor:
             dst_nodata=np.nan,
         )
 
+        # Keep transparent overlay dimensions within browser/GPU texture limits.
+        if transparent:
+            max_dim = int(os.getenv("OVERLAY_MAX_DIM", "2048"))
+            max_dim = max(256, max_dim)
+            current_max = max(out_h, out_w)
+            if current_max > max_dim:
+                scale = max_dim / float(current_max)
+                out_h = max(1, int(round(out_h * scale)))
+                out_w = max(1, int(round(out_w * scale)))
+                arr_3857 = np.array(
+                    Image.fromarray(arr_3857, mode="F").resize((out_w, out_h), resample=Image.BILINEAR),
+                    dtype=np.float32,
+                )
+
         # ------------------------------------------------------------
         # (F) Plot
         # ------------------------------------------------------------
@@ -1769,10 +1921,11 @@ class SolarDataProcessor:
             "total_pixels": int(solar_potential_grid.size),
             "coverage_percent": float((total_valid / solar_potential_grid.size) * 100),
             "area_distribution": {
-                "excellent_percent": float(np.sum(valid_data >= 75) / total_valid * 100),
-                "good_percent": float(np.sum((valid_data >= 60) & (valid_data < 75)) / total_valid * 100),
-                "moderate_percent": float(np.sum((valid_data >= 45) & (valid_data < 60)) / total_valid * 100),
-                "limited_percent": float(np.sum(valid_data < 45) / total_valid * 100)
+                # kWh/m²/day bands aligned with the absolute legend range (0..8)
+                "excellent_percent": float(np.sum(valid_data >= 6.0) / total_valid * 100),
+                "good_percent": float(np.sum((valid_data >= 4.0) & (valid_data < 6.0)) / total_valid * 100),
+                "moderate_percent": float(np.sum((valid_data >= 2.0) & (valid_data < 4.0)) / total_valid * 100),
+                "limited_percent": float(np.sum(valid_data < 2.0) / total_valid * 100)
             }
         }
 
