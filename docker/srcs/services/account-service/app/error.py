@@ -56,6 +56,41 @@ class AppError(Enum):
         "status_code": 400
     }
 
+    INVITE_EMAIL_EXISTS = {
+        "error_key": "invite.email_exists",
+        "message": "User already invited",
+        "status_code": 409
+    }
+
+    USER_EXISTS = {
+        "error_key": "invite.user_exists",
+        "message": "User already registered",
+        "status_code": 409
+    }
+
+    NOT_ADMIN = {
+        "error_key": "admin.not_admin",
+        "message": "Permission denied: user is not admin",
+        "status_code": 403
+    }
+
+    ADMIN_SELF_DELETE = {
+        "error_key": "admin.self_delete",
+        "message": "Admin can not delete himself",
+        "status_code": 400
+    }
+
+    ADMIN_SELF_ROLE_CHANGE = {
+        "error_key": "admin.self_change_role",
+        "message": "Admin can not change its own role",
+        "status_code": 400
+    }
+
+    LAST_ADMIN_DELETE = {
+        "error_key": "admin.last_admin_delete",
+        "message": "You are the last admin in the system. Please promote another user to admin before deleting your account.",
+        "status_code": 400
+    }
 
 
 def validation_exception_handler(request: Request, exc: RequestValidationError):

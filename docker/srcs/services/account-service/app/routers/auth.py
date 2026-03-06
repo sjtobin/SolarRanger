@@ -3,11 +3,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from app.error import AppError, create_error
-from app.database import get_db
-from app.models import User
-from app.schemas import UserCreate, UserResponse, UserLogin
-from app.utils import (
+from error import AppError, create_error
+from database import get_db
+from app.models import User, Invite
+from schemas import UserCreate, UserResponse, UserLogin
+from utils import (
 	hash_password,
 	verify_password,
 	create_access_token,
@@ -15,7 +15,7 @@ from app.utils import (
 	get_current_user,
 	optional_current_user
 )
-from app.error import create_error
+from error import create_error
 from datetime import datetime, timezone
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -51,7 +51,17 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 			AppError.EMAIL_EXISTS,
 			details={"field": "email"}
 		)
-
+	
+	# If an invite exists for this email: apply invited role & mark accepted
+	pending_invite = db.query(Invite).filter(Invite.email == user_in.email).first()
+	if pending_invite:
+		pending_invite.status = "accepted"
+		# Apply invited role (first user stays admin regardless)
+		if not is_first_user and pending_invite.role:
+			user.role = pending_invite.role
+	db.commit()
+	db.refresh(user)   # reload so returned object reflects the updated role
+	
 	return user
 
 #-----------------------LOGIN----------------------
@@ -87,6 +97,7 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 
 	user.isVerified = True
 	user.isOnline = True
+	user.lastSeen = datetime.now(timezone.utc)
 	db.commit()
 
 	token_data = {"sub": str(user.id), "role": user.role}
@@ -109,7 +120,11 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 #-----------------------ME----------------------
 
 @router.get("/me", response_model=UserResponse)
-def me(current_user: User = Depends(get_current_user)):
+def me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+	# Update lastSeen + mark online on every session check (heartbeat)
+	current_user.isOnline = True
+	current_user.lastSeen = datetime.now(timezone.utc)
+	db.commit()
 	return current_user
 
 #-----------------------LOGOUT----------------------

@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from app.routers import auth, auth_2fa, users, auth_OAuth
+from app.routers import auth, auth_2fa, users, auth_OAuth, team, admin
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine, SessionLocal
 from app.error import validation_exception_handler, http_exception_handler
@@ -39,6 +39,8 @@ app.include_router(auth.router)
 app.include_router(auth_2fa.router)
 app.include_router(users.router)
 app.include_router(auth_OAuth.router)
+app.include_router(admin.router)
+app.include_router(team.router)
 
 @app.get("/health")
 def health() -> dict[str, str]:

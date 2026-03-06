@@ -46,6 +46,13 @@ export default function Navigation() {
 
   useEffect(() => {
     checkAuth();
+
+    // Global heartbeat to keep the user online (updates lastSeen every 60s)
+    const heartbeatParams = setInterval(() => {
+      checkAuth();
+    }, 60_000);
+
+    return () => clearInterval(heartbeatParams);
   }, [checkAuth]);
 
   const handleLogout = async () => {

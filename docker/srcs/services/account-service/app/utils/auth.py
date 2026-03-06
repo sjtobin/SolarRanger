@@ -2,12 +2,13 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 from jose import JWTError
 
-from app.database import get_db
-from app.models import User
-from app.error import create_error, AppError
-from app.utils.tokens import decode_token
-from app.utils.settings import SECRET_KEY, ALGORITHM
+from database import get_db
+from models import User
+from error import create_error, AppError
+from .tokens import decode_token
+from .settings import SECRET_KEY, ALGORITHM
 from jose import jwt
+
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
@@ -30,11 +31,19 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
         )
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise create_error(AppError.USER_NOT_FOUND,
-                            details={ "field": "userId" }
+        raise create_error(
+            AppError.USER_NOT_FOUND,
+            details={ "field": "userId" }
         )
     return user
 
+def get_current_admin(current_user: User = Depends(get_current_user)):
+    if not current_user.role == "admin":
+        raise create_error(
+            AppError.NOT_ADMIN,
+            details={"field": "role"}
+        )
+    return current_user
 
 def optional_current_user(request: Request, db: Session = Depends(get_db)) -> User | None:
     token = request.cookies.get("auth_token")

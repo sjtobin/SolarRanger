@@ -18,7 +18,8 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to update profile');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to update profile');
     }
 
     return response.json();
@@ -42,7 +43,8 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || error.message || 'Failed to upload avatar');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to upload avatar');
     }
 
     return response.json(); // { avatarUrl: "..." }
@@ -60,7 +62,8 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || error.message || 'Failed to remove avatar');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to remove avatar');
     }
   },
 
@@ -79,7 +82,8 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || error.message || 'Failed to delete account');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to delete account');
     }
 
     // Clear client-side auth state

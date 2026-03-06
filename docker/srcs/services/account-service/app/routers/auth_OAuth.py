@@ -4,9 +4,9 @@ import os
 import requests
 
 from sqlalchemy.orm import Session
-from app.database import get_db
+from database import get_db
 
-from app.utils import create_access_token
+from utils import create_access_token
 from app.models import User
 
 import secrets
@@ -45,7 +45,7 @@ def oauth_google_login(redirect_uri: str = FRONTEND_URL):
 		key="oauth_state",
 		value=csrf_state,
 		httponly=True,
-		secure=True,  # dev only, True in prod
+		secure=True,  # False --> dev only, True in prod
 		samesite="lax",
 		max_age=300
 	)
@@ -66,7 +66,7 @@ def oauth_google_login(redirect_uri: str = FRONTEND_URL):
 def oauth_google_callback(
 	code: str,
 	request: Request,
-	state: str = FRONTEND_URL,
+	state: str,
 	db: Session = Depends(get_db)
 	):
 
@@ -142,7 +142,7 @@ def oauth_google_callback(
 		key="auth_token",
 		value=token,
 		httponly=True,
-		secure=True,  # IMPORTANT for HTTP dev
+		secure=True,  # IMPORTANT for HTTP dev --> false
 		samesite="lax",
 		max_age=60*60*24
 	)

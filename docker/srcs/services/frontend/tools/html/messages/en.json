@@ -114,13 +114,21 @@
     "searchPlaceholder": "Search by name or email...",
     "member": "Member",
     "role": "Role",
-    "department": "Department",
     "lastActive": "Last Active",
     "status": "Status",
     "actions": "Actions",
     "online": "Online",
     "offline": "Offline",
-    "away": "Away"
+    "away": "Away",
+    "memberRemoved": "Member removed successfully",
+    "deleteMember": {
+      "title": "Delete Team Member",
+      "description": "Are you sure you want to remove {name} from the team? This action cannot be undone.",
+      "confirmText": "Please type DELETE to confirm.",
+      "placeholder": "DELETE",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -176,7 +184,8 @@
       "typeDelete": "Type DELETE to confirm:",
       "cancel": "Cancel",
       "confirmDelete": "Delete Account",
-      "deleting": "Deleting..."
+      "deleting": "Deleting...",
+      "deleteAccountError": "Failed to delete account. Please try again."
     }
   },
   "twoFactor": {

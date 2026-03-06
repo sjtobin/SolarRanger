@@ -13,6 +13,7 @@ from app.utils import (
 	get_current_user
 )
 from app.models import User
+from app.error import AppError, create_error
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -27,13 +28,15 @@ def update_me(
 
 	update_data = update.model_dump(exclude_unset=True)
 
+	# Re-query user to attach to current session
+	user = db.query(User).filter(User.id == current_user.id).first()
 	for field, value in update_data.items():
-		setattr(current_user, field, value)
+		setattr(user, field, value)
 
 	db.commit()
-	db.refresh(current_user)
+	db.refresh(user)
 
-	return current_user
+	return user
 
 # UPLOAD AVATAR
 
@@ -88,9 +91,11 @@ def upload_avatar(
 			# logging here?
 			pass
 
-	current_user.avatarUrl = avatar_url
+	# Re-query from this session to avoid cross-session conflicts
+	user = db.query(User).filter(User.id == current_user.id).first()
+	user.avatarUrl = avatar_url
 	db.commit()
-	db.refresh(current_user)
+	db.refresh(user)
 
 	return {"avatarUrl": avatar_url}
 
@@ -133,10 +138,18 @@ def delete_account(
 			detail="You must type 'DELETE' to confirm account deletion."
 		)
 
+	user = db.query(User).filter(User.id == current_user.id).first()
+
+	# Root Cause Fix: Prevent the last admin from deleting themselves (GDPR)
+	if user.role == "admin":
+		admin_count = db.query(User).filter(User.role == "admin").count()
+		if admin_count <= 1:
+			raise create_error(AppError.LAST_ADMIN_DELETE)
+
 	# Delete user's avatar file if it exists
-	if current_user.avatarUrl:
+	if user.avatarUrl:
 		try:
-			parsed_url = urlparse(current_user.avatarUrl)
+			parsed_url = urlparse(user.avatarUrl)
 			old_filename = os.path.basename(parsed_url.path)
 			old_file_path = UPLOAD_DIR / old_filename
 			if old_file_path.exists() and old_file_path.is_file():
@@ -145,8 +158,14 @@ def delete_account(
 			# Optional: log this exception
 			pass
 
+	# Delete user's invite if it exists
+	from app.models import Invite
+	invite = db.query(Invite).filter(Invite.email == user.email).first()
+	if invite:
+		db.delete(invite)
+
 	# Delete user from database
-	db.delete(current_user)
+	db.delete(user)
 	db.commit()
 
 	return {"detail": "Account deleted successfully."}

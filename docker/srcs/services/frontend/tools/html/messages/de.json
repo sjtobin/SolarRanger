@@ -114,13 +114,21 @@
     "searchPlaceholder": "Nach Name oder E-Mail suchen...",
     "member": "Mitglied",
     "role": "Rolle",
-    "department": "Abteilung",
     "lastActive": "Zuletzt aktiv",
     "status": "Status",
     "actions": "Aktionen",
     "online": "Online",
     "offline": "Offline",
-    "away": "Abwesend"
+    "away": "Abwesend",
+    "memberRemoved": "Mitglied erfolgreich entfernt",
+    "deleteMember": {
+      "title": "Teammitglied löschen",
+      "description": "Sind Sie sicher, dass Sie {name} aus dem Team entfernen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
+      "confirmText": "Bitte geben Sie DELETE zur Bestätigung ein.",
+      "placeholder": "DELETE",
+      "confirm": "Löschen",
+      "cancel": "Abbrechen"
+    }
   },
   "settings": {
     "title": "Einstellungen",
@@ -176,7 +184,8 @@
       "typeDelete": "Geben Sie DELETE zur Bestätigung ein:",
       "cancel": "Abbrechen",
       "confirmDelete": "Konto löschen",
-      "deleting": "Löschen..."
+      "deleting": "Löschen...",
+      "deleteAccountError": "Das Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
     }
   },
   "twoFactor": {

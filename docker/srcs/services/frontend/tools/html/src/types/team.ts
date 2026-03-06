@@ -11,7 +11,6 @@ export interface TeamMember {
   email: string;
   avatarUrl: string | null;
   role: UserRole;
-  department: string;
   lastActive: string; // ISO date string or relative like "Just now"
   status: OnlineStatus;
   joinedAt: string;
