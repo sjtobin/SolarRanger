@@ -112,9 +112,17 @@
     "revenue": "Einnahmen",
     "viewDetails": "Details anzeigen",
     "saveAssessment": "Bewertung speichern",
+    "saved": "Gespeichert",
     "assessmentSaved": "Bewertung erfolgreich gespeichert!",
     "deleteAssessment": "Bewertung löschen",
-    "loading": "Wetterdaten laden..."
+    "loading": "Wetterdaten laden...",
+    "backToSaved": "Zurück zu gespeicherten Bewertungen",
+    "selectMonths": "Monate auswählen",
+    "allMonths": "Alle Monate",
+    "clear": "Löschen",
+    "close": "Schließen",
+    "all": "Alle",
+    "estGenerationSelected": "Geschätzte Erzeugung für den ausgewählten Zeitraum"
   },
   "team": {
     "title": "Teamverwaltung",

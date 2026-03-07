@@ -94,10 +94,10 @@ export function WeatherCard({ lat, lon, systemSizeKW }: WeatherCardProps) {
 
   const cloudFactor = Math.max(0.1, 1 - (weather.clouds * 0.8 / 100));
   const estimatedOutputValue = systemSizeKW * cloudFactor;
-  // Format to 1 decimal place if not a whole number
+  // Format to 1 decimal place if not a whole number (Save space on mobile)
   const estimatedOutput = estimatedOutputValue % 1 === 0 
     ? estimatedOutputValue.toString() 
-    : estimatedOutputValue.toFixed(2);
+    : estimatedOutputValue.toFixed(1);
 
   const getWeatherIcon = (desc: string) => {
     switch (desc.toLowerCase()) {
@@ -126,8 +126,8 @@ export function WeatherCard({ lat, lon, systemSizeKW }: WeatherCardProps) {
           <div className="flex items-center gap-3">
             {getWeatherIcon(weather.description)}
             <div>
-              <p className="text-2xl font-bold">{weather.temp.toFixed(1)}°C</p>
-              <p className="text-xs text-muted-foreground capitalize">{weather.description}</p>
+              <p className="text-base md:text-2xl font-bold">{weather.temp.toFixed(1)}°C</p>
+              <p className="text-[10px] md:text-xs text-muted-foreground capitalize">{weather.description}</p>
             </div>
           </div>
 
@@ -136,8 +136,8 @@ export function WeatherCard({ lat, lon, systemSizeKW }: WeatherCardProps) {
               <Cloud className="text-blue-500 w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold">{weather.clouds}%</div>
-              <p className="text-xs text-muted-foreground">{t('cloudCover')}</p>
+              <div className="text-base md:text-2xl font-bold">{weather.clouds}%</div>
+              <p className="text-[10px] md:text-xs text-muted-foreground">{t('cloudCover')}</p>
             </div>
           </div>
 
@@ -146,18 +146,18 @@ export function WeatherCard({ lat, lon, systemSizeKW }: WeatherCardProps) {
               <Gauge className="text-orange-500 w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold">{weather.humidity}%</div>
-              <p className="text-xs text-muted-foreground">{t('humidity')}</p>
+              <div className="text-base md:text-2xl font-bold">{weather.humidity}%</div>
+              <p className="text-[10px] md:text-xs text-muted-foreground">{t('humidity')}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 border-l border-border pl-4">
+          <div className="flex items-center gap-2 md:gap-3 border-l border-border pl-2 md:pl-4">
             <div className="p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
               <Zap className="text-yellow-500 w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-500">{estimatedOutput} kW</div>
-              <p className="text-xs text-muted-foreground font-medium">{t('estimatedOutput')}</p>
+              <div className="text-base md:text-2xl font-bold text-yellow-600 dark:text-yellow-500 whitespace-nowrap">{estimatedOutput} kW</div>
+              <p className="text-[10px] md:text-xs text-muted-foreground font-medium">{t('estimatedOutput')}</p>
             </div>
           </div>
         </div>

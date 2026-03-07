@@ -112,9 +112,17 @@
     "revenue": "Revenue",
     "viewDetails": "View Details",
     "saveAssessment": "Save Assessment",
+    "saved": "Saved",
     "assessmentSaved": "Assessment saved successfully!",
     "deleteAssessment": "Delete Assessment",
-    "loading": "Loading weather..."
+    "loading": "Loading weather...",
+    "backToSaved": "Back to Saved Assessments",
+    "selectMonths": "Select Months",
+    "allMonths": "All Months",
+    "clear": "Clear",
+    "close": "Close",
+    "all": "All",
+    "estGenerationSelected": "Estimated generation for selected period"
   },
   "team": {
     "title": "Team Management",

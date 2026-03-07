@@ -112,9 +112,17 @@
     "revenue": "Revenus",
     "viewDetails": "Voir les détails",
     "saveAssessment": "Enregistrer l'évaluation",
+    "saved": "Enregistré",
     "assessmentSaved": "Évaluation enregistrée avec succès!",
     "deleteAssessment": "Supprimer l'évaluation",
-    "loading": "Chargement de la météo..."
+    "loading": "Chargement de la météo...",
+    "backToSaved": "Retour aux évaluations enregistrées",
+    "selectMonths": "Sélectionner les mois",
+    "allMonths": "Tous les mois",
+    "clear": "Effacer",
+    "close": "Fermer",
+    "all": "Tous",
+    "estGenerationSelected": "Production estimée pour la période sélectionnée"
   },
   "team": {
     "title": "Gestion d'équipe",
