@@ -121,7 +121,7 @@ class SolarDataProcessor:
                 return fn(*args, **kwargs)
             except OpenEoApiError as e:
                 msg = str(e)
-                if ("SparkContext was shut down" in msg or "[500]" in msg or "[502]" in msg or
+                if ("SparkContext was shut down" in msg or "LoadStacFailure" in msg or "[500]" in msg or "[502]" in msg or
                     "[503]" in msg or "[504]" in msg):
                     if attempt < retries:
                         self._sleep_backoff(attempt, base_delay)
@@ -1088,7 +1088,7 @@ class SolarDataProcessor:
 
             if not jid:
                 # CDSE usually returns proper id/location, but keep a defensive fallback.
-                jobs = self.s2_conn.list_jobs()
+                jobs = self._openeo_call_with_retry("list_jobs", self.s2_conn.list_jobs)
                 jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
                 for j in jobs_iter:
                     if j.get("title") == title_value and j.get("id"):
@@ -1101,7 +1101,13 @@ class SolarDataProcessor:
         if not job_id:
             raise RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
 
-        self.s2_conn.post(f"/jobs/{job_id}/results", json={}, expected_status=[201, 202, 204])
+        self._openeo_call_with_retry(
+            f"post:/jobs/{job_id}/results",
+            self.s2_conn.post,
+            f"/jobs/{job_id}/results",
+            json={},
+            expected_status=[201, 202, 204],
+        )
 
         max_wait = 3600
         poll_interval = 10
@@ -1118,7 +1124,11 @@ class SolarDataProcessor:
                     print(f"  Warning: remote CDSE cancel for {job_id} failed: {e}")
                 raise RuntimeError("Job cancelled by user")
 
-            status_resp = self.s2_conn.get(f"/jobs/{job_id}")
+            status_resp = self._openeo_call_with_retry(
+                f"get:/jobs/{job_id}",
+                self.s2_conn.get,
+                f"/jobs/{job_id}",
+            )
             status_data = status_resp.json()
             status = status_data.get("status")
             if status == "finished":
@@ -1132,7 +1142,11 @@ class SolarDataProcessor:
         if waited >= max_wait:
             raise RuntimeError("CDSE cloud job timed out after 3600s")
 
-        results_resp = self.s2_conn.get(f"/jobs/{job_id}/results")
+        results_resp = self._openeo_call_with_retry(
+            f"get:/jobs/{job_id}/results",
+            self.s2_conn.get,
+            f"/jobs/{job_id}/results",
+        )
         results = results_resp.json()
         assets = results.get("assets", {}) or {}
         download_url = None
