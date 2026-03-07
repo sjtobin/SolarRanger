@@ -111,7 +111,7 @@ class SolarDataProcessor:
     def _sleep_backoff(self, attempt: int, base_delay: float) -> None:
         time.sleep(base_delay * attempt + random.random())
 
-    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 3, base_delay: float = 2.0, **kwargs):
+    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, **kwargs):
         """
         Retry wrapper for openEO calls (connect/load/post/get).
         Retries on transient server/network errors only.
@@ -134,7 +134,7 @@ class SolarDataProcessor:
                     continue
                 raise
 
-    def _http_get_with_retry(self, url: str, *, retries: int = 3, base_delay: float = 2.0, **kwargs):
+    def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, **kwargs):
         """
         Retry wrapper for raw HTTP downloads (STAC links, assets).
         """
@@ -187,7 +187,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -274,7 +274,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -850,7 +850,7 @@ class SolarDataProcessor:
 #            r.raise_for_status()
             r = self._http_get_with_retry(
                 download_url,
-                retries=3,
+                retries=11,
                 base_delay=2.0,
                 stream=True,
                 allow_redirects=True,
@@ -889,7 +889,7 @@ class SolarDataProcessor:
 #                    r.raise_for_status()
                     r = self._http_get_with_retry(
                         href2,
-                        retries=3,
+                        retries=11,
                         base_delay=2.0,
                         stream=True,
                         allow_redirects=True,
@@ -1161,7 +1161,7 @@ class SolarDataProcessor:
         with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as tmp:
             r = self._http_get_with_retry(
                 download_url,
-                retries=3,
+                retries=11,
                 base_delay=2.0,
                 stream=True,
                 allow_redirects=True,
