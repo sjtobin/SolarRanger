@@ -146,7 +146,7 @@ def _gdpr_delete_poller():
 # ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
 ACCOUNT_SERVICE_USER_ID_URL = "https://account-service:8000/api/v1/auth/me"
 
-def get_user_id(request: Request):
+def get_user_id(request: Request) -> str:
     logger.info(
         "Incoming request: method=%s url=%s headers=%s cookies=%s",
         request.method,
@@ -162,19 +162,23 @@ def get_user_id(request: Request):
                 ACCOUNT_SERVICE_USER_ID_URL,
                 cookies={"auth_token": session_cookie},
             )
+            ###### REMOVE LOGGING OF DATA / ID IN PRODUCTION
             response.raise_for_status()
             data = response.json()
             logger.info(
                 "Account service /auth/me response: %s",
                 json.dumps(data, indent=2)
             )
-            return data
+            id = data["id"]
+            logger.info("User id: %s <-------", id)
+            return str(id)
     except httpx.HTTPStatusError as e:
         logger.error("Auth service returned error %s: %s", e.response.status_code, e.response.text)
     except httpx.RequestError as e:
         logger.error("Could not reach auth service: %s", e)
     except Exception as e:
         logger.error("Unexpected error in get_user_id: %s", e)
+    return None
 
 # ---------------------------------------------------------------------------
 # INIT API
@@ -442,7 +446,10 @@ def cancel_job(job_id: str):
     return {"job_id": job_id, "status": "CANCELLED"}
 
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< CREATE DELETE JOB
-#TODO: integrate get_user_id() to gdpr delete endpoint
+
+#TODO: set redis job success for account-service on successful response from account service
+# TODO: how do we handle partial successful deletion? If no user data exists for service (already deleted)
+# counts as successful? allows for retry for other services
 
 # TODO: move DeleteDataRequest schema somewhere more sensible
 class DeleteDataRequest(BaseModel):
@@ -450,139 +457,74 @@ class DeleteDataRequest(BaseModel):
 
 
 # TODO: add ACCOUNT_SERVICE_URL to .env
-# TODO: retrieve and decode cookie to get current_user
-#       in line with microservices backend could make
-#       a request to account-service for current_user
-#       first set-up account-service call that returns
-#       user_id
 # TODO: wait for account-service response and redis job
 #       then forward account-service response to frontend
 
 # ACCOUNT_SERVICE_URL = os.getenv("ACCOUNT_SERVICE_URL")
-# ACCOUNT_SERVICE_URL = "https://account-service:8000/api/v1/users/me"
-ACCOUNT_SERVICE_URL = "https://account-service:8000/api/v1/auth/me"
+ACCOUNT_SERVICE_URL = "https://account-service:8000/api/v1/users/me"
 
 # current_user.id - actual user id to delete
 # entry_id - what workers use to acknowledge
 # STATUS_HASH - updated with the number of services still to process job
 # SERVICE_NAMES - all the services that will consume job
 
-# @app.delete("/me")
-# def delete_account(
-#         request: Request,
-#         delete_request: DeleteDataRequest,
-#         current_user: User = Depends(get_current_user), # this information is held in the cookie
-#         ):                                              # backend not currently aware of user_id
-#     if delete_request.confirmation != "DELETE":         # require algorithm to decode cookie and
-#         raise HTTPException(                            # extract current_user (user_id)
-#                 status_code=400,
-#                 detail="You must type DELETE to confirm deletion."
-#                 )
-#
-#     logger.info(
-#         "Received DELETE /me request, confirmation=%s, cookies=%s",
-#         delete_request.confirmation,
-#         dict(request.cookies)
-#     )
-#
-#     # add deletion job to stream
-#     entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": current_user.id})
-#     
-#     # # create status counter for all services to track delete completion
-#     r.hset(GDPR_DELETE_STATUS_HASH, entry_id, len(SERVICE_NAMES))
-#
-#     # forward job to account-service
-#     try:
-#         with httpx.Client(verify="/certs/ca.crt") as client:
-#             logger.info("Forwarding DELETE /me to account-service: %s", ACCOUNT_SERVICE_URL)
-#             response = client.request(
-#                 method=request.method,
-#                 url=ACCOUNT_SERVICE_URL,
-#                 json=delete_request.dict(),
-#                 cookies=request.cookies,
-#             )
-#             response.raise_for_status()
-#             logger.info(
-#                 "Forwarded DELETE /me to account-service successfully, status=%s",
-#                 response.status_code
-#             )
-#     except httpx.HTTPStatusError as e:
-#         logger.error(
-#             "HTTP error when forwarding to account-service: %s %s",
-#             e.response.status_code, e.response.text
-#         )
-#         raise
-#     except httpx.RequestError as e:
-#         logger.error("Network error when forwarding to account-service: %s", e)
-#         raise HTTPException(
-#             status_code=502,
-#             detail="Account service unavailable"
-#         )
-#     except Exception as e:
-#         logger.exception("Unexpected error when forwarding to account-service: %s", e)
-#         raise HTTPException(
-#             status_code=500,
-#             detail="Internal error forwarding to account-service"
-#         )
-#     
-#     return {"detail": "Deleting all user data..."}
-
-
-# TESTING BACKEND AS PROXY FORWARDING REQUEST TO ACCOUNT-SERVICE
 @app.delete("/me")
-def delete_account(
-         request: Request,
-         delete_request: DeleteDataRequest,
-         # current_user: User = Depends(get_current_user),
-         ):
-     if delete_request.confirmation != "DELETE":
-         raise HTTPException(
-             status_code=400,
-             detail="You must type DELETE to confirm deletion."
-         )
+def delete_account(request: Request, delete_request: DeleteDataRequest):                                              
 
-     # Log the incoming request
-     logger.info(
-         "Received DELETE /me request, confirmation=%s, cookies=%s",
-         delete_request.confirmation,
-         dict(request.cookies)
-     )
+    # will this work, how is this handled in account-service
+    if delete_request.confirmation != "DELETE":         
+        raise HTTPException(                            
+                status_code=400,
+                detail="You must type DELETE to confirm deletion."
+                )
 
-     # Forward job to account-service
-     try:
-         with httpx.Client(verify="/certs/ca.crt") as client:
-             logger.info("Forwarding DELETE /me to account-service: %s", ACCOUNT_SERVICE_URL)
-             response = client.request(
-                 method=request.method,
-                 url=ACCOUNT_SERVICE_URL,
-                 json=delete_request.dict(),
-                 cookies=request.cookies,
-             )
-             response.raise_for_status()
-             logger.info(
-                 "Forwarded DELETE /me to account-service successfully, status=%s",
-                 response.status_code
-             )
-     except httpx.HTTPStatusError as e:
-         logger.error(
-             "HTTP error when forwarding to account-service: %s %s",
-             e.response.status_code, e.response.text
-         )
-         raise
-     except httpx.RequestError as e:
-         logger.error("Network error when forwarding to account-service: %s", e)
-         raise HTTPException(
-             status_code=502,
-             detail="Account service unavailable"
-         )
-     except Exception as e:
-         logger.exception("Unexpected error when forwarding to account-service: %s", e)
-         raise HTTPException(
-             status_code=500,
-             detail="Internal error forwarding to account-service"
-         )
+    logger.info("Received DELETE /me request. delete_request:\n%s:", delete_request)
 
-     return {"detail": "Deleting all user data..."}
+    # add deletion job to stream
+    id = get_user_id(request)
+    # check id request successful
+    # deal with errors
+    entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": id})
+    
+    # # create status counter for all services to track delete completion
+    r.hset(GDPR_DELETE_STATUS_HASH, entry_id, len(SERVICE_NAMES))
+
+    # forward job to account-service
+    try:
+        with httpx.Client(verify="/certs/ca.crt") as client:
+            logger.info("Forwarding DELETE /me to account-service: %s", ACCOUNT_SERVICE_URL)
+            response = client.request(
+                method=request.method,
+                url=ACCOUNT_SERVICE_URL,
+                json=delete_request.dict(),
+                cookies={"auth_token": request.cookies.get("auth_token")},
+            )
+            response.raise_for_status()
+            logger.info(
+                    "Forwarded DELETE /me to account-service successfully. Response:\n%s",
+                response
+            )
+    except httpx.HTTPStatusError as e:
+        logger.error(
+            "HTTP error when forwarding to account-service: %s %s",
+            e.response.status_code, e.response.text
+        )
+    #     raise
+    # except httpx.RequestError as e:
+    #     logger.error("Network error when forwarding to account-service: %s", e)
+    #     raise HTTPException(
+    #         status_code=502,
+    #         detail="Account service unavailable"
+    #     )
+    # except Exception as e:
+    #     logger.exception("Unexpected error when forwarding to account-service: %s", e)
+    #     raise HTTPException(
+    #         status_code=500,
+    #         detail="Internal error forwarding to account-service"
+    #     )
+    
+    return {"detail": "Deleting all user data..."}
+
 # >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>< 
 
 # ---------------------------------------------------------------------------

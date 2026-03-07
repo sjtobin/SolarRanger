@@ -148,44 +148,74 @@ import logging
 logger = logging.getLogger("account-service")
 #############################################
 
+# @router.delete("/me")
+# def delete_account(
+# 	delete_request: DeleteAccountRequest,
+# 	current_user: User = Depends(get_current_user),
+# 	db: Session = Depends(get_db)
+# ):
+#     # log request received
+#     logger.info("DELETE /me called for user_id=%s, confirmation=%s",
+#         current_user.id if current_user else "unknown",
+#         delete_request.confirmation)
+#     #####
+
+#     if delete_request.confirmation != "DELETE":
+#         raise HTTPException(
+# 			status_code=400,
+# 			detail="You must type 'DELETE' to confirm account deletion."
+# 		)
+
+# 	# Delete user's avatar file if it exists
+#     if current_user.avatarUrl:
+#         try:
+#             parsed_url = urlparse(current_user.avatarUrl)
+#             old_filename = os.path.basename(parsed_url.path)
+#             old_file_path = UPLOAD_DIR / old_filename
+#             if old_file_path.exists() and old_file_path.is_file():
+#                 old_file_path.unlink()
+#         except Exception:
+# 	        # Optional: log this exception
+# 	        pass
+
+# 	# Delete user from database
+#     db.delete(current_user)
+#     db.commit()
+    
+#     #####
+#     logger.info("User %s deleted successfully", current_user.id)
+# 	#####
+
+#     return {"detail": "Account deleted successfully."}
+
 @router.delete("/me")
 def delete_account(
-	delete_request: DeleteAccountRequest,
-	current_user: User = Depends(get_current_user),
-	db: Session = Depends(get_db)
+    delete_request: DeleteAccountRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
-    # log request received
-    logger.info("DELETE /me called for user_id=%s, confirmation=%s",
-        current_user.id if current_user else "unknown",
-        delete_request.confirmation)
-    #####
-
     if delete_request.confirmation != "DELETE":
-        raise HTTPException(
-			status_code=400,
-			detail="You must type 'DELETE' to confirm account deletion."
-		)
+        raise HTTPException(status_code=400, detail="You must type 'DELETE' to confirm account deletion.")
 
-	# Delete user's avatar file if it exists
-    if current_user.avatarUrl:
+    # refetch user in this session instead of using the one from get_current_user
+    # (is this a bug in most up to date branch?)
+    user = db.query(User).filter(User.id == current_user.id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.avatarUrl:
         try:
-            parsed_url = urlparse(current_user.avatarUrl)
+            parsed_url = urlparse(user.avatarUrl)
             old_filename = os.path.basename(parsed_url.path)
             old_file_path = UPLOAD_DIR / old_filename
             if old_file_path.exists() and old_file_path.is_file():
                 old_file_path.unlink()
         except Exception:
-	        # Optional: log this exception
-	        pass
+            pass
 
-	# Delete user from database
-    db.delete(current_user)
+    db.delete(user)
     db.commit()
-    
-    #####
+
     logger.info("User %s deleted successfully", current_user.id)
-	#####
-
     return {"detail": "Account deleted successfully."}
-
 
