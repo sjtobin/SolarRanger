@@ -14,6 +14,7 @@ import { EditUserModal } from './EditUserModal';
 import { DeleteUserDialog } from './DeleteUserDialog';
 import { Button } from '@/components/ui/button';
 import { Plus, ShieldAlert } from 'lucide-react';
+import { toast } from 'sonner';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -47,62 +48,60 @@ export function TeamPageClient() {
     }
   }, [isAdmin, isAuthenticated, isLoading, router]);
 
-  // Load data
+  // Load data + polling every 30s for real-time status updates
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
+    const loadData = async (showLoading = true) => {
+      if (showLoading) setIsLoading(true);
       try {
-        const [membersData, statsData] = await Promise.all([
+        // Fetch members and invitations in parallel (no double-fetch: stats are computed locally)
+        const [membersData, invitesData] = await Promise.all([
           teamService.getMembers(),
-          teamService.getStats(),
+          teamService.getInvitations(),
         ]);
         setMembers(membersData);
-        setStats(statsData);
+        // Compute stats locally from fetched data — avoids a second getMembers() call
+        setStats({
+          totalMembers: membersData.length,
+          onlineNow: membersData.filter((m) => m.status === 'online').length,
+          pendingInvites: invitesData.filter((i) => i.status === 'pending').length,
+        });
       } catch (error) {
         console.error('Failed to load team data:', error);
       } finally {
-        setIsLoading(false);
+        if (showLoading) setIsLoading(false);
       }
     };
 
-    loadData();
+    loadData(true);
 
-    // Subscribe to status updates
-    const unsubscribe = teamService.subscribeToStatusUpdates((memberId, status) => {
-      setMembers((prev) =>
-        prev.map((m) => (m.id === memberId ? { ...m, status } : m))
-      );
-    });
+    // Poll every 30s for live online status updates (replaces WebSocket)
+    const pollInterval = setInterval(() => loadData(false), 30_000);
 
-    return unsubscribe;
+    return () => clearInterval(pollInterval);
   }, []);
 
-  // Filtered members
+  // Filtered + sorted members (admin first, then alphabetical)
   const filteredMembers = useMemo(() => {
-    return members.filter((member) => {
-      // Search filter
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
-        if (
-          !member.fullName.toLowerCase().includes(query) &&
-          !member.email.toLowerCase().includes(query)
-        ) {
-          return false;
+    return members
+      .filter((member: TeamMember) => {
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          if (
+            !member.fullName.toLowerCase().includes(query) &&
+            !member.email.toLowerCase().includes(query)
+          ) return false;
         }
-      }
-
-      // Role filter
-      if (roleFilter !== 'all' && member.role !== roleFilter) {
-        return false;
-      }
-
-      // Status filter
-      if (statusFilter !== 'all' && member.status !== statusFilter) {
-        return false;
-      }
-
-      return true;
-    });
+        if (roleFilter !== 'all' && member.role !== roleFilter) return false;
+        if (statusFilter !== 'all' && member.status !== statusFilter) return false;
+        return true;
+      })
+      .sort((a: TeamMember, b: TeamMember) => {
+        // Admin first
+        if (a.role === 'admin' && b.role !== 'admin') return -1;
+        if (a.role !== 'admin' && b.role === 'admin') return 1;
+        // Then alphabetical by name
+        return a.fullName.localeCompare(b.fullName);
+      });
   }, [members, searchQuery, roleFilter, statusFilter]);
 
   // Paginated members
@@ -118,32 +117,40 @@ export function TeamPageClient() {
     setCurrentPage(1);
   }, [searchQuery, roleFilter, statusFilter]);
 
+  const refreshData = async () => {
+    const [membersData, invitesData] = await Promise.all([
+      teamService.getMembers(),
+      teamService.getInvitations(),
+    ]);
+    setMembers(membersData);
+    setStats({
+      totalMembers: membersData.length,
+      onlineNow: membersData.filter((m) => m.status === 'online').length,
+      pendingInvites: invitesData.filter((i) => i.status === 'pending').length,
+    });
+  };
+
   const handleInviteSent = async () => {
-    // Refresh stats after invitation
-    const newStats = await teamService.getStats();
-    setStats(newStats);
+    await refreshData();
   };
 
   // Handle Edit User
-  const handleEditUser = async (userId: string, data: { fullName: string; department: string; role: UserRole }) => {
+  const handleEditUser = async (userId: string, data: { fullName: string; role: UserRole }) => {
     await teamService.updateUser(userId, data);
-    // Refresh members list
-    const updatedMembers = await teamService.getMembers();
-    setMembers(updatedMembers);
-    // Refresh stats
-    const newStats = await teamService.getStats();
-    setStats(newStats);
+    await refreshData();
   };
 
   // Handle Delete User
   const handleDeleteUser = async (userId: string) => {
-    await teamService.removeMember(userId);
-    // Refresh members list
-    const updatedMembers = await teamService.getMembers();
-    setMembers(updatedMembers);
-    // Refresh stats
-    const newStats = await teamService.getStats();
-    setStats(newStats);
+    try {
+      await teamService.removeMember(userId);
+      setDeletingUser(null);
+      await refreshData();
+      toast.success(t('memberRemoved') || 'Member removed successfully');
+    } catch (error: any) {
+      console.error('Failed to remove member:', error);
+      toast.error(error.message || 'Failed to remove member');
+    }
   };
 
   // Show access denied if not admin (after all hooks are called)
@@ -193,13 +200,14 @@ export function TeamPageClient() {
       {/* Team List */}
       <TeamList
         members={paginatedMembers}
+        totalMembers={filteredMembers.length}
         isLoading={isLoading}
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
         isAdmin={isAdmin}
-        onEditMember={(member) => setEditingUser(member)}
-        onDeleteMember={(member) => setDeletingUser(member)}
+        onEditMember={(member: TeamMember) => setEditingUser(member)}
+        onDeleteMember={(member: TeamMember) => setDeletingUser(member)}
       />
 
       {/* Invite Modal */}

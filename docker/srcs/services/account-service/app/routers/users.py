@@ -9,6 +9,7 @@ from app.utils import (
 	get_current_user
 )
 from app.models import User
+from app.error import AppError, create_error
 
 import shutil
 import uuid
@@ -63,13 +64,15 @@ def update_me(
 
 	update_data = update.model_dump(exclude_unset=True)
 
+	# Re-query user to attach to current session
+	user = db.query(User).filter(User.id == current_user.id).first()
 	for field, value in update_data.items():
-		setattr(current_user, field, value)
+		setattr(user, field, value)
 
 	db.commit()
-	db.refresh(current_user)
+	db.refresh(user)
 
-	return current_user
+	return user
 
 # -------------------------------------------------------
 # UPLOAD AVATAR
@@ -126,11 +129,39 @@ def upload_avatar(
 			# logging here?
 			pass
 
-	current_user.avatarUrl = avatar_url
+	# Re-query from this session to avoid cross-session conflicts
+	user = db.query(User).filter(User.id == current_user.id).first()
+	user.avatarUrl = avatar_url
+	db.commit()
+	db.refresh(user)
+
+	return {"avatarUrl": avatar_url}
+
+
+@router.delete("/me/avatar")
+def remove_avatar(
+	current_user: User = Depends(get_current_user),
+	db: Session = Depends(get_db)
+):
+	if not current_user.avatarUrl:
+		raise HTTPException(status_code=400, detail="No avatar to remove")
+
+	# Delete the file from disk
+	try:
+		parsed_url = urlparse(current_user.avatarUrl)
+		old_filename = os.path.basename(parsed_url.path)
+		old_file_path = UPLOAD_DIR / old_filename
+		if old_file_path.exists() and old_file_path.is_file():
+			old_file_path.unlink()
+	except Exception:
+		pass
+
+	# Clear avatarUrl in DB
+	current_user.avatarUrl = None
 	db.commit()
 	db.refresh(current_user)
 
-	return {"avatarUrl": avatar_url}
+	return {"message": "Avatar removed"}
 
 
 # -------------------------------------------------------
@@ -197,12 +228,15 @@ def delete_account(
     if delete_request.confirmation != "DELETE":
         raise HTTPException(status_code=400, detail="You must type 'DELETE' to confirm account deletion.")
 
-    # refetch user in this session instead of using the one from get_current_user
-    # (is this a bug in most up to date branch?)
     user = db.query(User).filter(User.id == current_user.id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
 
+	# Root Cause Fix: Prevent the last admin from deleting themselves (GDPR)
+    if user.role == "admin":
+        admin_count = db.query(User).filter(User.role == "admin").count()
+        if admin_count <= 1:
+            raise create_error(AppError.LAST_ADMIN_DELETE)
+
+	# Delete user's avatar file if it exists
     if user.avatarUrl:
         try:
             parsed_url = urlparse(user.avatarUrl)
@@ -211,11 +245,64 @@ def delete_account(
             if old_file_path.exists() and old_file_path.is_file():
                 old_file_path.unlink()
         except Exception:
+            # Optional: log this exception
             pass
 
+	# Delete user's invite if it exists
+    from app.models import Invite
+    invite = db.query(Invite).filter(Invite.email == user.email).first()
+    if invite:
+        db.delete(invite)
+
+	# Delete user from database
     db.delete(user)
     db.commit()
 
     logger.info("User %s deleted successfully", current_user.id)
     return {"detail": "Account deleted successfully."}
 
+
+from typing import List
+from app.models import Assessment
+from app.schemas import AssessmentCreate, AssessmentResponse
+
+@router.get("/me/assessments", response_model=List[AssessmentResponse])
+def get_my_assessments(
+current_user: User = Depends(get_current_user),
+db: Session = Depends(get_db)
+):
+	assessments = db.query(Assessment).filter(Assessment.user_id == current_user.id).all()
+	return assessments
+
+@router.post("/me/assessments", response_model=AssessmentResponse)
+def create_assessment(
+payload: AssessmentCreate,
+current_user: User = Depends(get_current_user),
+db: Session = Depends(get_db)
+):
+	new_assessment = Assessment(
+user_id=current_user.id,
+**payload.model_dump()
+	)
+	db.add(new_assessment)
+	db.commit()
+	db.refresh(new_assessment)
+	return new_assessment
+
+@router.delete("/me/assessments/{assessment_id}")
+def delete_assessment(
+assessment_id: str,
+current_user: User = Depends(get_current_user),
+db: Session = Depends(get_db)
+):
+	assessment = db.query(Assessment).filter(
+Assessment.id == assessment_id, 
+Assessment.user_id == current_user.id
+).first()
+	
+	if not assessment:
+		raise HTTPException(status_code=404, detail="Assessment not found")
+		
+	db.delete(assessment)
+	db.commit()
+	return {"message": "Assessment deleted successfully"}

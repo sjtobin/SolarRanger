@@ -20,11 +20,12 @@ export async function* streamChat(
   sessionId?: string,
   userId?: string,
   signal?: AbortSignal,
+  currentPage?: string,
 ): AsyncGenerator<string> {
   const response = await fetch(CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId, user_id: userId }),
+    body: JSON.stringify({ message, session_id: sessionId, user_id: userId, current_page: currentPage }),
     signal,
   });
 

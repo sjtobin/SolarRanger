@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Sheet,
@@ -18,8 +19,39 @@ import { ChatInput } from './ChatInput';
 import { chatService } from '@/lib/chatService';
 import type { ChatMessage } from '@/types/chat';
 
+/**
+ * Map the Next.js route segment to a human-readable page name
+ * that matches section names in the knowledge-base documentation.
+ */
+function getPageName(pathname: string): string {
+  // Strip the locale prefix (e.g. "/en/map" → "/map")
+  const segments = pathname.split('/').filter(Boolean);
+  const route = segments.length > 1 ? '/' + segments.slice(1).join('/') : '/';
+
+  switch (route) {
+    case '/':
+      return 'Home';
+    case '/map':
+      return 'Map';
+    case '/dashboard':
+      return 'Dashboard';
+    case '/team':
+      return 'Team';
+    case '/settings':
+      return 'Profile Settings';
+    case '/settings/security':
+      return 'Security Settings';
+    case '/settings/privacy':
+      return 'Privacy & Data';
+    default:
+      return 'Home';
+  }
+}
+
 export function ChatSheet() {
   const t = useTranslations('chat');
+  const pathname = usePathname();
+  const currentPage = getPageName(pathname ?? '/');
   const { isChatOpen, setChatOpen } = useAppStore();
   const {
     messages,
@@ -52,6 +84,11 @@ export function ChatSheet() {
     }
   }, [isChatOpen, hasShownGreeting, messages.length, addMessage, setHasShownGreeting]);
 
+  const handleSend = useCallback(
+    (content: string) => sendMessage(content, currentPage),
+    [sendMessage, currentPage],
+  );
+
   const handleClearHistory = () => {
     clearHistory();
   };
@@ -60,7 +97,7 @@ export function ChatSheet() {
     <Sheet open={isChatOpen} onOpenChange={setChatOpen}>
       <SheetContent
         side="right"
-        className="w-[400px] sm:w-[450px] p-0 flex flex-col bg-surface-darker border-l border-surface-border"
+        className="w-full sm:w-[400px] md:w-[450px] p-0 flex flex-col bg-surface-darker border-l border-surface-border"
       >
         {/* Header */}
         <SheetHeader className="px-4 py-3 border-b border-surface-border flex flex-row items-center justify-between shrink-0">
@@ -82,7 +119,7 @@ export function ChatSheet() {
             size="icon"
             onClick={handleClearHistory}
             title={t('clearHistory')}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground cursor-pointer mr-4"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -92,7 +129,7 @@ export function ChatSheet() {
         <ChatWindow messages={messages} isLoading={isLoading} isStreaming={isStreaming} />
 
         {/* Input */}
-        <ChatInput onSend={sendMessage} isLoading={isLoading} />
+        <ChatInput onSend={handleSend} isLoading={isLoading} />
       </SheetContent>
     </Sheet>
   );

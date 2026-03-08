@@ -3,6 +3,8 @@ import time
 import logging
 import concurrent.futures
 import numpy as np
+import os
+import redis
 
 from pathlib import Path
 from datetime import date
@@ -11,11 +13,53 @@ from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
 from rasterio.warp import transform_bounds, transform_geom, reproject, Resampling
 
+from openeo_worker.earthsearch_provider import (
+    fetch_cloud_coverage_grid_earthsearch,
+    fetch_terrain_factor_raw_earthsearch,
+)
 from openeo_worker.util_bbox import bbox_fetch_from_basemap_tiles
 from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
 from solar_processor_hm_slope import SolarDataProcessor
 
 logger = logging.getLogger(__name__)
+
+
+## Mirror incorporation: provider switches
+PROVIDER_S2 = os.getenv("PROVIDER_S2", "cdse").strip().lower()
+PROVIDER_DEM = os.getenv("PROVIDER_DEM", "cdse").strip().lower()
+PROVIDER_RAD = os.getenv("PROVIDER_RAD", "eo4eu").strip().lower()
+
+ALLOWED_S2 = {"cdse", "earthsearch"}
+ALLOWED_DEM = {"cdse", "earthsearch"}
+ALLOWED_RAD = {"eo4eu"}
+
+if PROVIDER_S2 not in ALLOWED_S2:
+    logger.warning("Invalid PROVIDER_S2=%s, falling back to 'cdse'", PROVIDER_S2)
+    PROVIDER_S2 = "cdse"
+if PROVIDER_DEM not in ALLOWED_DEM:
+    logger.warning("Invalid PROVIDER_DEM=%s, falling back to 'cdse'", PROVIDER_DEM)
+    PROVIDER_DEM = "cdse"
+if PROVIDER_RAD not in ALLOWED_RAD:
+    logger.warning("Invalid PROVIDER_RAD=%s, falling back to 'eo4eu'", PROVIDER_RAD)
+    PROVIDER_RAD = "eo4eu"
+
+
+def _build_cancel_checker(job_id: str):
+    redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
+    redis_ca_cert = os.getenv("REDIS_CA_CERT", "")
+    redis_kwargs = {"decode_responses": True}
+    if redis_url.startswith("rediss://") and redis_ca_cert:
+        redis_kwargs["ssl_ca_certs"] = redis_ca_cert
+    r = redis.Redis.from_url(redis_url, **redis_kwargs)
+
+    def _is_cancelled() -> bool:
+        try:
+            return r.hget(f"job:{job_id}", "status") == "CANCELLED"
+        except Exception as exc:
+            logger.warning("Cancel check failed for job_id=%s: %s", job_id, exc)
+            return False
+
+    return _is_cancelled
 
 def _default_time_range():
     # MVP default if backend-manager doesn't provide a time range yet
@@ -39,6 +83,51 @@ def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
         total,
     )
 
+## Mirrors: alternative source edits
+def _fetch_cloud(
+    *,
+    processor: SolarDataProcessor,
+    bbox_fetch_4326: Tuple[float, float, float, float],
+    start_date: str,
+    end_date: str,
+    is_cancelled,
+):
+    if PROVIDER_S2 == "cdse":
+        return processor.get_cloud_coverage_grid(
+            bbox_fetch_4326,
+            start_date,
+            end_date,
+            cancel_checker=is_cancelled,
+        )
+    if PROVIDER_S2 == "earthsearch":
+        return fetch_cloud_coverage_grid_earthsearch(
+            bbox=bbox_fetch_4326,
+            start_date=start_date,
+            end_date=end_date,
+            cancel_checker=is_cancelled,
+        )
+        
+#        # Step 3 will implement mirror adapter.
+#        # Keep explicit failure for now so mode is visible.
+#        raise NotImplementedError("PROVIDER_S2=earthsearch not wired yet (step 3).")
+#    raise ValueError(f"Unsupported PROVIDER_S2={PROVIDER_S2}")
+
+def _fetch_terrain(
+    *,
+    processor: SolarDataProcessor,
+    bbox_fetch_4326: Tuple[float, float, float, float],
+):
+    if PROVIDER_DEM == "cdse":
+        return processor.get_terrain_factor_raw(bbox_fetch_4326)
+    if PROVIDER_DEM == "earthsearch":
+        return fetch_terrain_factor_raw_earthsearch(
+            processor=processor,
+            bbox=bbox_fetch_4326,
+        )        
+#        # Step 3 will implement mirror adapter.
+#        raise NotImplementedError("PROVIDER_DEM=earthsearch not wired yet (step 3).")
+#    raise ValueError(f"Unsupported PROVIDER_DEM={PROVIDER_DEM}")
+
 def run_solar_potential_job(
     job_id: str,
     bbox_display_4326: Tuple[float, float, float, float],
@@ -52,6 +141,13 @@ def run_solar_potential_job(
     fetch_concurrency = max(1, min(int(options.get("fetch_concurrency", 3)), 3))
     provider_delay_seconds = float(options.get("provider_delay_seconds", 0.0))
     write_geotiff = bool(options.get("write_geotiff", False))
+    is_cancelled = _build_cancel_checker(job_id)
+
+    ## mirror incorporation 
+    logger.info(
+        "Provider selection job_id=%s s2=%s dem=%s rad=%s",
+        job_id, PROVIDER_S2, PROVIDER_DEM, PROVIDER_RAD
+    )
 
     tr = options.get("time_range") or {}
     if tr.get("start_date") and tr.get("end_date"):
@@ -65,15 +161,43 @@ def run_solar_potential_job(
 
     bbox_fetch_4326 = bbox_fetch_from_basemap_tiles(bbox_display_4326, zoom=basemap_zoom)
 
-    s2_conn = connect_cdse()
+    needs_cdse = (PROVIDER_S2 == "cdse") or (PROVIDER_DEM == "cdse")
+    s2_conn = connect_cdse() if needs_cdse else None
     era5_conn = connect_eo4eu()
+
+    if not needs_cdse:
+        logger.info(
+            "Skipping CDSE connection for job_id=%s (s2=%s dem=%s)",
+            job_id,
+            PROVIDER_S2,
+            PROVIDER_DEM,
+        )
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
+#    def fetch_cloud():
+#        return processor.get_cloud_coverage_grid(
+#            bbox_fetch_4326,
+#            start_date,
+#            end_date,
+#            cancel_checker=is_cancelled,
+#        )
+## mirror alternative
     def fetch_cloud():
-        return processor.get_cloud_coverage_grid(bbox_fetch_4326, start_date, end_date)
+        return _fetch_cloud(
+            processor=processor,
+            bbox_fetch_4326=bbox_fetch_4326,
+            start_date=start_date,
+            end_date=end_date,
+            is_cancelled=is_cancelled,
+        )
 
     def fetch_radiation():
-        return processor.get_solar_radiation_grid(bbox_fetch_4326, start_date, end_date)
+        return processor.get_solar_radiation_grid(
+            bbox_fetch_4326,
+            start_date,
+            end_date,
+            cancel_checker=is_cancelled,
+        )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=fetch_concurrency) as ex:
         futs = {
@@ -134,8 +258,13 @@ def run_solar_potential_job(
 
     if provider_delay_seconds > 0:
         time.sleep(provider_delay_seconds)
-    terrain_raw, quality3, terrain_transform, terrain_crs = processor.get_terrain_factor_raw(
-        bbox_fetch_4326
+#    terrain_raw, quality3, terrain_transform, terrain_crs = processor.get_terrain_factor_raw(
+#        bbox_fetch_4326
+#    )
+## mirror alternative
+    terrain_raw, quality3, terrain_transform, terrain_crs = _fetch_terrain(
+        processor=processor,
+        bbox_fetch_4326=bbox_fetch_4326,
     )
     _log_array_dims("terrain_raw", terrain_raw, job_id=job_id)
     logger.info(
@@ -180,6 +309,7 @@ def run_solar_potential_job(
         )
         solar_potential = np.where(mask, solar_potential, np.nan)
         radiation_kwh = np.where(mask, radiation_kwh, np.nan)
+        clear_sky = np.where(mask, clear_sky, np.nan)
 
     def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
         # pixel area from affine (projected CRS meters -> m2)
@@ -301,6 +431,13 @@ def run_solar_potential_job(
 
     # Existing raster stats
     stats = processor.get_statistics(solar_potential)
+    clr_norm = np.clip(clear_sky / 100.0, 0.0, 1.0)
+    cloud_factor = np.power(clr_norm, 0.30)
+    stats["provider_diagnostics"] = {
+        "mean_radiation_raw_kwh_m2_day": float(np.nanmean(radiation_kwh)) if np.isfinite(radiation_kwh).any() else None,
+        "mean_clear_sky_pct": float(np.nanmean(clear_sky)) if np.isfinite(clear_sky).any() else None,
+        "effective_cloud_factor": float(np.nanmean(cloud_factor)) if np.isfinite(cloud_factor).any() else None,
+    }
 
     # Economic/energy assumptions (defaults from your spec)
     gcr = float(options.get("gcr", 0.6))
@@ -340,10 +477,39 @@ def run_solar_potential_job(
         annual_h_kwh_m2 += h
         annual_energy_kwh += e
 
+    # Determine expected month chunks from requested date range.
+    start_d = date.fromisoformat(start_date)
+    end_d = date.fromisoformat(end_date)
+    months_expected = 0
+    cur = date(start_d.year, start_d.month, 1)
+    while cur < end_d:
+        months_expected += 1
+        if cur.month == 12:
+            cur = date(cur.year + 1, 1, 1)
+        else:
+            cur = date(cur.year, cur.month + 1, 1)
+
+    months_success = len(monthly_rows)
+    months_failed = max(0, months_expected - months_success)
+    completeness_ratio = (months_success / months_expected) if months_expected > 0 else 0.0
+
+    # Observed = only successful months.
+    annual_observed_h_kwh_m2 = annual_h_kwh_m2
+    annual_observed_energy_kwh = annual_energy_kwh
+
+    # Estimated full-year = scale observed totals by month coverage.
+    if months_success > 0 and months_success < months_expected:
+        scale = months_expected / months_success
+    else:
+        scale = 1.0
+
+    annual_estimated_h_kwh_m2 = annual_observed_h_kwh_m2 * scale
+    annual_estimated_energy_kwh = annual_observed_energy_kwh * scale
+
     total_cost_eur = system_size_kwp * capex_eur_per_kwp
-    annual_revenue_eur = annual_energy_kwh * electricity_rate_eur_per_kwh
+    annual_revenue_eur = annual_estimated_energy_kwh * electricity_rate_eur_per_kwh
     payback_years = (total_cost_eur / annual_revenue_eur) if annual_revenue_eur > 0 else None
-    co2_savings_kg = annual_energy_kwh * emission_factor_kg_per_kwh
+    co2_savings_kg = annual_estimated_energy_kwh * emission_factor_kg_per_kwh
     roi_percent = ((annual_revenue_eur / total_cost_eur) * 100.0) if total_cost_eur > 0 else None
 
     stats["business"] = {
@@ -360,10 +526,28 @@ def run_solar_potential_job(
             "area_m2": area_m2,
             "system_size_kwp": system_size_kwp,
         },
+        "completeness": {
+            "months_expected": months_expected,
+            "months_success": months_success,
+            "months_failed": months_failed,
+            "ratio": completeness_ratio,
+            "is_partial": months_success < months_expected,
+        },
         "monthly": monthly_rows,
+        "annual_observed": {
+            "h_kwh_m2": annual_observed_h_kwh_m2,
+            "energy_kwh": annual_observed_energy_kwh,
+        },
+        "annual_estimated_full_year": {
+            "h_kwh_m2": annual_estimated_h_kwh_m2,
+            "energy_kwh": annual_estimated_energy_kwh,
+            "method": "scaled_by_month_coverage",
+            "scale_factor": scale,
+        },
         "annual": {
-            "h_kwh_m2": annual_h_kwh_m2,
-            "energy_kwh": annual_energy_kwh,
+            # Backward-compatible fields now represent estimated full-year values.
+            "h_kwh_m2": annual_estimated_h_kwh_m2,
+            "energy_kwh": annual_estimated_energy_kwh,
             "cost_eur": total_cost_eur,
             "revenue_eur": annual_revenue_eur,
             "payback_years": payback_years,
@@ -404,6 +588,13 @@ def run_solar_potential_job(
             "provider_delay_seconds": provider_delay_seconds,
             "write_geotiff": write_geotiff,
         },
+        # mirror alternative
+        "providers": {
+            "cloud": PROVIDER_S2,
+            "dem": PROVIDER_DEM,
+            "radiation": PROVIDER_RAD,
+        },
+
         # Tile-aligned bounds used to render overlays; use these for placement.
         "overlay_bbox_4326": {
             "west": overlay_extent[0],

@@ -1,18 +1,16 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-
-from error import AppError, create_error
-from database import get_db
-from utils import (
+from app.error import AppError, create_error
+from app.database import get_db
+from app.utils import (
 	get_current_admin
 )
 from app.models import User
 from uuid import UUID
 from urllib.parse import urlparse
-import os
-from schemas import UserResponse, AdminUpdateUser
-
+from app.schemas import UserResponse, AdminUpdateUser
 from routers.users import UPLOAD_DIR
+import os
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -54,6 +52,9 @@ def delete_user(user_id: UUID, db: Session = Depends(get_db), admin: User = Depe
         )
     
     if user.id == admin.id:
+        admin_count = db.query(User).filter(User.role == "admin").count()
+        if admin_count <= 1:
+            raise create_error(AppError.LAST_ADMIN_DELETE)
         raise create_error(
             AppError.ADMIN_SELF_DELETE,
             details={"field": "id"}
@@ -68,6 +69,12 @@ def delete_user(user_id: UUID, db: Session = Depends(get_db), admin: User = Depe
                old_file_path.unlink()
         except Exception:
            pass
+
+    # Delete associated invite if it exists
+    from app.models import Invite
+    invite = db.query(Invite).filter(Invite.email == user.email).first()
+    if invite:
+        db.delete(invite)
 
     db.delete(user)
     db.commit()

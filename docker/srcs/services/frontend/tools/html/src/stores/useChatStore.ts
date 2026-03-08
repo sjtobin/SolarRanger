@@ -13,7 +13,7 @@ interface ChatState {
   sessionId: string;
 
   // Actions
-  sendMessage: (content: string) => Promise<void>;
+  sendMessage: (content: string, currentPage?: string) => Promise<void>;
   cancelStream: () => void;
   addMessage: (message: ChatMessage) => void;
   setHasShownGreeting: (shown: boolean) => void;
@@ -56,7 +56,7 @@ export const useChatStore = create<ChatState>()(
         set({ isLoading: false, isStreaming: false });
       },
 
-      sendMessage: async (content: string) => {
+      sendMessage: async (content: string, currentPage?: string) => {
         const { sessionId } = get();
 
         // Abort any in-flight stream
@@ -89,7 +89,7 @@ export const useChatStore = create<ChatState>()(
         const userId = useAppStore.getState().user?.id;
 
         try {
-          for await (const token of streamChat(content, sessionId || undefined, userId, signal)) {
+          for await (const token of streamChat(content, sessionId || undefined, userId, signal, currentPage)) {
             // First token received — switch from "loading" to "streaming"
             set((state) => {
               const msgs = [...state.messages];

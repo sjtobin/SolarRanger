@@ -61,11 +61,45 @@ class UpdateMe(BaseModel):
 class DeleteAccountRequest(BaseModel):
 	confirmation: str
 
+class AssessmentCreate(BaseModel):
+	name: str
+	areaHectares: float
+	centerLat: float
+	centerLng: float
+	systemSizeKW: float
+	annualEnergyMWh: float
+	annualRevenue: float
+	paybackYears: float
+	co2SavingsTons: float
+	monthlyData: Optional[List[dict]] = None
+
+class AssessmentResponse(BaseModel):
+	id: UUID
+	user_id: UUID
+	name: str
+	areaHectares: float
+	centerLat: float
+	centerLng: float
+	systemSizeKW: float
+	annualEnergyMWh: float
+	annualRevenue: float
+	paybackYears: float
+	co2SavingsTons: float
+	createdAt: datetime
+	updatedAt: Optional[datetime]
+	monthlyData: Optional[List[dict]] = None
+
+	model_config = {
+		"from_attributes": True
+	}
+
 class InviteCreate(BaseModel):
 	email: EmailStr
+	role: str = "user"
 
 class InviteResponse(BaseModel):
 	email: EmailStr
+	role: str
 	status: str
 	
 	model_config = {

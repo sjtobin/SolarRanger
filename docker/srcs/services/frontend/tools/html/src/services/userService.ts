@@ -18,7 +18,8 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Failed to update profile');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to update profile');
     }
 
     return response.json();
@@ -42,11 +43,30 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || error.message || 'Failed to upload avatar');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to upload avatar');
     }
 
     return response.json(); // { avatarUrl: "..." }
   },
+
+  /**
+   * Remove avatar and revert to default initials
+   * DELETE /api/v1/users/me/avatar
+   */
+  async removeAvatar(): Promise<void> {
+    const response = await fetch(`${API_URL}/users/me/avatar`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to remove avatar');
+    }
+  },
+
 
   /**
    * Delete user account
@@ -65,7 +85,8 @@ export const userService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || error.message || 'Failed to delete account');
+      const message = typeof error.detail === 'object' ? error.detail.message : (error.detail || error.message);
+      throw new Error(message || 'Failed to delete account');
     }
 
     // Clear client-side auth state

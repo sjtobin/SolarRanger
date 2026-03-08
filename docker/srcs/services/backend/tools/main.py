@@ -2,6 +2,7 @@ from typing import Union, Literal
 from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from urllib.parse import quote
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
@@ -14,6 +15,7 @@ import uuid
 import logging
 import threading
 import ssl
+from utils.auth import get_current_user_id
 
 # ---------------------------------------------------------------------------
 # INIT REDIS
@@ -255,11 +257,9 @@ def read_root():
     return {"ai": "ba"}
 
 @app.post("/jobs")
-def create_job(req: JobRequestIn, request: Request):
-
-    get_user_id(request) # testing (returns user id for request)
-
-    user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
+def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depends(get_current_user_id)):
+    if not user_id:
+        user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
     job_id = str(uuid.uuid4())
 
     now = str(time.time())
@@ -556,6 +556,7 @@ async def _stop_chatbot_client():
 class ChatMessageProxy(BaseModel):
     message: str
     session_id: str | None = None
+    current_page: str | None = None
 
 
 @app.post("/chat")

@@ -1,4 +1,6 @@
 @import "@fontsource/inter/index.css";
+@import "@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css";
+@import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 
