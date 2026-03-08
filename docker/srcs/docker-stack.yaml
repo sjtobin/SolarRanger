@@ -49,6 +49,10 @@ services:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID:-cdse-public}"
+      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "${CDSE_ZIPPER_REFRESH_TOKEN_FILE:-/run/secrets/openeo_cdse_refresh_token_zipper}"
+      CDSE_ZIPPER_USERNAME_FILE: "${CDSE_ZIPPER_USERNAME_FILE:-/run/secrets/openeo_cdse_zipper_username}"
+      CDSE_ZIPPER_PASSWORD_FILE: "${CDSE_ZIPPER_PASSWORD_FILE:-/run/secrets/openeo_cdse_zipper_password}"
       REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
       REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
@@ -63,6 +67,7 @@ services:
     secrets:
       - openeo_eo4eu_refresh_token
       - openeo_cdse_refresh_token
+      - openeo_cdse_refresh_token_zipper
     networks:
       - pubnet
       - skynet
@@ -268,4 +273,6 @@ secrets:
   openeo_eo4eu_refresh_token:
     external: true
   openeo_cdse_refresh_token:
+    external: true
+  openeo_cdse_refresh_token_zipper:
     external: true
