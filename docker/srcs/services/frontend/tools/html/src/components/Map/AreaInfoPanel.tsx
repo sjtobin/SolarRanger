@@ -15,7 +15,7 @@ import { X, MapPin, Square, Activity, AlertCircle, RefreshCw } from 'lucide-reac
 export function AreaInfoPanel() {
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
     jobId, jobStatus, setJobId, setJobStatus,
-    setDownloadUrl, setOverlayBBox, setLegend, setJobStats } = useMapStore();
+    setDownloadUrl, setOverlayUrls, setOverlayBBox, setLegend, setJobStats } = useMapStore();
 
   const handleClear = () => {
     // Clear from MapboxDraw if exists
@@ -41,6 +41,7 @@ export function AreaInfoPanel() {
 
     setJobStatus("QUEUED");
     setDownloadUrl(null);
+    setOverlayUrls(null);
     setOverlayBBox(null);
     setLegend(null);
 
@@ -71,8 +72,13 @@ export function AreaInfoPanel() {
         if (data.status === "SUCCEEDED") {
           const r = await fetch(`/api/jobs/${jobId}/results`);
           const rd = await r.json();
-          const overlay = rd.artifacts?.find((a: any) => a.name === "overlay_local.png");
-          if (overlay?.download_url) setDownloadUrl(overlay.download_url);
+          const overlayLocal = rd.artifacts?.find((a: any) => a.name === "overlay_local.png");
+          const overlayAbsolute = rd.artifacts?.find((a: any) => a.name === "overlay_absolute.png");
+          setOverlayUrls({
+            local: overlayLocal?.download_url ?? null,
+            absolute: overlayAbsolute?.download_url ?? null,
+          });
+          if (overlayLocal?.download_url) setDownloadUrl(overlayLocal.download_url);
           const b = rd.metadata?.bbox_display_4326;
           if (b) setOverlayBBox(b);
           const legendPayload = rd.metadata?.legend;
