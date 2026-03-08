@@ -11,6 +11,7 @@ ENV_FILE := srcs/.env
 SECRETS_DIR := srcs/.secrets
 EO4EU_SECRET := $(SECRETS_DIR)/openeo_eo4eu_refresh_token
 CDSE_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token
+CDSE_ZIPPER_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token_zipper
 BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
 BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
@@ -83,6 +84,11 @@ check-local-secrets:
 	@if [ ! -s "$(CDSE_SECRET)" ]; then \
 		echo "Missing or empty $(CDSE_SECRET)"; \
 		echo "Run: make bootstrap-cdse"; \
+		exit 1; \
+	fi
+	@if [ ! -s "$(CDSE_ZIPPER_SECRET)" ]; then \
+		echo "Missing or empty $(CDSE_ZIPPER_SECRET)"; \
+		echo "Create it from a cdse-public refresh token."; \
 		exit 1; \
 	fi
 
@@ -343,6 +349,16 @@ secrets-cdse:
 	@docker secret create openeo_cdse_refresh_token "$(CDSE_SECRET)" >/dev/null
 	@echo "Swarm secret upserted: openeo_cdse_refresh_token"
 
+.PHONY: secrets-cdse-zipper
+secrets-cdse-zipper:
+	@if [ ! -s "$(CDSE_ZIPPER_SECRET)" ]; then \
+		echo "Missing or empty: $(CDSE_ZIPPER_SECRET)"; \
+		exit 1; \
+	fi
+	@docker secret rm openeo_cdse_refresh_token_zipper >/dev/null 2>&1 || true
+	@docker secret create openeo_cdse_refresh_token_zipper "$(CDSE_ZIPPER_SECRET)" >/dev/null
+	@echo "Swarm secret upserted: openeo_cdse_refresh_token_zipper"
+
 .PHONY: check-env
 check-env:
 	@if [ ! -f "$(ENV_FILE)" ]; then \
@@ -356,8 +372,8 @@ check-env:
 reset:
 	@echo "RESET: removing stack and local token files..."
 	@bash $(SCRIPTS_DIR)/swarm-remove.sh || true
-	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET)
-	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token >/dev/null 2>&1 || true
+	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET) $(CDSE_ZIPPER_SECRET)
+	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token openeo_cdse_refresh_token_zipper >/dev/null 2>&1 || true
 
 .PHONY: nuke
 nuke:
