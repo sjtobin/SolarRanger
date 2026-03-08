@@ -2,10 +2,12 @@ from __future__ import annotations
 import time
 import logging
 import concurrent.futures
+import io
 import numpy as np
 import os
 import redis
 
+from PIL import Image
 from pathlib import Path
 from datetime import date
 from typing import Dict, Any, Tuple, List
@@ -16,6 +18,9 @@ from rasterio.warp import transform_bounds, transform_geom, reproject, Resamplin
 from openeo_worker.earthsearch_provider import (
     fetch_cloud_coverage_grid_earthsearch,
     fetch_terrain_factor_raw_earthsearch,
+)
+from openeo_worker.cdse_stac_provider import (
+    fetch_cloud_coverage_grid_cdse_stac,
 )
 from openeo_worker.util_bbox import bbox_fetch_from_basemap_tiles
 from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
@@ -29,7 +34,7 @@ PROVIDER_S2 = os.getenv("PROVIDER_S2", "cdse").strip().lower()
 PROVIDER_DEM = os.getenv("PROVIDER_DEM", "cdse").strip().lower()
 PROVIDER_RAD = os.getenv("PROVIDER_RAD", "eo4eu").strip().lower()
 
-ALLOWED_S2 = {"cdse", "earthsearch"}
+ALLOWED_S2 = {"cdse", "earthsearch", "cdse_stac"}
 ALLOWED_DEM = {"cdse", "earthsearch"}
 ALLOWED_RAD = {"eo4eu"}
 
@@ -63,7 +68,16 @@ def _build_cancel_checker(job_id: str):
 
 def _default_time_range():
     # MVP default if backend-manager doesn't provide a time range yet
-    return ("2024-07-01", "2025-06-30")
+    return ("2024-01-01", "2024-12-31")
+
+
+def _ensure_nonempty_png(png_bytes: bytes, *, width: int = 1, height: int = 1) -> bytes:
+    if png_bytes:
+        return png_bytes
+    img = Image.new("RGBA", (max(1, int(width)), max(1, int(height))), (0, 0, 0, 0))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
@@ -106,11 +120,13 @@ def _fetch_cloud(
             end_date=end_date,
             cancel_checker=is_cancelled,
         )
-        
-#        # Step 3 will implement mirror adapter.
-#        # Keep explicit failure for now so mode is visible.
-#        raise NotImplementedError("PROVIDER_S2=earthsearch not wired yet (step 3).")
-#    raise ValueError(f"Unsupported PROVIDER_S2={PROVIDER_S2}")
+    if PROVIDER_S2 == "cdse_stac":
+        return fetch_cloud_coverage_grid_cdse_stac(
+            bbox=bbox_fetch_4326,
+            start_date=start_date,
+            end_date=end_date,
+            cancel_checker=is_cancelled,
+        )
 
 def _fetch_terrain(
     *,
@@ -124,9 +140,6 @@ def _fetch_terrain(
             processor=processor,
             bbox=bbox_fetch_4326,
         )        
-#        # Step 3 will implement mirror adapter.
-#        raise NotImplementedError("PROVIDER_DEM=earthsearch not wired yet (step 3).")
-#    raise ValueError(f"Unsupported PROVIDER_DEM={PROVIDER_DEM}")
 
 def run_solar_potential_job(
     job_id: str,
@@ -174,13 +187,6 @@ def run_solar_potential_job(
         )
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
-#    def fetch_cloud():
-#        return processor.get_cloud_coverage_grid(
-#            bbox_fetch_4326,
-#            start_date,
-#            end_date,
-#            cancel_checker=is_cancelled,
-#        )
 ## mirror alternative
     def fetch_cloud():
         return _fetch_cloud(
@@ -258,9 +264,6 @@ def run_solar_potential_job(
 
     if provider_delay_seconds > 0:
         time.sleep(provider_delay_seconds)
-#    terrain_raw, quality3, terrain_transform, terrain_crs = processor.get_terrain_factor_raw(
-#        bbox_fetch_4326
-#    )
 ## mirror alternative
     terrain_raw, quality3, terrain_transform, terrain_crs = _fetch_terrain(
         processor=processor,
@@ -364,11 +367,17 @@ def run_solar_potential_job(
     heatmap_abs_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
+        clip_geometry_4326=polygon,
         data_transform=s2_transform,
         data_crs=s2_crs,
         include_basemap=False,
         use_local_scale=False,
         basemap_zoom=basemap_zoom,
+    )
+    heatmap_abs_bytes = _ensure_nonempty_png(
+        heatmap_abs_bytes,
+        width=solar_potential.shape[1],
+        height=solar_potential.shape[0],
     )
     heatmap_abs_path = artifacts_dir / "heatmap_absolute.png"
     heatmap_abs_path.write_bytes(heatmap_abs_bytes)
@@ -377,9 +386,9 @@ def run_solar_potential_job(
     overlay_abs_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
+        clip_geometry_4326=polygon,
         data_transform=s2_transform,
         data_crs=s2_crs,
-#        include_basemap=True,
         include_basemap=False, # overlay at requested bounds
         draw_basemap=False,
         use_local_scale=False,
@@ -389,6 +398,11 @@ def run_solar_potential_job(
         include_grid=False,
         transparent=True,
     )
+    overlay_abs_bytes = _ensure_nonempty_png(
+        overlay_abs_bytes,
+        width=solar_potential.shape[1],
+        height=solar_potential.shape[0],
+    )
     overlay_abs_path = artifacts_dir / "overlay_absolute.png"
     overlay_abs_path.write_bytes(overlay_abs_bytes)
 
@@ -396,11 +410,17 @@ def run_solar_potential_job(
     heatmap_local_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
+        clip_geometry_4326=polygon,
         data_transform=s2_transform,
         data_crs=s2_crs,
         include_basemap=False,
         use_local_scale=True,
         basemap_zoom=basemap_zoom,
+    )
+    heatmap_local_bytes = _ensure_nonempty_png(
+        heatmap_local_bytes,
+        width=solar_potential.shape[1],
+        height=solar_potential.shape[0],
     )
     heatmap_local_path = artifacts_dir / "heatmap_local.png"
     heatmap_local_path.write_bytes(heatmap_local_bytes)
@@ -409,9 +429,9 @@ def run_solar_potential_job(
     overlay_local_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
+        clip_geometry_4326=polygon,
         data_transform=s2_transform,
         data_crs=s2_crs,
-#        include_basemap=True,
         include_basemap=False, # overlay at requested bounds
         draw_basemap=False,
         use_local_scale=True,
@@ -420,6 +440,11 @@ def run_solar_potential_job(
         include_title=False,
         include_grid=False,
         transparent=True,
+    )
+    overlay_local_bytes = _ensure_nonempty_png(
+        overlay_local_bytes,
+        width=solar_potential.shape[1],
+        height=solar_potential.shape[0],
     )
     overlay_local_path = artifacts_dir / "overlay_local.png"
     overlay_local_path.write_bytes(overlay_local_bytes)
@@ -439,16 +464,13 @@ def run_solar_potential_job(
         "effective_cloud_factor": float(np.nanmean(cloud_factor)) if np.isfinite(cloud_factor).any() else None,
     }
 
-    # Economic/energy assumptions (defaults from your spec)
+    # Economic/energy assumptions (details from meeting with TT)
     gcr = float(options.get("gcr", 0.6))
     m2_per_kwp = float(options.get("m2_per_kwp", 8.0))
     pr = float(options.get("performance_ratio", 0.82))
-    capex_eur_per_kwp = float(options.get("capex_eur_per_kwp", 80.0))
+    capex_eur_per_kwp = float(options.get("capex_eur_per_kwp", 800.0))
     electricity_rate_eur_per_kwh = float(options.get("electricity_rate_eur_per_kwh", 0.065))
     emission_factor_kg_per_kwh = float(options.get("emission_factor_kg_per_kwh", 0.4))
-
-    # # Last calendar year
-    # analysis_year = int(options.get("analysis_year", date.today().year - 1))
 
     # system size (kWp)
     system_size_kwp = (area_m2 * gcr / m2_per_kwp) if m2_per_kwp > 0 else 0.0
@@ -459,7 +481,6 @@ def run_solar_potential_job(
         bbox_fetch_4326=bbox_fetch_4326,
         start_date=start_date,
         end_date=end_date,
-       # year=analysis_year,
     )  # expected: List[{"month":"YYYY-MM","h_kwh_m2":...}]
 
     monthly_rows: List[Dict[str, Any]] = []
@@ -575,7 +596,6 @@ def run_solar_potential_job(
     if geotiff_path:
         artifacts.append({"kind": "geotiff", "path": str(geotiff_path), "mime": "image/tiff"})
 
-#    overlay_extent = processor.get_basemap_extent_4326(bbox_display_4326, basemap_zoom)
     overlay_extent = bbox_display_4326 # overlay at requested bounds
     metadata = {
         "bbox_display_4326": {"west": bbox_display_4326[0], "south": bbox_display_4326[1], "east": bbox_display_4326[2], "north": bbox_display_4326[3]},
@@ -602,13 +622,6 @@ def run_solar_potential_job(
             "east": overlay_extent[2],
             "north": overlay_extent[3],
         },
-#        "legend": {
-#            "colormap": "solar_potential_index",
-#            "units": "index",
-#            "absolute": {"vmin": 0.0, "vmax": 100.0},
-#            "local": {"vmin": local_vmin, "vmax": local_vmax},
-#            "labels": ["Low", "Medium", "High"],
-#        },
         "legend": {
               "colormap": "solar_potential_kwh_m2_day",
               "units": "kwh_m2_day",
@@ -619,3 +632,4 @@ def run_solar_potential_job(
     }
 
     return {"artifacts": artifacts, "stats": stats, "metadata": metadata}
+
