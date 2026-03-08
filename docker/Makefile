@@ -1,10 +1,12 @@
 SHELL := /bin/bash
 
 STACK_NAME ?= solarscout
+COMPOSE_PROJECT ?= $(notdir $(CURDIR))
 SERVICE ?= nginx
 BASE_URL ?= http://127.0.0.1
 JOB_ID ?=
 COMPOSE_FILE ?= srcs/docker-compose.yaml
+STACK_FILE ?= srcs/docker-stack.yaml
 
 SCRIPTS_DIR := srcs/scripts
 ENV_FILE := srcs/.env
@@ -12,6 +14,8 @@ SECRETS_DIR := srcs/.secrets
 EO4EU_SECRET := $(SECRETS_DIR)/openeo_eo4eu_refresh_token
 CDSE_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token
 CDSE_ZIPPER_SECRET := $(SECRETS_DIR)/openeo_cdse_refresh_token_zipper
+CDSE_ZIPPER_USER_SECRET := $(SECRETS_DIR)/openeo_cdse_zipper_username
+CDSE_ZIPPER_PASS_SECRET := $(SECRETS_DIR)/openeo_cdse_zipper_password
 BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
 BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
@@ -58,6 +62,7 @@ help:
 	@echo "Diagnostics:"
 	@echo "  make health             Stack, container, and endpoint checks"
 	@echo "  make health JOB_ID=id   Also check a specific job + results endpoint"
+	@echo "  make audit              Compose vs Stack parity audit (services/env/volumes/secrets)"
 
 
 # SETUP COMMANDS
@@ -175,7 +180,11 @@ compose-up: check-env certs-if-missing
 
 .PHONY: compose-down
 compose-down:
-	@docker compose -f $(COMPOSE_FILE) down -t 0
+	@docker compose -f $(COMPOSE_FILE) down --remove-orphans -t 0
+
+.PHONY: compose-down-volumes
+compose-down-volumes:
+	@docker compose -f $(COMPOSE_FILE) down --remove-orphans --volumes -t 0
 
 .PHONY: compose-ps
 compose-ps:
@@ -315,6 +324,10 @@ health:
 	        echo "Set JOB_ID=<id> to include job endpoint checks."; \
 	fi
 
+.PHONY: audit
+audit:
+	@python3 $(SCRIPTS_DIR)/audit-compose-stack.py --compose "$(COMPOSE_FILE)" --stack "$(STACK_FILE)"
+
 
 # ADVANCED COMMANDS
 .PHONY: init
@@ -371,9 +384,10 @@ check-env:
 .PHONY: reset
 reset:
 	@echo "RESET: removing stack and local token files..."
+	@$(MAKE) compose-down || true
 	@bash $(SCRIPTS_DIR)/swarm-remove.sh || true
-	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET) $(CDSE_ZIPPER_SECRET)
-	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token openeo_cdse_refresh_token_zipper >/dev/null 2>&1 || true
+	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET) $(CDSE_ZIPPER_SECRET) $(CDSE_ZIPPER_USER_SECRET) $(CDSE_ZIPPER_PASS_SECRET)
+	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token openeo_cdse_refresh_token_zipper openeo_cdse_zipper_username openeo_cdse_zipper_password >/dev/null 2>&1 || true
 
 .PHONY: nuke
 nuke:
@@ -389,8 +403,14 @@ nuke:
 			exit 1; \
 		fi; \
 	fi
-	@echo "NUKE: removing stack, local secrets, dangling resources"
+	@echo "NUKE: removing compose+stack, local secrets, volumes, and dangling resources"
+	@$(MAKE) compose-down-volumes || true
 	@bash $(SCRIPTS_DIR)/swarm-remove.sh || true
-	@rm -f $(SECRETS_DIR)/openeo_eo4eu_refresh_token $(SECRETS_DIR)/openeo_cdse_refresh_token
-	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token >/dev/null 2>&1 || true
+	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET) $(CDSE_ZIPPER_SECRET) $(CDSE_ZIPPER_USER_SECRET) $(CDSE_ZIPPER_PASS_SECRET)
+	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token openeo_cdse_refresh_token_zipper openeo_cdse_zipper_username openeo_cdse_zipper_password >/dev/null 2>&1 || true
+	@for p in "$(STACK_NAME)" "$(COMPOSE_PROJECT)"; do \
+		for v in openeo_data chatbot_data postgres_data media_data; do \
+			docker volume rm "$${p}_$${v}" >/dev/null 2>&1 || true; \
+		done; \
+	done
 	@docker system prune -af --volumes

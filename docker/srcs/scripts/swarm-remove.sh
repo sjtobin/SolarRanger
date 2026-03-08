@@ -13,3 +13,13 @@ set +a
 docker stack rm -d "${STACK_NAME}"
 echo "Removed stack: ${STACK_NAME}"
 
+# Clean up bootstrap helper container if it exists.
+docker rm -f "${STACK_NAME}-bootstrap-squid" >/dev/null 2>&1 || true
+
+# Wait briefly for stack services to disappear to reduce leftover resource races.
+for _ in $(seq 1 30); do
+  if ! docker stack services "${STACK_NAME}" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
