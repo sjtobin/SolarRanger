@@ -23,3 +23,8 @@ for _ in $(seq 1 30); do
   fi
   sleep 1
 done
+
+docker network rm "${STACK_NAME}_pubnet" >/dev/null 2>&1 || true
+docker network rm "${STACK_NAME}_skynet" >/dev/null 2>&1 || true
+docker network rm "${STACK_NAME}_squidnet" >/dev/null 2>&1 || true
+
