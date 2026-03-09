@@ -1,7 +1,7 @@
 services:
   nginx:
     build: ./services/nginx
-    image: srcs-nginx:latest
+    image: srcs-nginx:0.7.0
     container_name: nginx
     ports:
       - "80:80"
@@ -21,7 +21,7 @@ services:
 
   backend:
     build: ./services/backend
-    image: srcs-backend:latest
+    image: srcs-backend:0.7.0
     container_name: backend
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
@@ -42,7 +42,7 @@ services:
 
   openeo-worker:
     build: ./services/openeo-data-service
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-worker
     user: "0:0"
     working_dir: /app
@@ -89,7 +89,7 @@ services:
     restart: unless-stopped
 
   openeo-bootstrap-eo4eu:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
@@ -119,7 +119,7 @@ services:
     restart: "no"
 
   openeo-bootstrap-cdse:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-cdse
     user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
@@ -167,7 +167,7 @@ services:
       args:
         NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN}
         NEXT_PUBLIC_OPENWEATHER_API_KEY: ${NEXT_PUBLIC_OPENWEATHER_API_KEY}
-    image: srcs-frontend:latest
+    image: srcs-frontend:0.7.0
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -185,7 +185,7 @@ services:
 
   redis:
     build: ./services/redis
-    image: srcs-redis:latest
+    image: srcs-redis:0.7.0
     container_name: redis
     volumes:
       - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
@@ -199,7 +199,7 @@ services:
 
   control:
     build: ./services/control
-    image: srcs-control:latest
+    image: srcs-control:0.7.0
     container_name: control
     environment:
       REDIS_SSL: "${REDIS_SSL:-true}"
@@ -216,6 +216,7 @@ services:
 
   chat-bot:
     build: ./services/chat-bot
+    image: srcs-chat-bot:0.7.0
     container_name: chat-bot
     restart: unless-stopped
     networks:
@@ -279,6 +280,7 @@ services:
 
   account-service:
     build: ./services/account-service
+    image: srcs-account-service:0.7.0
     container_name: account-service
     restart: unless-stopped
     depends_on:

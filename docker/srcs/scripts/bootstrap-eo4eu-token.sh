@@ -29,6 +29,6 @@ docker run --rm "${DOCKER_TTY_ARGS[@]}" \
   -e HTTP_PROXY="${BOOTSTRAP_PROXY_URL:-http://127.0.0.1:3128}" \
   -e HTTPS_PROXY="${BOOTSTRAP_PROXY_URL:-http://127.0.0.1:3128}" \
   -e NO_PROXY="localhost,127.0.0.1,nginx,backend,frontend,redis,job_queue,squid" \
-  openeo-data-service:latest \
+  openeo-data-service:0.7.0 \
   /opt/conda/envs/app/bin/python -m openeo_worker.bootstrap_auth --backend eo4eu --force
 echo "EO4EU token written to srcs/.secrets/openeo_eo4eu_refresh_token"
