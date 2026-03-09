@@ -41,6 +41,7 @@ help:
 	@echo "  [make compose-bootstrap-cdse           Run CDSE bootstrap profile service]"
 	@echo "  make compose-up                       Start compose services"
 	@echo "  make compose-down                     Stop compose services"
+	@echo "  make compose-to-stack-switch          Stop compose and deploy stack (no rebuild)"
 	@echo "  make compose-ps                       Show compose services"
 	@echo "  make compose-logs SERVICE=name        Follow compose logs"
 	@echo "  make compose-restart SERVICE=name     Restart one compose service"
@@ -49,6 +50,7 @@ help:
 	@echo "  make deploy             Full deploy (build + bootstrap-if-missing + secrets + stack)"
 	@echo "  make stack-up           Init swarm, upsert secrets, deploy stack"
 	@echo "  make stack-down         Remove stack"
+	@echo "  make stack-to-compose-switch          Remove stack and start compose (no rebuild)"
 	@echo "  make stack-ps           Show stack services"
 	@echo "  make stack-logs SERVICE=name   Follow stack service logs (default: nginx)"
 	@echo "  make stack-restart SERVICE=x   Force restart a stack service"
@@ -214,6 +216,17 @@ compose-bootstrap-cdse: check-env
 .PHONY: compose-bootstrap
 compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse
 
+.PHONY: compose-to-stack-switch
+compose-to-stack-switch:
+	@echo "Switching from compose to stack (no rebuild)..."
+	@$(MAKE) compose-down
+	@$(MAKE) init
+	@$(MAKE) ensure-stack-networks
+	@$(MAKE) check-local-secrets
+	@$(MAKE) secrets
+	@$(MAKE) swarm-deploy
+	@$(MAKE) stack-ps
+
 # Stack workflow
 .PHONY: ensure-stack-networks
 ensure-stack-networks:
@@ -278,6 +291,13 @@ stack-up: check-env init ensure-stack-networks build-fast check-local-secrets se
 .PHONY: stack-down
 stack-down:
 	@bash $(SCRIPTS_DIR)/swarm-remove.sh
+
+.PHONY: stack-to-compose-switch
+stack-to-compose-switch:
+	@echo "Switching from stack to compose (no rebuild)..."
+	@$(MAKE) stack-down || true
+	@$(MAKE) compose-up
+	@$(MAKE) compose-ps
 
 .PHONY: stack-ps
 stack-ps:
