@@ -1,7 +1,9 @@
 FROM node:20-alpine AS deps
 WORKDIR /app
 COPY ./tools/html/package*.json ./
-RUN npm ci && npm cache clean --force
+RUN npm ci --include=optional \
+ && npm install --no-save @tailwindcss/oxide-linux-x64-musl@4.2.0 \
+ && npm cache clean --force
 
 FROM node:20-alpine AS builder
 WORKDIR /app
