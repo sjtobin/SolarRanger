@@ -87,7 +87,7 @@ export function SolarChart({ data, className }: SolarChartProps) {
             labelStyle={{ color: '#ffffff', fontWeight: 600, marginBottom: '2px', fontSize: '13px' }}
             labelFormatter={formatMonth}
             itemStyle={{ color: '#9db9a6', fontSize: '13px' }}
-            formatter={(value: number | undefined) => [`${(value ?? 0).toLocaleString()} kWh`, t('energyLabel')]}
+            formatter={(value) => [`${(typeof value === 'number' ? value : 0).toLocaleString()} kWh`, t('energyLabel')]}
             position={{ y: 0 }}
             offset={20}
           />
