@@ -103,15 +103,15 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### RAG System (major: 2 points)
 - Why chosen?
-  - a
+  - To provide a context-aware conversational AI that answers user queries based on a curated knowledge base using LlamaIndex and a Pinecone vector database.
 - Technical challenges:
-  - b
-  - c
+  - Orchestrating active chat sessions and combining vector retrieval with live Server-Sent Events (SSE) streaming for real-time responses.
+  - Bootstrapping platform-specific data into the vector store ahead of time to make the chatbot context-aware out of the box.
 - Added value:
-  - c
-  - d
+  - Empowers users to gain instant insights by directly querying the platform's specialized knowledge base and their conversation history.
+  - Provides a seamless fallback to general LLM capabilities when no relevant specific context is found in the vector store.
 - Why major?
-  - e
+  - It involves a highly complex pipeline connecting FastAPI, LlamaIndex, Pinecone, and Prisma for relational data. Managing dynamic embeddings alongside asynchronous streaming requires substantial architectural depth.
 
 
 #### Minor Modules Template

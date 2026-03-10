@@ -159,6 +159,7 @@ services:
           - squid
       squidnet:
       pubnet:
+    dns: ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
     restart: unless-stopped
 
   frontend:
