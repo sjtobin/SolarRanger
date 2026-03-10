@@ -1,6 +1,6 @@
 services:
   nginx:
-    image: srcs-nginx:latest
+    image: srcs-nginx:0.7.0
     ports:
       - "80:80"
       - "443:443"
@@ -17,7 +17,7 @@ services:
         condition: any
 
   backend:
-    image: srcs-backend:latest
+    image: srcs-backend:0.7.0
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
       REDIS_PORT: "${REDIS_PORT:-6379}"
@@ -25,6 +25,7 @@ services:
       REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
+      CHATBOT_URL: "http://chat-bot:3232"
     volumes:
       - ./certs/backend:/certs:ro
     networks:
@@ -37,7 +38,7 @@ services:
         condition: any
 
   openeo-worker:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     user: "0:0"
     working_dir: /app
     environment:
@@ -49,11 +50,24 @@ services:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID:-cdse-public}"
+      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "${CDSE_ZIPPER_REFRESH_TOKEN_FILE:-/run/secrets/openeo_cdse_refresh_token_zipper}"
+      CDSE_ZIPPER_USERNAME_FILE: "${CDSE_ZIPPER_USERNAME_FILE:-/run/secrets/openeo_cdse_zipper_username}"
+      CDSE_ZIPPER_PASSWORD_FILE: "${CDSE_ZIPPER_PASSWORD_FILE:-/run/secrets/openeo_cdse_zipper_password}"
+      CDSE_CLOUD_JOB_ATTEMPTS: "${CDSE_CLOUD_JOB_ATTEMPTS:-7}"
       REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
       REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
+      PROVIDER_S2: "cdse_stac"
+      PROVIDER_DEM: "${PROVIDER_DEM:-cdse}"
+      PROVIDER_RAD: "eo4eu"
+      EARTHSEARCH_STAC_URL: "${EARTHSEARCH_STAC_URL:-https://earth-search.aws.element84.com/v1}"
+      EARTHSEARCH_S2_COLLECTION: "${EARTHSEARCH_S2_COLLECTION:-sentinel-2-l2a}"
+      EARTHSEARCH_DEM_COLLECTION: "${EARTHSEARCH_DEM_COLLECTION:-cop-dem-glo-30}"
+      EARTHSEARCH_S2_MAX_ITEMS: "${EARTHSEARCH_S2_MAX_ITEMS:-8}"
+      EARTHSEARCH_S2_CLOUD_COVER_MAX: "${EARTHSEARCH_S2_CLOUD_COVER_MAX:-85}"
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
@@ -63,6 +77,9 @@ services:
     secrets:
       - openeo_eo4eu_refresh_token
       - openeo_cdse_refresh_token
+      - openeo_cdse_refresh_token_zipper
+      - openeo_cdse_zipper_username
+      - openeo_cdse_zipper_password
     networks:
       - pubnet
       - skynet
@@ -73,7 +90,7 @@ services:
         condition: any
 
   openeo-bootstrap-eo4eu:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     user: "0:0"
     working_dir: /app
     command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force"]
@@ -99,7 +116,7 @@ services:
         condition: none
 
   openeo-bootstrap-cdse:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     user: "0:0"
     working_dir: /app
     command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force"]
@@ -123,6 +140,13 @@ services:
     image: srcs-squid:7.3
     volumes:
       - ./services/squid/squid.conf:/etc/squid/squid.conf:ro 
+    environment:
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
+      http_proxy: "http://squid:3128"
+      https_proxy: "http://squid:3128"
+      no_proxy: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
     networks:
       skynet:
         aliases:
@@ -135,9 +159,10 @@ services:
         condition: any
 
   frontend:
-    image: srcs-frontend:latest
+    image: srcs-frontend:0.7.0
     environment:
       NEXT_PUBLIC_MAPBOX_TOKEN: "${NEXT_PUBLIC_MAPBOX_TOKEN}"
+      NEXT_PUBLIC_OPENWEATHER_API_KEY: "${NEXT_PUBLIC_OPENWEATHER_API_KEY}"
       NEXT_PUBLIC_AUTH_API_URL: "${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}"
       NEXT_PUBLIC_CHAT_API_URL: "${NEXT_PUBLIC_CHAT_API_URL:-/api/chat}"
     networks:
@@ -150,7 +175,7 @@ services:
         condition: any
 
   redis:
-    image: srcs-redis:latest
+    image: srcs-redis:0.7.0
     volumes:
       - ./certs/redis:/tls:ro
     networks:
@@ -164,7 +189,7 @@ services:
         condition: any
 
   control:
-    image: srcs-control:latest
+    image: srcs-control:0.7.0
     environment:
       REDIS_SSL: "${REDIS_SSL:-true}"
       REDIS_CA_CERT: "/app/certs/ca.crt"
@@ -178,7 +203,7 @@ services:
         condition: any
 
   chat-bot:
-    image: srcs-chat-bot:latest
+    image: srcs-chat-bot:0.7.0
     environment:
       DATABASE_URL: "postgresql://${CHATBOT_DB_USER:-postgres}:${CHATBOT_DB_PASSWORD:-postgres}@chatbot-db:5432/${CHATBOT_DB_NAME:-chatbot_db}"
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
@@ -228,7 +253,7 @@ services:
         condition: any
 
   account-service:
-    image: srcs-account-service:latest
+    image: srcs-account-service:0.7.0
     environment:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
@@ -268,4 +293,10 @@ secrets:
   openeo_eo4eu_refresh_token:
     external: true
   openeo_cdse_refresh_token:
+    external: true
+  openeo_cdse_refresh_token_zipper:
+    external: true
+  openeo_cdse_zipper_username:
+    external: true
+  openeo_cdse_zipper_password:
     external: true

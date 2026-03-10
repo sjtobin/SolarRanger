@@ -26,7 +26,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const { setMap, downloadUrl, overlayBBox, legend } = useMapStore();
+  const { setMap, downloadUrl, overlayUrls, overlayBBox, legend } = useMapStore();
 
   useEffect(() => {
     if (map.current) return;
@@ -98,21 +98,27 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     };
   }, [setMap, onMapLoad]);
 
+  const [legendMode, setLegendMode] = useState<"local" | "absolute">("local");
+
   // Apply the job result overlay when a download URL is available.
   useEffect(() => {
     if (!map.current || !mapLoaded) return;
 
     const id = "solar-overlay";
+    const activeDownloadUrl =
+      legendMode === "absolute"
+        ? (overlayUrls?.absolute ?? downloadUrl)
+        : (overlayUrls?.local ?? downloadUrl);
 
     // Remove any existing overlay if inputs are missing.
-    if (!downloadUrl || !overlayBBox) {
+    if (!activeDownloadUrl || !overlayBBox) {
       if (map.current.getLayer(id)) map.current.removeLayer(id);
       if (map.current.getSource(id)) map.current.removeSource(id);
       return;
     }
 
     const { west, east, south, north } = overlayBBox;
-    const absoluteUrl = new URL(downloadUrl, window.location.origin).toString();
+    const absoluteUrl = new URL(activeDownloadUrl, window.location.origin).toString();
 
     // Replace overlay to avoid duplicates/stale bounds.
     if (map.current.getLayer(id)) map.current.removeLayer(id);
@@ -135,12 +141,10 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       source: id,
       paint: { "raster-opacity": 0.7 },
     });
-  }, [downloadUrl, overlayBBox, mapLoaded]);
+  }, [downloadUrl, overlayUrls, overlayBBox, mapLoaded, legendMode]);
 
   const fmt = (v: number | null | undefined) =>
     v === null || v === undefined ? "?" : v.toFixed(2);
-
-  const [legendMode, setLegendMode] = useState<"local" | "absolute">("local");
 
   return (
     <div className={`relative w-full h-full ${className}`}>
@@ -192,6 +196,12 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
               <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
                 <span>{fmt(legend.local.vmin)}</span>
                 <span>{fmt(legend.local.vmax)}</span>
+              </div>
+            )}
+            {legendMode === "absolute" && legend.absolute && (
+              <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                <span>{fmt(legend.absolute.vmin)}</span>
+                <span>{fmt(legend.absolute.vmax)}</span>
               </div>
             )}
           </div>

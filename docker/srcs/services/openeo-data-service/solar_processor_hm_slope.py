@@ -55,6 +55,64 @@ class SolarDataProcessor:
         if self.verbose:
             self.logger.debug("SolarDataProcessor initialized.")
 
+    @staticmethod
+    def _utm_epsg_for_bbox_4326(bbox: Tuple[float, float, float, float]) -> str:
+        """
+        Pick a stable UTM CRS from bbox center to avoid backend auto-grid mis-detection.
+        """
+        west, south, east, north = bbox
+        lon = (west + east) / 2.0
+        lat = (south + north) / 2.0
+        zone = int((lon + 180.0) / 6.0) + 1
+        zone = max(1, min(60, zone))
+        epsg = (32600 + zone) if lat >= 0 else (32700 + zone)
+        return f"EPSG:{epsg}"
+
+    def _resample_spatial_compat(self, cube, *, target_crs: str, target_resolution_m: float):
+        """
+        Apply resample_spatial across openeo client signature variants.
+        """
+        if not hasattr(cube, "resample_spatial"):
+            self.logger.warning("Cube has no resample_spatial; skipping grid override")
+            return cube
+
+        attempts = [
+            lambda c: c.resample_spatial(
+                resolution=target_resolution_m,
+                projection=target_crs,
+                method="near",
+            ),
+            lambda c: c.resample_spatial(
+                resolution=[target_resolution_m, target_resolution_m],
+                projection=target_crs,
+                method="near",
+            ),
+            lambda c: c.resample_spatial(
+                resolution=target_resolution_m,
+                crs=target_crs,
+                method="near",
+            ),
+            lambda c: c.resample_spatial(
+                target_resolution_m,
+                target_crs,
+                method="near",
+            ),
+        ]
+
+        last_err = None
+        for fn in attempts:
+            try:
+                return fn(cube)
+            except TypeError as e:
+                last_err = e
+                continue
+
+        self.logger.warning(
+            "Could not apply resample_spatial compatibility override: %s",
+            last_err,
+        )
+        return cube
+
 
 
     def _analyze_data_quality(self, arr: np.ndarray, data_type: str) -> Dict:
@@ -111,7 +169,7 @@ class SolarDataProcessor:
     def _sleep_backoff(self, attempt: int, base_delay: float) -> None:
         time.sleep(base_delay * attempt + random.random())
 
-    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 3, base_delay: float = 2.0, **kwargs):
+    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, **kwargs):
         """
         Retry wrapper for openEO calls (connect/load/post/get).
         Retries on transient server/network errors only.
@@ -121,7 +179,7 @@ class SolarDataProcessor:
                 return fn(*args, **kwargs)
             except OpenEoApiError as e:
                 msg = str(e)
-                if ("SparkContext was shut down" in msg or "[500]" in msg or "[502]" in msg or
+                if ("SparkContext was shut down" in msg or "LoadStacFailure" in msg or "[500]" in msg or "[502]" in msg or
                     "[503]" in msg or "[504]" in msg):
                     if attempt < retries:
                         self._sleep_backoff(attempt, base_delay)
@@ -134,7 +192,7 @@ class SolarDataProcessor:
                     continue
                 raise
 
-    def _http_get_with_retry(self, url: str, *, retries: int = 3, base_delay: float = 2.0, **kwargs):
+    def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, **kwargs):
         """
         Retry wrapper for raw HTTP downloads (STAC links, assets).
         """
@@ -187,7 +245,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -274,7 +332,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=3, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -509,31 +567,33 @@ class SolarDataProcessor:
                     print("  Recovered job id from list_jobs():", jid)
                     return jid
           
-            # Pass 2: fallback prefix match + newest created timestamp
-            fallback_candidates: list[tuple[float, str, str]] = []  # (created_ts, id, title)
-            for j in jobs_scan:
-                jid = j.get("id")
-                jtitle = j.get("title")
-                if isinstance(jtitle, str) and isinstance(jid, str) and jtitle.startswith(title_prefix):
-                    created_ts = _parse_created_ts(
-                        j.get("created") or j.get("submitted") or j.get("updated")
+            # Optional fallback prefix match (disabled by default because it can pick stale jobs).
+            allow_prefix_fallback = os.getenv("OPENEO_LIST_JOBS_PREFIX_FALLBACK", "0").strip().lower() in {"1", "true", "yes"}
+            if allow_prefix_fallback:
+                fallback_candidates: list[tuple[float, str, str]] = []  # (created_ts, id, title)
+                for j in jobs_scan:
+                    jid = j.get("id")
+                    jtitle = j.get("title")
+                    if isinstance(jtitle, str) and isinstance(jid, str) and jtitle.startswith(title_prefix):
+                        created_ts = _parse_created_ts(
+                            j.get("created") or j.get("submitted") or j.get("updated")
+                        )
+                        if created_ts is not None and created_ts >= (t0 - 120):
+                            fallback_candidates.append((created_ts, jid, jtitle))
+
+                if fallback_candidates:
+                    fallback_candidates.sort(key=lambda x: x[0], reverse=True)
+                    created_ts, jid, jtitle = fallback_candidates[0]
+                    self.logger.warning(
+                        "Recovered job id by fallback prefix match attempt=%d elapsed=%.1fs id=%s created_ts=%.3f title=%r",
+                        attempt,
+                        elapsed,
+                        jid,
+                        created_ts,
+                        jtitle,
                     )
-                    if created_ts is not None and created_ts >= (t0 - 300):
-                        fallback_candidates.append((created_ts, jid, jtitle))
-              
-            if fallback_candidates:
-                fallback_candidates.sort(key=lambda x: x[0], reverse=True)
-                created_ts, jid, jtitle = fallback_candidates[0]
-                self.logger.warning(
-                    "Recovered job id by fallback prefix match attempt=%d elapsed=%.1fs id=%s created_ts=%.3f title=%r",
-                    attempt,
-                    elapsed,
-                    jid,
-                    created_ts,
-                    jtitle,
-                )
-                print("  Recovered job id from list_jobs() fallback:", jid)
-                return jid
+                    print("  Recovered job id from list_jobs() fallback:", jid)
+                    return jid
 
             # Backoff polling cadence: 2s,2s,4s,4s,8s... capped at 10s
             sleep_s = min(10.0, float(poll_s) * (2 ** ((attempt - 1) // 2)))
@@ -850,7 +910,7 @@ class SolarDataProcessor:
 #            r.raise_for_status()
             r = self._http_get_with_retry(
                 download_url,
-                retries=3,
+                retries=11,
                 base_delay=2.0,
                 stream=True,
                 allow_redirects=True,
@@ -889,7 +949,7 @@ class SolarDataProcessor:
 #                    r.raise_for_status()
                     r = self._http_get_with_retry(
                         href2,
-                        retries=3,
+                        retries=11,
                         base_delay=2.0,
                         stream=True,
                         allow_redirects=True,
@@ -1018,6 +1078,18 @@ class SolarDataProcessor:
         Returns:
             tuple: (clear sky percentage array 0-100, quality metrics dict)
         """
+        force_target_grid = os.getenv("CDSE_FORCE_TARGET_GRID", "1").strip().lower() not in {"0", "false", "no"}
+        target_resolution_m = float(os.getenv("CDSE_SCL_TARGET_RES_M", "20"))
+        target_crs = None
+        if force_target_grid:
+            target_crs = self._utm_epsg_for_bbox_4326(bbox)
+            self.logger.info(
+                "CDSE S2 grid override target_crs=%s target_resolution=%sm bbox=%s",
+                target_crs,
+                target_resolution_m,
+                bbox,
+            )
+
         s2_cube = self._openeo_call_with_retry(
             "load_collection:SENTINEL2_L2A",
             self.s2_conn.load_collection,
@@ -1030,8 +1102,14 @@ class SolarDataProcessor:
                 "crs": "EPSG:4326"
             },
             temporal_extent=[start_date, end_date],
-            bands=["SCL"]
+            bands=["SCL"],
         )
+        if force_target_grid and target_crs:
+            s2_cube = self._resample_spatial_compat(
+                s2_cube,
+                target_crs=target_crs,
+                target_resolution_m=target_resolution_m,
+            )
 
         # Define CLEAR pixel function (not cloud)
         # Clear pixels: 4 (vegetation), 5 (not vegetated), 6 (water), 7 (unclassified)
@@ -1088,7 +1166,7 @@ class SolarDataProcessor:
 
             if not jid:
                 # CDSE usually returns proper id/location, but keep a defensive fallback.
-                jobs = self.s2_conn.list_jobs()
+                jobs = self._openeo_call_with_retry("list_jobs", self.s2_conn.list_jobs)
                 jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
                 for j in jobs_iter:
                     if j.get("title") == title_value and j.get("id"):
@@ -1097,43 +1175,116 @@ class SolarDataProcessor:
 
             return jid
 
-        job_id = _create_and_recover_job_id(unique_title)
-        if not job_id:
-            raise RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
+        def _fetch_cdse_job_logs(job_id: str, status_data: Dict[str, Any]) -> list[Dict[str, Any]]:
+            # Prefer logs already embedded in status payload, else query /logs endpoint.
+            logs = status_data.get("logs", [])
+            if logs:
+                return logs
+            try:
+                logs_resp = self._openeo_call_with_retry(
+                    f"get:/jobs/{job_id}/logs",
+                    self.s2_conn.get,
+                    f"/jobs/{job_id}/logs",
+                )
+                payload = logs_resp.json()
+                if isinstance(payload, list):
+                    return payload
+                if isinstance(payload, dict):
+                    return payload.get("logs", []) or []
+            except Exception as e:
+                self.logger.warning("CDSE logs fetch failed job_id=%s err=%s", job_id, e)
+            return []
 
-        self.s2_conn.post(f"/jobs/{job_id}/results", json={}, expected_status=[201, 202, 204])
+        max_cloud_attempts = max(1, min(int(os.getenv("CDSE_CLOUD_JOB_ATTEMPTS", "3")), 11))
+        cloud_attempt = 0
+        results = None
+        last_error = None
 
-        max_wait = 3600
-        poll_interval = 10
-        waited = 0
-        while waited < max_wait:
-            if cancel_checker and cancel_checker():
-                try:
-                    self.s2_conn.delete(
-                        f"/jobs/{job_id}",
-                        expected_status=[200, 202, 204, 404],
-                    )
-                    print(f"  Cancelled remote CDSE job: {job_id}")
-                except Exception as e:
-                    print(f"  Warning: remote CDSE cancel for {job_id} failed: {e}")
-                raise RuntimeError("Job cancelled by user")
+        while cloud_attempt < max_cloud_attempts:
+            cloud_attempt += 1
+            attempt_title = unique_title if cloud_attempt == 1 else f"{unique_title} [retry-{cloud_attempt}]"
 
-            status_resp = self.s2_conn.get(f"/jobs/{job_id}")
-            status_data = status_resp.json()
-            status = status_data.get("status")
-            if status == "finished":
-                break
-            if status in ["error", "canceled"]:
-                error_logs = status_data.get("logs", [])
-                raise RuntimeError(f"CDSE cloud job {status}. Logs: {error_logs}")
-            time.sleep(poll_interval)
-            waited += poll_interval
+            job_id = _create_and_recover_job_id(attempt_title)
+            if not job_id:
+                last_error = RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
+                if cloud_attempt < max_cloud_attempts:
+                    self._sleep_backoff(cloud_attempt, 2.0)
+                    continue
+                raise last_error
 
-        if waited >= max_wait:
-            raise RuntimeError("CDSE cloud job timed out after 3600s")
+            self._openeo_call_with_retry(
+                f"post:/jobs/{job_id}/results",
+                self.s2_conn.post,
+                f"/jobs/{job_id}/results",
+                json={},
+                expected_status=[201, 202, 204],
+            )
 
-        results_resp = self.s2_conn.get(f"/jobs/{job_id}/results")
-        results = results_resp.json()
+            max_wait = 3600
+            poll_interval = 10
+            waited = 0
+
+            while waited < max_wait:
+                if cancel_checker and cancel_checker():
+                    try:
+                        self.s2_conn.delete(
+                            f"/jobs/{job_id}",
+                            expected_status=[200, 202, 204, 404],
+                        )
+                        print(f"  Cancelled remote CDSE job: {job_id}")
+                    except Exception as e:
+                        print(f"  Warning: remote CDSE cancel for {job_id} failed: {e}")
+                    raise RuntimeError("Job cancelled by user")
+
+                status_resp = self._openeo_call_with_retry(
+                    f"get:/jobs/{job_id}",
+                    self.s2_conn.get,
+                    f"/jobs/{job_id}",
+                )
+                status_data = status_resp.json()
+                status = status_data.get("status")
+
+                if status == "finished":
+                    break
+
+                if status in ["error", "canceled"]:
+                    error_logs = _fetch_cdse_job_logs(job_id, status_data)
+                    msg = f"CDSE cloud job {status} (attempt {cloud_attempt}/{max_cloud_attempts}). Logs: {error_logs}"
+                    last_error = RuntimeError(msg)
+                    # retry only on error (not canceled), if attempts remain
+                    if status == "error" and cloud_attempt < max_cloud_attempts:
+                        self.logger.warning("%s. Retrying cloud batch...", msg)
+                        self._sleep_backoff(cloud_attempt, 3.0)
+                        break
+                  
+                    raise last_error
+
+                time.sleep(poll_interval)
+                waited += poll_interval
+
+            if waited >= max_wait:
+                last_error = RuntimeError(
+                    f"CDSE cloud job timed out after {max_wait}s (attempt {cloud_attempt}/{max_cloud_attempts})"
+                )
+                if cloud_attempt < max_cloud_attempts:
+                    self.logger.warning("%s. Retrying cloud batch...", last_error)
+                    self._sleep_backoff(cloud_attempt, 3.0)
+                    continue
+
+            if status != "finished":
+                continue
+
+            results_resp = self._openeo_call_with_retry(
+                f"get:/jobs/{job_id}/results",
+                self.s2_conn.get,
+                f"/jobs/{job_id}/results",
+            )
+            results = results_resp.json()
+            break
+
+        if results is None:
+            raise last_error or RuntimeError("CDSE cloud batch failed without result payload")
+
         assets = results.get("assets", {}) or {}
         download_url = None
         for asset_name, asset_info in assets.items():
@@ -1161,7 +1312,7 @@ class SolarDataProcessor:
         with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as tmp:
             r = self._http_get_with_retry(
                 download_url,
-                retries=3,
+                retries=11,
                 base_delay=2.0,
                 stream=True,
                 allow_redirects=True,
@@ -1576,6 +1727,7 @@ class SolarDataProcessor:
         bbox_display_4326: Tuple[float, float, float, float],  # user's requested view
         data_transform,
         data_crs,
+        clip_geometry_4326: dict | None = None,
         include_basemap: bool = True,
         draw_basemap: bool = True,
         use_local_scale: bool = False,
@@ -1590,8 +1742,9 @@ class SolarDataProcessor:
         import matplotlib.pyplot as plt
         import rasterio
         from rasterio.windows import from_bounds
-        from rasterio.warp import reproject, Resampling, transform_bounds
+        from rasterio.warp import reproject, Resampling, transform_bounds, transform_geom
         from rasterio.transform import from_bounds as transform_from_bounds
+        from rasterio.features import geometry_mask
         import contextily as ctx
         from contextily import providers
 
@@ -1663,7 +1816,14 @@ class SolarDataProcessor:
 
         valid_src = arr_utm[~np.isnan(arr_utm)]
         if valid_src.size == 0:
-            return b""
+            # Return a valid transparent PNG (not empty bytes) so frontend decoders
+            # and map image sources do not fail on no-data requests.
+            h = max(1, int(arr_utm.shape[0])) if arr_utm.ndim == 2 else 1
+            w = max(1, int(arr_utm.shape[1])) if arr_utm.ndim == 2 else 1
+            img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            return buf.getvalue()
 
         # Otherwise the cropped data gets stretched to the full grid size.
         if not include_basemap:
@@ -1717,6 +1877,18 @@ class SolarDataProcessor:
                     dtype=np.float32,
                 )
 
+        # Final clip in destination grid to prevent interpolation bleed across polygon edges.
+        if clip_geometry_4326:
+            mask_transform = transform_from_bounds(bx0, by0, bx1, by1, out_w, out_h)
+            geom_3857 = transform_geom("EPSG:4326", dst_crs, clip_geometry_4326, precision=6)
+            keep = geometry_mask(
+                [geom_3857],
+                out_shape=(out_h, out_w),
+                transform=mask_transform,
+                invert=True,
+            )
+            arr_3857 = np.where(keep, arr_3857, np.nan)
+
         # ------------------------------------------------------------
         # (F) Plot
         # ------------------------------------------------------------
@@ -1749,7 +1921,7 @@ class SolarDataProcessor:
             vmin=vmin,
             vmax=vmax,
             alpha=0.65,
-            interpolation="bilinear",
+            interpolation="nearest" if transparent else "bilinear",
             zorder=2,
         )
 
@@ -1799,7 +1971,6 @@ class SolarDataProcessor:
         # Regression check: overlay PNG size should match raster size exactly.
         if transparent:
             import logging
-            from PIL import Image
 
             buf.seek(0)
             with Image.open(buf) as img:

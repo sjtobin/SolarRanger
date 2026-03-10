@@ -40,7 +40,16 @@ def main():
         redis_kwargs["ssl_ca_certs"] = redis_ca_cert
     r = redis.Redis.from_url(redis_url, **redis_kwargs)
 
-    ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
+    for attempt in range(1, 11):
+        try:
+            ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
+            break
+        except Exception as exc:
+            if attempt == 10:
+                raise
+            wait = attempt * 2
+            logger.warning(f"Redis not ready (attempt {attempt}/10): {exc}. Retrying in {wait}s...")
+            time.sleep(wait)
 
     db = JobDB(DB_PATH)
 

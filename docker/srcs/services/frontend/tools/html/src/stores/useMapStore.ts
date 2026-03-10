@@ -12,6 +12,7 @@ interface MapState {
   jobId: string | null;
   jobStatus: string | null;
   downloadUrl: string | null;
+  overlayUrls: { local: string | null; absolute: string | null } | null;
   overlayBBox: { west: number; south: number; east: number; north: number } | null;
 
   legend: {
@@ -31,6 +32,7 @@ interface MapState {
   setJobId: (jobId: string | null) => void;
   setJobStatus: (jobStatus: string | null) => void;
   setDownloadUrl: (downloadUrl: string | null) => void;
+  setOverlayUrls: (overlayUrls: { local: string | null; absolute: string | null } | null) => void;
   setOverlayBBox: (
     overlayBBox: { west: number; south: number; east: number; north: number } | null
   ) => void;
@@ -63,6 +65,7 @@ const initialState = {
   selectedAreaHectares: null,
   jobId: null,
   downloadUrl: null,
+  overlayUrls: null,
   jobStatus: null,
   overlayBBox: null,
   legend: null,
@@ -82,6 +85,7 @@ export const useMapStore = create<MapState>((set) => ({
   setJobId: (jobId) => set({ jobId }),
   setJobStatus: (jobStatus) => set({ jobStatus }),
   setDownloadUrl: (downloadUrl) => set({ downloadUrl }),
+  setOverlayUrls: (overlayUrls) => set({ overlayUrls }),
   setOverlayBBox: (overlayBBox) => set({ overlayBBox }),
   setLegend: (legend) => set({ legend }),
   setJobStats: (jobStats) => set({ jobStats }),

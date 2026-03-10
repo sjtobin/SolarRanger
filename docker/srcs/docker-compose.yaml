@@ -1,7 +1,7 @@
 services:
   nginx:
     build: ./services/nginx
-    image: srcs-nginx:latest
+    image: srcs-nginx:0.7.0
     container_name: nginx
     ports:
       - "80:80"
@@ -21,7 +21,7 @@ services:
 
   backend:
     build: ./services/backend
-    image: srcs-backend:latest
+    image: srcs-backend:0.7.0
     container_name: backend
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
@@ -42,7 +42,7 @@ services:
 
   openeo-worker:
     build: ./services/openeo-data-service
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-worker
     user: "0:0"
     working_dir: /app
@@ -55,6 +55,11 @@ services:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID:-cdse-public}"
+      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "${CDSE_ZIPPER_REFRESH_TOKEN_FILE:-/run/secrets/openeo_cdse_refresh_token_zipper}"
+      CDSE_ZIPPER_USERNAME_FILE: "${CDSE_ZIPPER_USERNAME_FILE:-/run/secrets/openeo_cdse_zipper_username}"
+      CDSE_ZIPPER_PASSWORD_FILE: "${CDSE_ZIPPER_PASSWORD_FILE:-/run/secrets/openeo_cdse_zipper_password}"
+      CDSE_CLOUD_JOB_ATTEMPTS: "${CDSE_CLOUD_JOB_ATTEMPTS:-7}"
       REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
       REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
@@ -63,8 +68,8 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
-      PROVIDER_S2: "earthsearch" # "${PROVIDER_S2:-cdse}"
-      PROVIDER_DEM: "earthsearch" # "${PROVIDER_DEM:-cdse}"
+      PROVIDER_S2: "cdse_stac"  # "${PROVIDER_S2:-cdse}" # "earthsearch" #
+      PROVIDER_DEM: "${PROVIDER_DEM:-cdse}" # "earthsearch" #
       PROVIDER_RAD: "eo4eu" # "${PROVIDER_RAD:-eo4eu}"
       EARTHSEARCH_STAC_URL: "${EARTHSEARCH_STAC_URL:-https://earth-search.aws.element84.com/v1}"
       EARTHSEARCH_S2_COLLECTION: "${EARTHSEARCH_S2_COLLECTION:-sentinel-2-l2a}"
@@ -84,7 +89,7 @@ services:
     restart: unless-stopped
 
   openeo-bootstrap-eo4eu:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
@@ -114,7 +119,7 @@ services:
     restart: "no"
 
   openeo-bootstrap-cdse:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-cdse
     user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
@@ -154,8 +159,7 @@ services:
           - squid
       squidnet:
       pubnet:
-    dns:
-      - 9.9.9.9
+    dns: ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
     restart: unless-stopped
 
   frontend:
@@ -164,7 +168,7 @@ services:
       args:
         NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN}
         NEXT_PUBLIC_OPENWEATHER_API_KEY: ${NEXT_PUBLIC_OPENWEATHER_API_KEY}
-    image: srcs-frontend:latest
+    image: srcs-frontend:0.7.0
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -183,7 +187,7 @@ services:
 
   redis:
     build: ./services/redis
-    image: srcs-redis:latest
+    image: srcs-redis:0.7.0
     container_name: redis
     volumes:
       - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
@@ -197,7 +201,7 @@ services:
 
   control:
     build: ./services/control
-    image: srcs-control:latest
+    image: srcs-control:0.7.0
     container_name: control
     environment:
       REDIS_SSL: "${REDIS_SSL:-true}"
@@ -214,6 +218,7 @@ services:
 
   chat-bot:
     build: ./services/chat-bot
+    image: srcs-chat-bot:0.7.0
     container_name: chat-bot
     restart: unless-stopped
     networks:
@@ -277,6 +282,7 @@ services:
 
   account-service:
     build: ./services/account-service
+    image: srcs-account-service:0.7.0
     container_name: account-service
     restart: unless-stopped
     depends_on:
