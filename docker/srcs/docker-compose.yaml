@@ -81,8 +81,6 @@ services:
     networks:
       - skynet
       - squidnet
-    dns:
-      - 9.9.9.9
     restart: unless-stopped
 
   openeo-bootstrap-eo4eu:
