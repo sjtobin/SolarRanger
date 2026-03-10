@@ -30,9 +30,13 @@ export function ChatWindow({ messages, isLoading, isStreaming }: ChatWindowProps
         </div>
       )}
 
-      {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} />
-      ))}
+      {messages.map((message) => {
+        // Skip rendering the empty placeholder assistant message while waiting for the first token
+        if (message.role === 'assistant' && !message.content) {
+          return null;
+        }
+        return <MessageBubble key={message.id} message={message} />;
+      })}
 
       {/* Typing indicator — only show while waiting for the first token */}
       {isLoading && !isStreaming && (
@@ -48,7 +52,6 @@ export function ChatWindow({ messages, isLoading, isStreaming }: ChatWindowProps
           </div>
         </div>
       )}
-
       <div ref={messagesEndRef} />
     </div>
   );

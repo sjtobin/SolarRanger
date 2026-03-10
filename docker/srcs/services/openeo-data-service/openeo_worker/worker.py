@@ -1,6 +1,7 @@
 from __future__ import annotations
 import os
 import json
+import time
 import redis
 import logging
 from pathlib import Path
@@ -39,7 +40,16 @@ def main():
         redis_kwargs["ssl_ca_certs"] = redis_ca_cert
     r = redis.Redis.from_url(redis_url, **redis_kwargs)
 
-    ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
+    for attempt in range(1, 11):
+        try:
+            ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
+            break
+        except Exception as exc:
+            if attempt == 10:
+                raise
+            wait = attempt * 2
+            logger.warning(f"Redis not ready (attempt {attempt}/10): {exc}. Retrying in {wait}s...")
+            time.sleep(wait)
 
     db = JobDB(DB_PATH)
 
@@ -66,6 +76,17 @@ def main():
             continue
 
         job_id = req.job_id
+        current_status = r.hget(f"job:{job_id}", "status")
+        if current_status == "CANCELLED":
+            logger.info(f"Skipping cancelled job_id={job_id} msg_id={msg_id}")
+            ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
+            continue
+
+        now = str(time.time())
+        r.hset(f"job:{job_id}", mapping={
+            "status": "RUNNING",
+            "updated_at": now,
+        })
         job_dir = job_base_dir(req.user_id, job_id)
         job_dir.mkdir(parents=True, exist_ok=True)
 
@@ -122,6 +143,14 @@ def main():
 
         except Exception as e:
             msg = str(e)
+
+            # If user cancelled while job was running, keep CANCELLED state and do not overwrite to FAILED.
+            current_status = r.hget(f"job:{job_id}", "status")
+            if current_status == "CANCELLED":
+                logger.info(f"Job cancelled during processing job_id={job_id} msg_id={msg_id}")
+                ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
+                continue
+
             logger.exception(f"Job FAILED job_id={job_id} msg_id={msg_id} err={msg}")
 
             jr = JobResult(

@@ -1,9 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { SavedAssessmentsList } from '../SavedAssessmentsList';
 
 expect.extend(toHaveNoViolations);
-import { assessmentService } from '@/services/mockAssessmentService';
+import { assessmentService } from '@/services/apiAssessmentService';
 import { useRouter } from 'next/navigation';
 
 // Mock dependencies
@@ -16,10 +17,12 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-jest.mock('@/services/mockAssessmentService', () => ({
+jest.mock('@/services/apiAssessmentService', () => ({
   assessmentService: {
     list: jest.fn(),
     delete: jest.fn(),
+    getById: jest.fn(),
+    create: jest.fn(),
   },
 }));
 

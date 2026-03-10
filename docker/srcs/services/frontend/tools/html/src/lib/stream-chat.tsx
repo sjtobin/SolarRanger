@@ -1,4 +1,15 @@
-const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/chat';
+const RAW_CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/api/chat';
+
+const normalizeChatUrl = (raw: string): string => {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return new URL(trimmed).pathname || '/api/chat';
+  }
+  const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withSlash === '/chat' ? '/api/chat' : withSlash;
+};
+
+const CHAT_URL = normalizeChatUrl(RAW_CHAT_URL);
 
 /**
  * Stream chat response from the backend via Server-Sent Events.
@@ -7,12 +18,14 @@ const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_API_URL || '/chat';
 export async function* streamChat(
   message: string,
   sessionId?: string,
+  userId?: string,
   signal?: AbortSignal,
+  currentPage?: string,
 ): AsyncGenerator<string> {
   const response = await fetch(CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({ message, session_id: sessionId, user_id: userId, current_page: currentPage }),
     signal,
   });
 

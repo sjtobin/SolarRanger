@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
@@ -14,17 +14,45 @@ import { Button } from '@/components/ui/button';
 import { Trash2, Bot } from 'lucide-react';
 import { useAppStore } from '@/stores/useAppStore';
 import { useChatStore } from '@/stores/useChatStore';
-import { useMapStore } from '@/stores/useMapStore';
 import { ChatWindow } from './ChatWindow';
 import { ChatInput } from './ChatInput';
 import { chatService } from '@/lib/chatService';
-import type { ChatMessage, ChatContext } from '@/types/chat';
+import type { ChatMessage } from '@/types/chat';
+
+/**
+ * Map the Next.js route segment to a human-readable page name
+ * that matches section names in the knowledge-base documentation.
+ */
+function getPageName(pathname: string): string {
+  // Strip the locale prefix (e.g. "/en/map" → "/map")
+  const segments = pathname.split('/').filter(Boolean);
+  const route = segments.length > 1 ? '/' + segments.slice(1).join('/') : '/';
+
+  switch (route) {
+    case '/':
+      return 'Home';
+    case '/map':
+      return 'Map';
+    case '/dashboard':
+      return 'Dashboard';
+    case '/team':
+      return 'Team';
+    case '/settings':
+      return 'Profile Settings';
+    case '/settings/security':
+      return 'Security Settings';
+    case '/settings/privacy':
+      return 'Privacy & Data';
+    default:
+      return 'Home';
+  }
+}
 
 export function ChatSheet() {
   const t = useTranslations('chat');
   const pathname = usePathname();
+  const currentPage = getPageName(pathname ?? '/');
   const { isChatOpen, setChatOpen } = useAppStore();
-  const { selectedPolygon } = useMapStore();
   const {
     messages,
     isLoading,
@@ -32,7 +60,6 @@ export function ChatSheet() {
     hasShownGreeting,
     sendMessage,
     addMessage,
-    setContext,
     setHasShownGreeting,
     clearHistory,
     initSession,
@@ -42,27 +69,6 @@ export function ChatSheet() {
   useEffect(() => {
     initSession();
   }, [initSession]);
-
-  // Update context based on current page and selected polygon
-  useEffect(() => {
-    const pageName = (pathname ?? '').split('/').pop() || 'home';
-    const context: ChatContext = {
-      page: pageName,
-    };
-
-    // Add polygon context if on map page with selection
-    if (pageName === 'map' && selectedPolygon) {
-      // Calculate area from polygon if available
-      context.polygonArea = selectedPolygon.coordinates ? 
-        Math.abs(selectedPolygon.coordinates[0].reduce((area, coord, i, arr) => {
-          if (i === 0) return 0;
-          const prev = arr[i - 1];
-          return area + (prev[0] * coord[1] - coord[0] * prev[1]);
-        }, 0) / 2 / 10000) : undefined; // Convert to hectares
-    }
-
-    setContext(context);
-  }, [pathname, selectedPolygon, setContext]);
 
   // Show greeting message on first open
   useEffect(() => {
@@ -78,6 +84,11 @@ export function ChatSheet() {
     }
   }, [isChatOpen, hasShownGreeting, messages.length, addMessage, setHasShownGreeting]);
 
+  const handleSend = useCallback(
+    (content: string) => sendMessage(content, currentPage),
+    [sendMessage, currentPage],
+  );
+
   const handleClearHistory = () => {
     clearHistory();
   };
@@ -86,7 +97,7 @@ export function ChatSheet() {
     <Sheet open={isChatOpen} onOpenChange={setChatOpen}>
       <SheetContent
         side="right"
-        className="w-[400px] sm:w-[450px] p-0 flex flex-col bg-surface-darker border-l border-surface-border"
+        className="w-full sm:w-[400px] md:w-[450px] p-0 flex flex-col bg-surface-darker border-l border-surface-border"
       >
         {/* Header */}
         <SheetHeader className="px-4 py-3 border-b border-surface-border flex flex-row items-center justify-between shrink-0">
@@ -108,7 +119,7 @@ export function ChatSheet() {
             size="icon"
             onClick={handleClearHistory}
             title={t('clearHistory')}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground cursor-pointer mr-4"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -118,7 +129,7 @@ export function ChatSheet() {
         <ChatWindow messages={messages} isLoading={isLoading} isStreaming={isStreaming} />
 
         {/* Input */}
-        <ChatInput onSend={sendMessage} isLoading={isLoading} />
+        <ChatInput onSend={handleSend} isLoading={isLoading} />
       </SheetContent>
     </Sheet>
   );

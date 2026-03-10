@@ -8,14 +8,20 @@ interface OAuthButtonsProps {
 export function OAuthButtons({ isLoading }: OAuthButtonsProps) {
   const t = useTranslations("auth");
 
+  const handleGoogleLogin = () => {
+    // Redirect to backend OAuth endpoint via Nginx reverse proxy
+    const API_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '');
+    window.location.href = `${API_URL}/auth/oauth/google`;
+  };
+
   return (
     <div className="w-full">
       <Button
         variant="outline"
         type="button"
         disabled={isLoading}
+        onClick={handleGoogleLogin}
         className="w-full h-12 flex items-center justify-center gap-3 bg-surface hover:bg-muted dark:bg-surface-dark dark:hover:bg-surface-border border-surface-border text-foreground transition-all group shadow-sm"
-        // onClick={() => console.log("Google login click")}
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>

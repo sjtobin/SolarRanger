@@ -1,7 +1,7 @@
 services:
   nginx:
     build: ./services/nginx
-    image: srcs-nginx:latest
+    image: srcs-nginx:0.7.0
     container_name: nginx
     ports:
       - "80:80"
@@ -9,8 +9,10 @@ services:
     depends_on:
       - frontend
       - backend
+      - account-service
     volumes:
       - openeo_data:/data:ro
+      - media_data:/media:ro
       - ./certs/nginx:/etc/nginx/certs:ro
     networks:
       - skynet
@@ -19,7 +21,7 @@ services:
 
   backend:
     build: ./services/backend
-    image: srcs-backend:latest
+    image: srcs-backend:0.7.0
     container_name: backend
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
@@ -32,14 +34,15 @@ services:
     volumes:
       - ./certs/backend:/certs:ro
     networks:
+#      pubnet: # DEV: to install tools for testing (rm in production)
       skynet:
         aliases:
-          - backend
+          - backend # think alias unnecessary as it matches container_name 
     restart: unless-stopped
 
   openeo-worker:
     build: ./services/openeo-data-service
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-worker
     user: "0:0"
     working_dir: /app
@@ -52,6 +55,11 @@ services:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
+      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID:-cdse-public}"
+      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "${CDSE_ZIPPER_REFRESH_TOKEN_FILE:-/run/secrets/openeo_cdse_refresh_token_zipper}"
+      CDSE_ZIPPER_USERNAME_FILE: "${CDSE_ZIPPER_USERNAME_FILE:-/run/secrets/openeo_cdse_zipper_username}"
+      CDSE_ZIPPER_PASSWORD_FILE: "${CDSE_ZIPPER_PASSWORD_FILE:-/run/secrets/openeo_cdse_zipper_password}"
+      CDSE_CLOUD_JOB_ATTEMPTS: "${CDSE_CLOUD_JOB_ATTEMPTS:-7}"
       REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
       REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
@@ -60,6 +68,14 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
+      PROVIDER_S2: "cdse_stac"  # "${PROVIDER_S2:-cdse}" # "earthsearch" #
+      PROVIDER_DEM: "${PROVIDER_DEM:-cdse}" # "earthsearch" #
+      PROVIDER_RAD: "eo4eu" # "${PROVIDER_RAD:-eo4eu}"
+      EARTHSEARCH_STAC_URL: "${EARTHSEARCH_STAC_URL:-https://earth-search.aws.element84.com/v1}"
+      EARTHSEARCH_S2_COLLECTION: "${EARTHSEARCH_S2_COLLECTION:-sentinel-2-l2a}"
+      EARTHSEARCH_DEM_COLLECTION: "${EARTHSEARCH_DEM_COLLECTION:-cop-dem-glo-30}"
+      EARTHSEARCH_S2_MAX_ITEMS: "${EARTHSEARCH_S2_MAX_ITEMS:-8}"
+      EARTHSEARCH_S2_CLOUD_COVER_MAX: "${EARTHSEARCH_S2_CLOUD_COVER_MAX:-85}"
     volumes:
       - ./.secrets:/run/secrets:ro
       - openeo_data:/data
@@ -70,20 +86,16 @@ services:
     networks:
       - skynet
       - squidnet
-    dns:
-      - 9.9.9.9
-      - 1.1.1.1
-      - 8.8.8.8
     restart: unless-stopped
 
   openeo-bootstrap-eo4eu:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
     user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
-    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force"]
+    command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force" ]
     environment:
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_eo4eu_refresh_token"
@@ -99,7 +111,7 @@ services:
       - ./.secrets:/run/bootstrap-secrets
     depends_on:
       - squid
-    profiles: ["bootstrap"]
+    profiles: [ "bootstrap" ]
     networks:
       - pubnet
       - skynet
@@ -107,11 +119,11 @@ services:
     restart: "no"
 
   openeo-bootstrap-cdse:
-    image: openeo-data-service:latest
+    image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-cdse
     user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
-    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force"]
+    command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force" ]
     environment:
       OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_cdse_refresh_token"
@@ -122,35 +134,52 @@ services:
       - ./.secrets:/run/bootstrap-secrets
     depends_on:
       - squid
-    profiles: ["bootstrap"]
+    profiles: [ "bootstrap" ]
     networks:
       - skynet
       - squidnet
-    restart: "no" 
+    restart: "no"
 
   squid:
     build: ./services/squid
     image: srcs-squid:7.3
     container_name: squid
     volumes:
-      - ./services/squid/squid.conf:/etc/squid/squid.conf:ro 
+      - ./services/squid/squid.conf:/etc/squid/squid.conf:ro
+    environment:
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
+      http_proxy: "http://squid:3128"
+      https_proxy: "http://squid:3128"
+      no_proxy: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
     networks:
       skynet:
         aliases:
           - squid
       squidnet:
-      pubnet: 
+      pubnet:
+    dns: ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
     restart: unless-stopped
 
   frontend:
-    build: ./services/frontend
-    image: srcs-frontend:latest
+    build:
+      context: ./services/frontend
+      args:
+        NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN}
+        NEXT_PUBLIC_OPENWEATHER_API_KEY: ${NEXT_PUBLIC_OPENWEATHER_API_KEY}
+    image: srcs-frontend:0.7.0
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
+      - NEXT_PUBLIC_OPENWEATHER_API_KEY=${NEXT_PUBLIC_OPENWEATHER_API_KEY}
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
-      - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/chat}
+      - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/api/chat}
+    #    volumes:
+    #      - ./services/frontend/tools/html:/app
+    #      - /app/node_modules
     networks:
+      pubnet: # !!! DEV TESTING RM IN PROUCTION !!!
       skynet:
         aliases:
           - frontend
@@ -158,7 +187,7 @@ services:
 
   redis:
     build: ./services/redis
-    image: srcs-redis:latest
+    image: srcs-redis:0.7.0
     container_name: redis
     volumes:
       - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
@@ -172,7 +201,7 @@ services:
 
   control:
     build: ./services/control
-    image: srcs-control:latest
+    image: srcs-control:0.7.0
     container_name: control
     environment:
       REDIS_SSL: "${REDIS_SSL:-true}"
@@ -183,47 +212,97 @@ services:
       - redis
     networks:
       - skynet
+      - pubnet
+      - squidnet
     restart: unless-stopped
 
   chat-bot:
     build: ./services/chat-bot
+    image: srcs-chat-bot:0.7.0
     container_name: chat-bot
-    restart: unless-stopped 
-    depends_on:
-      backend:
-        condition: service_started
-      chatbot-db:
-        condition: service_healthy
+    restart: unless-stopped
     networks:
       - skynet
-      - pubnet
+      - squidnet
     environment:
       # Database
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@chatbot-db:5432/${POSTGRES_DB:-chatbot_db}"
+      DATABASE_URL: "postgresql://${CHATBOT_DB_USER:-postgres}:${CHATBOT_DB_PASSWORD:-postgres}@chatbot-db:5432/${CHATBOT_DB_NAME:-chatbot_db}"
       # OpenAI & LlamaIndex
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
       # Pinecone Vector Store
       PINECONE_API_KEY: "${PINECONE_API_KEY}"
       PINECONE_INDEX_NAME: "${PINECONE_INDEX_NAME}"
+      HTTP_PROXY: http://squid:3128
+      HTTPS_PROXY: http://squid:3128
+      NO_PROXY: localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid
+    depends_on:
+      backend:
+        condition: service_started
+      squid:
+        condition: service_started
+      chatbot-db:
+        condition: service_healthy
 
   chatbot-db:
     image: postgres:16-alpine
     container_name: chatbot-db
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-chatbot_db}
+      POSTGRES_USER: ${CHATBOT_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${CHATBOT_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${CHATBOT_DB_NAME:-chatbot_db}
     volumes:
       - chatbot_data:/var/lib/postgresql/data
     networks:
       - skynet
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-chatbot_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${CHATBOT_DB_USER:-postgres} -d ${CHATBOT_DB_NAME:-chatbot_db}" ]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  postgresdb:
+    image: mirror.gcr.io/library/postgres:16
+    container_name: postgresdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - pubnet
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres" ]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  account-service:
+    build: ./services/account-service
+    image: srcs-account-service:0.7.0
+    container_name: account-service
+    restart: unless-stopped
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+    volumes:
+      # - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerfile
+      - media_data:/app/media # avatar volume nginx needs also access
+      - ./certs/account-service:/certs:ro
+    networks:
+      skynet:
+      pubnet:
+        aliases:
+          - account-service
 
 networks:
   pubnet:
@@ -238,3 +317,5 @@ networks:
 volumes:
   openeo_data:
   chatbot_data:
+  postgres_data:
+  media_data:

@@ -25,29 +25,17 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const { setMap, selectedPolygon, downloadUrl, overlayBBox, legend } = useMapStore();
-
-/*
-  // Derive the bounding box from the selected polygon for overlay placement.
-  const computeBBox = (polygon: GeoJSON.Polygon) => {
-    const coords = polygon.coordinates[0];
-    const lons = coords.map((c) => c[0]);
-    const lats = coords.map((c) => c[1]);
-    return {
-      west: Math.min(...lons),
-      east: Math.max(...lons),
-      south: Math.min(...lats),
-      north: Math.max(...lats),
-    };
-  };
- */
+  const [mapError, setMapError] = useState<string | null>(null);
+  const { setMap, downloadUrl, overlayUrls, overlayBBox, legend } = useMapStore();
 
   useEffect(() => {
     if (map.current) return;
 
     const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     if (!token) {
-      console.error("Mapbox token is missing!");
+      const msg = "Mapbox token is missing. Set NEXT_PUBLIC_MAPBOX_TOKEN before frontend build.";
+      console.error(msg);
+      setMapError(msg);
       return;
     }
     mapboxgl.accessToken = token;
@@ -67,19 +55,20 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     });
 
     map.current.on("load", () => {
+      setMapError(null);
       setMapLoaded(true);
       if (map.current) {
         setMap(map.current);
-        
-        // Add 3D terrain
+
+	// Add 3D terrain
         map.current.addSource('mapbox-dem', {
           'type': 'raster-dem',
           'url': 'mapbox://mapbox.mapbox-terrain-dem-v1',
           'tileSize': 512,
           'maxzoom': 14
         });
-        
-        map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
+
+	map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
 
         // Add Sky layer for atmosphere
         map.current.addLayer({
@@ -95,30 +84,41 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
         if (onMapLoad) onMapLoad(map.current);
       }
     });
+    map.current.on("error", (event) => {
+      const msg = event?.error?.message ?? "Map failed to load.";
+      console.error("Mapbox error:", msg);
+      setMapError(msg);
+    });
 
     return () => {
-        if (map.current) {
-            map.current.remove();
-            map.current = null;
-        }
+      if (map.current) {
+        map.current.remove();
+        map.current = null;
+      }
     };
   }, [setMap, onMapLoad]);
+
+  const [legendMode, setLegendMode] = useState<"local" | "absolute">("local");
 
   // Apply the job result overlay when a download URL is available.
   useEffect(() => {
     if (!map.current || !mapLoaded) return;
 
     const id = "solar-overlay";
+    const activeDownloadUrl =
+      legendMode === "absolute"
+        ? (overlayUrls?.absolute ?? downloadUrl)
+        : (overlayUrls?.local ?? downloadUrl);
 
     // Remove any existing overlay if inputs are missing.
-    if (!downloadUrl || !overlayBBox) {
+    if (!activeDownloadUrl || !overlayBBox) {
       if (map.current.getLayer(id)) map.current.removeLayer(id);
       if (map.current.getSource(id)) map.current.removeSource(id);
       return;
     }
 
     const { west, east, south, north } = overlayBBox;
-    const absoluteUrl = new URL(downloadUrl, window.location.origin).toString();
+    const absoluteUrl = new URL(activeDownloadUrl, window.location.origin).toString();
 
     // Replace overlay to avoid duplicates/stale bounds.
     if (map.current.getLayer(id)) map.current.removeLayer(id);
@@ -141,19 +141,22 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       source: id,
       paint: { "raster-opacity": 0.7 },
     });
-  }, [downloadUrl, overlayBBox, mapLoaded]);
+  }, [downloadUrl, overlayUrls, overlayBBox, mapLoaded, legendMode]);
 
- const fmt = (v: number | null | undefined) =>
-   v === null || v === undefined ? "?" : v.toFixed(2);
-
-  const [legendMode, setLegendMode] = useState<"local" | "absolute">("local");
+  const fmt = (v: number | null | undefined) =>
+    v === null || v === undefined ? "?" : v.toFixed(2);
 
   return (
     <div className={`relative w-full h-full ${className}`}>
       <div ref={mapContainer} className="absolute inset-0 w-full h-full rounded-lg" />
-      {!mapLoaded && (
+      {!mapLoaded && !mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm z-10 text-primary">
           <span>{t('loadingMap')}</span>
+        </div>
+      )}
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-background/85 backdrop-blur-sm z-10 text-destructive px-6 text-center">
+          <span>{mapError}</span>
         </div>
       )}
         {legend && (
@@ -184,27 +187,26 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
                 Absolute
               </button>
             </div>
-
-            <div className="mt-2">
-              <div
-                className="h-2 w-40 rounded-sm border border-border"
-                style={{ background: "linear-gradient(90deg, #2b83ba, #abdda4, #fdae61, #d7191c)" }}
-              />
-              {legendMode === "local" && legend.local && (
-                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-                  <span>{fmt(legend.local.vmin)}</span>
-                  <span>{fmt(legend.local.vmax)}</span>
-                </div>
-              )}
-              {legendMode === "absolute" && legend.absolute && (
-                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-                  <span>{fmt(legend.absolute.vmin)}</span>
-                  <span>{fmt(legend.absolute.vmax)}</span>
-                </div>
-              )}
-            </div>
+          <div className="mt-2">
+            <div
+              className="h-2 w-40 rounded-sm border border-border"
+              style={{ background: "linear-gradient(90deg, #2b83ba, #abdda4, #fdae61, #d7191c)" }}
+            />
+            {legendMode === "local" && legend.local && (
+              <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                <span>{fmt(legend.local.vmin)}</span>
+                <span>{fmt(legend.local.vmax)}</span>
+              </div>
+            )}
+            {legendMode === "absolute" && legend.absolute && (
+              <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                <span>{fmt(legend.absolute.vmin)}</span>
+                <span>{fmt(legend.absolute.vmax)}</span>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+      )}
     </div>
   );
 }

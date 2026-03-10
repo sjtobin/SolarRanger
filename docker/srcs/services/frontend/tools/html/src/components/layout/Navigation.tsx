@@ -12,9 +12,12 @@ import {
   X,
   Leaf,
   MessageSquare,
+  FileText,
+  Shield,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/stores";
+import { useMapStore } from "@/stores/useMapStore";
 import LocaleSwitcher from "./LocaleSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
@@ -31,18 +34,31 @@ export default function Navigation() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, checkAuth, logout, isLoading } = useAppStore();
+  const { jobStatus } = useMapStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [jobSucceeded, setJobSucceeded] = useState(false);
+
+  // Show notification badge when job succeeds
+  useEffect(() => {
+    if (jobStatus === "SUCCEEDED") setJobSucceeded(true);
+  }, [jobStatus]);
 
   useEffect(() => {
     checkAuth();
+
+    // Global heartbeat to keep the user online (updates lastSeen every 60s)
+    const heartbeatParams = setInterval(() => {
+      checkAuth();
+    }, 60_000);
+
+    return () => clearInterval(heartbeatParams);
   }, [checkAuth]);
 
   const handleLogout = async () => {
-    // Navigate first to avoid UI flash, then clear state
-    router.replace(`/${locale}/auth/login`);
-    await logout();
     setUserMenuOpen(false);
+    await logout(); // Clear cookie first
+    router.replace(`/${locale}/auth/login`); // Then navigate
   };
 
   // Check if user is admin to show admin-only nav items
@@ -103,20 +119,32 @@ export default function Navigation() {
 
         {/* Desktop Navigation Links */}
         <nav className="hidden lg:flex items-center gap-8">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "text-sm font-medium transition-colors",
-                isActive(item.href)
-                  ? "text-primary border-b-2 border-primary pb-0.5"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isDashboard = item.href.includes('/dashboard');
+            const showBadge = isDashboard && jobSucceeded;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => { if (isDashboard) setJobSucceeded(false); }}
+                className={cn(
+                  "relative text-sm font-medium transition-colors",
+                  isActive(item.href)
+                    ? "text-primary border-b-2 border-primary pb-0.5"
+                    : "text-muted-foreground hover:text-foreground",
+                  showBadge && "text-primary animate-pulse"
+                )}
+              >
+                {item.label}
+                {showBadge && (
+                  <span className="absolute -top-1.5 -right-2 flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Right Side Actions */}
@@ -195,6 +223,23 @@ export default function Navigation() {
                       </>
                     )}
                   </div>
+                  <Link
+                    href={`/${locale}/terms`}
+                    onClick={() => setUserMenuOpen(false)}
+                    className="w-full px-4 py-2 text-left text-sm text-muted-foreground hover:bg-surface-border/50 hover:text-foreground transition-colors flex items-center gap-2"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>{t('termsOfService')}</span>
+                  </Link>
+                  <Link
+                    href={`/${locale}/privacy`}
+                    onClick={() => setUserMenuOpen(false)}
+                    className="w-full px-4 py-2 text-left text-sm text-muted-foreground hover:bg-surface-border/50 hover:text-foreground transition-colors flex items-center gap-2"
+                  >
+                    <Shield className="h-4 w-4" />
+                    <span>{t('privacyPolicy')}</span>
+                  </Link>
+                  <div className="border-t border-surface-border my-1" />
                   <button
                     onClick={handleLogout}
                     className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-2"
@@ -224,34 +269,44 @@ export default function Navigation() {
         )}
       >
         <nav className="flex-1 flex flex-col gap-1 p-4">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
-                isActive(item.href)
-                  ? "bg-primary/10 text-primary border border-primary/20"
-                  : "text-gray-400 hover:bg-surface-dark hover:text-white"
-              )}
-            >
-              {item.icon}
-              <span className="text-sm font-medium">{item.label}</span>
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isDashboard = item.href.includes('/dashboard');
+            const showBadge = isDashboard && jobSucceeded;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => { setMobileMenuOpen(false); if (isDashboard) setJobSucceeded(false); }}
+                className={cn(
+                  "relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
+                  isActive(item.href)
+                    ? "bg-primary/10 text-primary border border-primary/20"
+                    : "text-gray-400 hover:bg-surface-dark hover:text-white"
+                )}
+              >
+                {item.icon}
+                <span className="text-sm font-medium">{item.label}</span>
+                {showBadge && (
+                  <span className="ml-auto flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-primary opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </nav>
-        
+
         {/* Mobile Sidebar Footer with Controls */}
         <div className="p-4 border-t border-surface-border flex flex-col gap-4 bg-surface-dark/50">
-           <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Theme</span>
-              <ThemeToggle />
-           </div>
-           <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Language</span>
-              <LocaleSwitcher />
-           </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Theme</span>
+            <ThemeToggle />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Language</span>
+            <LocaleSwitcher />
+          </div>
         </div>
       </aside>
     </>

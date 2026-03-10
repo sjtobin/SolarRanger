@@ -12,6 +12,7 @@ interface MapState {
   jobId: string | null;
   jobStatus: string | null;
   downloadUrl: string | null;
+  overlayUrls: { local: string | null; absolute: string | null } | null;
   overlayBBox: { west: number; south: number; east: number; north: number } | null;
 
   legend: {
@@ -20,6 +21,9 @@ interface MapState {
     local?: { vmin: number | null; vmax: number | null };
     labels?: string[];
   } | null;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  jobStats: Record<string, any> | null;
     
   // Actions
   setMap: (map: MapboxMap | null) => void;
@@ -28,6 +32,7 @@ interface MapState {
   setJobId: (jobId: string | null) => void;
   setJobStatus: (jobStatus: string | null) => void;
   setDownloadUrl: (downloadUrl: string | null) => void;
+  setOverlayUrls: (overlayUrls: { local: string | null; absolute: string | null } | null) => void;
   setOverlayBBox: (
     overlayBBox: { west: number; south: number; east: number; north: number } | null
   ) => void;
@@ -39,6 +44,8 @@ interface MapState {
       labels?: string[];
     } | null
   ) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setJobStats: (stats: Record<string, any> | null) => void;
 }
 
 // Map configuration constants (Germany-centric)
@@ -58,9 +65,11 @@ const initialState = {
   selectedAreaHectares: null,
   jobId: null,
   downloadUrl: null,
+  overlayUrls: null,
   jobStatus: null,
   overlayBBox: null,
   legend: null,
+  jobStats: null,
 };
 
 export const useMapStore = create<MapState>((set) => ({
@@ -76,9 +85,10 @@ export const useMapStore = create<MapState>((set) => ({
   setJobId: (jobId) => set({ jobId }),
   setJobStatus: (jobStatus) => set({ jobStatus }),
   setDownloadUrl: (downloadUrl) => set({ downloadUrl }),
+  setOverlayUrls: (overlayUrls) => set({ overlayUrls }),
   setOverlayBBox: (overlayBBox) => set({ overlayBBox }),
   setLegend: (legend) => set({ legend }),
+  setJobStats: (jobStats) => set({ jobStats }),
 
   resetMap: () => set(initialState),
 }));
-

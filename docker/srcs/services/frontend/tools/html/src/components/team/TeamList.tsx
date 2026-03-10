@@ -10,6 +10,7 @@ import { cn, getInitials } from '@/lib/utils';
 
 interface TeamListProps {
   members: TeamMember[];
+  totalMembers: number;          // total across all pages
   isLoading?: boolean;
   currentPage: number;
   totalPages: number;
@@ -33,6 +34,7 @@ const roleLabels: Record<UserRole, string> = {
 
 export function TeamList({
   members,
+  totalMembers,
   isLoading,
   currentPage,
   totalPages,
@@ -63,9 +65,6 @@ export function TeamList({
               </th>
               <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 {t('role')}
-              </th>
-              <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {t('department')}
               </th>
               <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 {t('lastActive')}
@@ -116,11 +115,6 @@ export function TeamList({
                   </span>
                 </td>
 
-                {/* Department */}
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-foreground">{member.department}</div>
-                </td>
-
                 {/* Last Active */}
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm text-muted-foreground">
@@ -169,17 +163,17 @@ export function TeamList({
         <div className="text-sm text-muted-foreground">
           Showing{' '}
           <span className="font-medium text-foreground">
-            {(currentPage - 1) * 5 + 1}
+            {totalMembers === 0 ? 0 : (currentPage - 1) * 5 + 1}
           </span>{' '}
           to{' '}
           <span className="font-medium text-foreground">
-            {Math.min(currentPage * 5, members.length)}
+            {Math.min(currentPage * 5, totalMembers)}
           </span>{' '}
           of{' '}
-          <span className="font-medium text-foreground">{members.length}</span>{' '}
+          <span className="font-medium text-foreground">{totalMembers}</span>{' '}
           results
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size="sm"
@@ -188,6 +182,18 @@ export function TeamList({
           >
             Previous
           </Button>
+          {/* Page number buttons */}
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+            <Button
+              key={page}
+              variant={page === currentPage ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => onPageChange(page)}
+              className="w-8 h-8 p-0"
+            >
+              {page}
+            </Button>
+          ))}
           <Button
             variant="outline"
             size="sm"

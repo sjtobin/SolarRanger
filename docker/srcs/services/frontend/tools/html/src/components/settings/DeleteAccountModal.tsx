@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import {
   AlertDialog,
@@ -18,9 +18,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppStore } from '@/stores/useAppStore';
+import { toast } from 'sonner';
 
 export function DeleteAccountModal() {
   const t = useTranslations('settings');
+  const locale = useLocale();
   const router = useRouter();
   const { user, logout } = useAppStore();
   
@@ -33,10 +35,16 @@ export function DeleteAccountModal() {
     
     setIsDeleting(true);
     
-    // TODO: Call backend delete account endpoint when available
-    // For now, just logout and redirect
-    await logout();
-    router.replace('/auth/login');
+    try {
+      const { userService } = await import('@/services/userService');
+      await userService.deleteAccount(confirmText);
+      await logout(); // Clear store state
+      router.replace(`/${locale || 'en'}/auth/login`);
+    } catch (error: any) {
+      console.error('Delete account error:', error);
+      toast.error(error.message || t('privacy.deleteAccountError') || 'Failed to delete account');
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -89,7 +97,7 @@ export function DeleteAccountModal() {
             <Input
               id="confirmDelete"
               value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmText(e.target.value)}
               placeholder="DELETE"
               className="mt-2 text-foreground bg-background border-input"
             />

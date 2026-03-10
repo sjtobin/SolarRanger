@@ -24,19 +24,17 @@ interface EditUserModalProps {
   user: TeamMember | null;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (userId: string, data: { fullName: string; department: string; role: UserRole }) => Promise<void>;
+  onSave: (userId: string, data: { fullName: string; role: UserRole }) => Promise<void>;
 }
 
 export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalProps) {
   const [fullName, setFullName] = useState(user?.fullName || '');
-  const [department, setDepartment] = useState(user?.department || '');
   const [role, setRole] = useState<UserRole>(user?.role || 'user');
   const [isLoading, setIsLoading] = useState(false);
 
   // Reset form when user changes
   if (user && fullName === '' && user.fullName) {
     setFullName(user.fullName);
-    setDepartment(user.department);
     setRole(user.role);
   }
 
@@ -45,7 +43,7 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
     
     setIsLoading(true);
     try {
-      await onSave(user.id, { fullName, department, role });
+      await onSave(user.id, { fullName, role });
       onClose();
     } catch (error) {
       console.error('Failed to update user:', error);
@@ -59,7 +57,6 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
       onClose();
       // Reset form state
       setFullName('');
-      setDepartment('');
       setRole('user');
     }
   };
@@ -92,18 +89,6 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
               value={user?.email || ''}
               disabled
               className="bg-muted text-foreground opacity-100 border-input"
-            />
-          </div>
-
-          {/* Department */}
-          <div className="space-y-2">
-            <Label htmlFor="department" className="text-foreground font-medium">Department</Label>
-            <Input
-              id="department"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              placeholder="Enter department"
-              className="text-foreground border-input bg-background"
             />
           </div>
 

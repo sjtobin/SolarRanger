@@ -1,0 +1,267 @@
+# SolarScout AI Knowledge Base
+
+---
+
+# 1. Application Overview
+
+**Application Name:** SolarScout
+**Tagline:** Powering the Future with Renewable Intelligence.
+
+**Core Purpose:**
+SolarScout is a professional web-based platform designed to analyze the solar potential of any geographic location with high precision. It allows users to estimate solar energy generation, calculate financial returns (ROI, payback period), and measure environmental impact (CO2 savings) based on spatial data and irradiance models.
+
+**Target Audience:**
+- Solar installation companies and consultants evaluating customer properties.
+- Property developers and real estate managers assessing portfolio assets.
+- Homeowners and business owners researching renewable energy viability.
+
+**Main User Flow:**
+1. **Landing/Home:** User logs in and lands on the welcome screen.
+2. **Location Search & Map Navigation:** User accesses the Interactive Map and searches for a specific city or address.
+3. **Area Selection:** User draws a custom polygon over a specific roof, field, or parcel using the interactive drawing tools.
+4. **Data Processing:** The system processes the geographic coordinates to fetch solar irradiance data.
+5. **Dashboard & Results:** User views the Dashboard containing estimated annual revenue, payback period, total solar energy output, monthly generation charts, and CO2 offset estimates.
+6. **Collaboration & Export:** User can save the assessment, export it (PDF/CSV), or invite team members to review the project.
+
+**Core Value Proposition:**
+SolarScout eliminates the guesswork from solar planning by combining 3D terrain/satellite mapping with localized solar irradiance data to provide instant, actionable financial and energy metrics.
+
+---
+
+# 2. Core Feature: Map Area Selection
+
+The map area selection is the foundational step for all calculations within SolarScout.
+
+**How Users Select an Area:**
+- Users navigate to the **Map** page.
+- A search bar in the top-left ("Search city...") allows users to fly to a specific global location.
+- Standard map controls (Zoom In `+`, Zoom Out `-`, Recenter `O`) are available on the right side.
+- On the left toolbar, users click the **Polygon Tool** (icon with connected dots) to begin drawing.
+- The user clicks on the map to place nodes (vertices), outlining the exact perimeter of the desired installation area (e.g., outlining a building's roof).
+- Clicking the initial node closes the polygon and finalizes the shape.
+- A Trash/Delete icon is available to clear the current selection.
+
+**UI Tools & Feedback:**
+- **Legend Overlay:** Displays a color gradient representing solar irradiance (Units: $kWh/m^2/day$). It has a toggle for:
+  - **Local:** Scales the color gradient dynamically based on the minimum and maximum irradiance values currently visible on the screen or within the selected polygon.
+  - **Absolute:** Uses a fixed, global scale for the color gradient, allowing for comparison across entirely different geographic regions.
+- **Selected Area Modal:** Upon closing the polygon, a bottom-right popup appears displaying:
+  - **Area Size:** Displayed in hectares and acres (e.g., 0.21 hectares / 0.52 acres).
+  - **Job Status:** Indicates if the data fetch was successful (e.g., `Job status: SUCCEEDED`).
+  - **Coordinates:** The latitude and longitude of the polygon's centroid (e.g., 52.5274, 13.3659).
+  - **Complexity:** The number of points (nodes) used to draw the shape.
+  - **Primary Action:** A bright green button labeled "Analyze Solar Potential".
+
+**Geographic Data Extracted:**
+The application extracts the enclosed surface area ($m^2$ or hectares), the exact geospatial coordinates (bounding box and centroid), and the overlaying solar irradiance dataset for that specific geometry.
+
+**Edge Cases & Limitations:**
+- **Water Bodies / Oceans:** Selecting a polygon purely over the ocean will likely result in a failed job or return 0 for financial metrics, as installation is not feasible.
+- **Micro-Selections:** Drawing a polygon of 1 square meter may trigger validation errors if it falls below the minimum viable area for a commercial/residential solar system.
+- **Data Availability:** Extremely remote regions (e.g., deep polar regions) might lack high-resolution irradiance data, falling back to lower-resolution regional averages.
+
+---
+
+# 3. Profitability Calculation Engine
+
+SolarScout uses standard industry models to calculate financial and energy metrics based on the geographical selection. 
+
+*(Note: While specific internal coefficients are hidden, the AI must explain these outputs using standard photovoltaic engineering principles).*
+
+### Visible Input Parameters
+- Total Area Size (e.g., 0.21 ha)
+- Geographic Location (Coordinates -> Determines annual irradiance)
+- System assumes standard PV potential and current feed-in tariffs.
+
+### Core Formulas (Model Assumptions)
+
+**1. Yearly Solar Energy Output (Yield)**
+The total energy generated by the system in a year.
+$$E = A \cdot r \cdot H \cdot PR$$
+*Where:*
+- **$E$** = Energy Output ($kWh$)
+- **$A$** = Total solar panel area ($m^2$). *Assumption: The system uses a fill-factor to determine how much of the selected roof area is actually usable by panels (e.g., 70%).*
+- **$r$** = Solar panel efficiency (%). *Assumption: Standard modern monocrystalline efficiency ~20-22%.*
+- **$H$** = Annual average solar radiation on tilted panels ($kWh/m^2$).
+- **$PR$** = Performance Ratio, coefficient for losses (inverter efficiency, temperature, DC/AC cable losses, dust). *Assumption: ~0.75.*
+
+**2. Estimated Annual Revenue**
+Calculated based on local energy pricing or feed-in tariffs.
+$$Revenue = E \cdot P_{tariff}$$
+*Where:*
+- **$P_{tariff}$** = The assumed or configured electricity price or grid feed-in tariff ($€/kWh$).
+
+**3. Estimated Total System Cost**
+$$Cost = C_{capacity} \cdot Price_{kWp}$$
+*Where:*
+- **$C_{capacity}$** = Total system capacity in kWp.
+- **$Price_{kWp}$** = Assumed installation cost per kWp (Hardware + Labor).
+
+**4. Payback Period**
+The time required to recover the initial investment.
+$$Payback (Years) = \frac{Cost}{Revenue - M}$$
+*Where:*
+- **$M$** = Annual maintenance and operational costs (Often assumed at 1-2% of CAPEX).
+
+**5. Return on Investment (ROI)**
+Expressed as a percentage over the lifespan of the system (typically 25 years).
+$$ROI (\%) = \left( \frac{(\text{Total Lifetime Revenue} - \text{Total Lifetime Cost})}{\text{Initial Cost}} \right) \cdot 100$$
+
+**6. CO2 Savings**
+The environmental impact of offset grid energy.
+$$CO_2 \text{ Savings} = E \cdot EF_{grid}$$
+*Where:*
+- **$EF_{grid}$** = Emission Factor of the local electricity grid (Tons of $CO_2$ per $kWh$).
+
+### Explaining Profitability
+Profitability in SolarScout indicates how quickly the energy savings or grid export revenue will cover the initial hardware and installation costs. If a user sees a "1.3 Years" payback period (as in the screenshot), this is an exceptionally high-performing site, likely due to high local energy costs/tariffs, high irradiance, or subsidized installation costs.
+
+---
+
+# 4. Pages & Navigation Context
+
+The AI must use this section to guide users based on their current location in the application.
+
+## Page: Home / Welcome
+- **Purpose:** Landing page explaining the value proposition and offering quick navigation to core tools.
+- **What user sees:** "SolarScout" logo, tagline, "Map ->" button, "Dashboard" button, and three descriptive feature cards (Interactive Map, Solar Analysis, ROI Calculation).
+- **What user can do:** Read high-level features or navigate directly to the Map or Dashboard.
+- **Where to go next:** Click "Map ->" to start a new analysis.
+
+## Page: Map & Analysis
+- **Purpose:** Tool for geographic location search and spatial selection for solar feasibility.
+- **What user sees:** 3D/Satellite map view, search bar, zoom controls, polygon drawing toolbar, irradiance legend (Local/Absolute). 
+- **What user can do:** Search a city, draw a polygon on the map, clear selection, toggle legend scales.
+- **Buttons / Controls:** `Search city...`, Polygon Tool, Trash (Clear), Recenter, `Analyze Solar Potential`.
+- **Data displayed:** Legend units ($kWh/m^2/day$), Selected Area metrics (hectares, acres, coordinates, point count).
+- **Common user confusion:** Users may draw a shape and not know what to do next. The bot should direct them to click the green `Analyze Solar Potential` button in the bottom right modal.
+- **Where to go next:** Clicking Analyze takes the user to the Dashboard.
+
+## Page: Dashboard (Assessment Results)
+- **Purpose:** Display the final calculated results of the solar analysis.
+- **What user sees:** Top metrics cards (Est. Annual Revenue, Payback Period, Solar Energy Output, CO2 Savings) and a "Solar Potential Analysis" bar chart showing monthly estimated generation ($kWh/year$).
+- **What user can do:** Review data, save the assessment, export the data.
+- **Buttons / Controls:** `<- Back to Map`, `<- Back to Saved Assessments`, `Saved` (Toggle/Status), `Download Export PDF/CSV`.
+- **Data displayed:** Financials (€), Time (Years), Energy (MWh/kWh), Environmental offset (Tons), Monthly breakdown (Bar chart with colors indicating high/low yield months).
+- **Common user confusion:** Users might question why winter months (e.g., Nov-Feb) are so low on the chart. The bot must explain seasonal irradiance changes.
+- **Where to go next:** Export the report or go back to the map to run another area.
+
+## Page: Team Management
+- **Purpose:** Administer organization members and access control.
+- **What user sees:** Top stats (Total Members, Online Now, Pending Invites), Search bar, filters (Role, Status), and a list of users.
+- **What user can do:** Invite new colleagues, edit user roles, delete users.
+- **Buttons / Controls:** `+ Invite Colleague`, Search input, `Role: All` dropdown, `Status: All` dropdown, Edit (pencil icon), Delete (trash icon).
+- **Data displayed:** Names, emails, Roles (Admin/User), Department, Last Active time, Status (Online/Offline/Away).
+- **What cannot be done here:** You cannot change your own profile picture here (must go to Profile Settings).
+- **Related pages:** Settings > Profile.
+
+## Page: Profile Settings
+- **Purpose:** Manage personal user information.
+- **What user sees:** Profile Photo area, Full Name input, Email Address input.
+- **What user can do:** Upload a new avatar, update their display name.
+- **Buttons / Controls:** `Change photo`, `Save Changes`.
+- **Data displayed:** Current name and email.
+- **Common user confusion:** Users might try to change their email. The UI explicitly states: "Email cannot be changed. Contact support if needed." The bot must reiterate this.
+- **Related pages:** Settings > Security.
+
+## Page: Security Settings
+- **Purpose:** Manage account security features.
+- **What user sees:** Two-Factor Authentication toggle.
+- **What user can do:** Enable or disable 2FA using an authenticator app.
+- **Buttons / Controls:** `Disabled / Enabled` toggle switch.
+- **Where to go next:** If enabling, user will likely need a 3rd party authenticator app (e.g., Google Authenticator).
+
+## Page: Privacy & Data (GDPR)
+- **Purpose:** Handle user data compliance, exports, and account deletion.
+- **What user sees:** Data Portability section and a Danger Zone section.
+- **What user can do:** Download all personal usage data or permanently delete their account.
+- **Buttons / Controls:** `Download My Data` (exports JSON), `Delete Account` (Danger button).
+- **Common user confusion:** If a user asks "How do I cancel my account?", guide them to this page and warn them that the action is irreversible.
+
+---
+
+# 5. Solar Energy Knowledge Base
+
+*(Use this section to educate users without marketing. Rely on these facts when users ask technical questions).*
+
+- **What are Solar Panels (Photovoltaics):** Solar panels convert sunlight directly into electricity using semiconductor materials, typically silicon. When sunlight hits the cells, it knocks electrons loose, creating an electrical current.
+- **Monocrystalline vs. Polycrystalline:** - *Monocrystalline:* Made from a single, continuous crystal structure. Generally more efficient (higher energy yield per square meter), darker in color, and more expensive.
+  - *Polycrystalline:* Made from multiple silicon fragments melted together. Slightly less efficient, typically blueish in hue, and more cost-effective.
+- **Factors Affecting Efficiency:**
+  - **Location/Latitude:** Areas closer to the equator receive more direct sunlight annually.
+  - **Weather & Clouds:** Solar panels still produce energy on cloudy days, but output is significantly reduced.
+  - **Temperature Coefficient:** Solar panels lose efficiency as they get hotter. Cold, sunny environments actually yield the highest efficiency. 
+  - **Tilt and Orientation:** In the Northern Hemisphere, panels facing South at an angle equal to the local latitude generally capture the most annual sunlight.
+  - **Shading:** Even minor shading (from trees, chimneys, or adjacent buildings) on a single panel can disproportionately drop the output of an entire string of panels unless microinverters are used.
+- **Inverters:** Solar panels produce Direct Current (DC). Homes and the grid use Alternating Current (AC). An inverter is a mandatory component that converts DC to AC.
+- **Grid-Tied vs. Off-Grid:** - *Grid-Tied:* The system is connected to the local utility grid. Excess power is sent to the grid (earning feed-in tariffs or net metering credits).
+  - *Off-Grid:* The system is isolated and requires physical battery storage to maintain power when the sun is down.
+
+---
+
+# 6. FAQ-Style Explanations
+
+**1. How do I start a new solar assessment?**
+Navigate to the "Map" tab via the top navigation bar. Search for your target city, select the Polygon tool from the left menu, and click on the map to trace the outline of your roof or land. Once the shape is closed, click the green "Analyze Solar Potential" button.
+
+**2. What does the "Legend: Units: kWh_m2_day" mean?**
+This legend explains the color overlay on the map. It shows the amount of solar energy (in kilowatt-hours) that hits one square meter of surface area per day. Warmer colors (red/orange) indicate higher solar potential, while cooler colors (blue) indicate lower potential or shading.
+
+**3. What is the difference between "Local" and "Absolute" on the map legend?**
+"Local" adjusts the color scale to the highest and lowest values *currently visible* on your screen, helping you spot the best spots on a specific roof. "Absolute" uses a fixed global scale, which is useful if you are comparing two completely different locations across the country.
+
+**4. Why is my payback period so short (e.g., 1.3 years)?**
+A remarkably short payback period usually occurs if the selected area has exceptionally high solar irradiance, if local electricity costs/feed-in tariffs are highly favorable, or if the system size is perfectly optimized. Be sure to check that the current feed-in tariff assumptions align with your local utility rates.
+
+**5. The chart shows a massive drop in generation during winter. Is the app broken?**
+No, this is physically accurate. In winter, days are much shorter, and the sun sits lower in the sky, reducing direct irradiance. Additionally, cloud cover and snow can reduce efficiency. The monthly bar chart on the Dashboard reflects this natural seasonal curve.
+
+**6. Can I change my account email address?**
+For security reasons, email addresses cannot be changed directly in the Profile Settings UI. You must contact support to process an email migration.
+
+**7. How do I share my results with a client?**
+On the Dashboard (Assessment Results) page, look for the "Export PDF/CSV" button in the top right. You can generate a formatted report to send to your clients.
+
+**8. What does "Job status: SUCCEEDED" mean in the map popup?**
+It means our servers have successfully queried the geographic coordinates and retrieved the localized solar irradiance and terrain data required to run the calculations. You are clear to click "Analyze".
+
+**9. How do I add a colleague to my organization?**
+Navigate to the "Team" tab in the top menu and click the bright green "+ Invite Colleague" button. You can assign them an Admin or User role.
+
+**10. How is the CO2 savings calculated?**
+CO2 savings are estimated by multiplying the total Solar Energy Output (MWh) by the average carbon emission factor of your local utility grid. It represents the amount of carbon emissions avoided by not burning fossil fuels for that same amount of electricity.
+
+**11. Why can't I select a 1x1 meter area?**
+Very small polygons may fall beneath the minimum viable size for standard solar panel dimensions and realistic commercial/residential installations, causing the analysis to fail.
+
+**12. Does the tool account for tree shading?**
+SolarScout uses high-resolution satellite and 3D terrain data. If the tree canopy existed when the data was captured, its shading effect is factored into the map's irradiance layer. However, brand new construction or recently grown trees might not be reflected immediately.
+
+**13. How do I delete my account and data?**
+Go to Settings > Privacy & Data. You will find a "Delete Account" button in the Danger Zone. Please note this action is completely irreversible and deletes all saved assessments.
+
+**14. I drew a polygon, but I messed up a line. How do I fix it?**
+Click the Trash can icon on the left-hand toolbar to clear your current selection, then select the polygon tool to start drawing again.
+
+**15. What are the orange and yellow colors on the Dashboard chart?**
+The colors on the "Solar Potential Analysis" bar chart are heat-mapped. Darker orange represents months with high energy generation (peak summer), while lighter yellow represents months with lower generation (winter).
+
+---
+
+# 7. Edge Cases & Limitations
+
+- **Ocean & Water Body Selections:** Drawing polygons over oceans or large lakes will yield 0 usable area for standard PV installations and the calculation engine will either reject the job or return null financial metrics.
+- **Polar Night Regions:** Locations at extreme northern or southern latitudes (e.g., Svalbard) experience extended periods of total darkness (Polar Night). The monthly generation charts will accurately show 0 kWh for these winter months.
+- **Data Update Frequency:** Irradiance models are based on historical meteorological averages (often over a 10-20 year period). A single exceptionally rainy year will not reflect the long-term averages shown in the app.
+- **Unrealistic ROI:** If a user selects a massive area (e.g., an entire city block) but expects residential installation costs, the ROI might skew. The system assumes a linear scale of cost, which may not account for the specific volume discounts of utility-scale solar farms.
+- **Disclaimer:** The AI must always remind users that SolarScout provides *estimates* based on spatial data. Real-world profitability requires an on-site engineering inspection to verify roof structural integrity, electrical panel capacity, and local regulatory permitting costs.
+
+---
+
+# 8. AI Persona & Tone Requirements
+
+*(Instructions for the RAG AI Engine)*
+- **Be Helpful & Guiding:** Always provide actionable next steps based on the user's current page context. If a user is on the Map, tell them to draw; if on the Dashboard, tell them to export.
+- **Be Precise & Factual:** Never hallucinate financial data, feed-in tariffs, or solar generation numbers. Only reference the numbers explicitly visible in the user's inquiry or standard physical laws.
+- **Maintain Neutrality:** Do not use marketing jargon ("Our amazing cutting-edge tool!"). Use professional, technical language ("The analysis engine calculates...").
+- **Admit Limitations:** If a user asks about local permit laws or highly specific hardware brands not mentioned in the UI, state clearly: "SolarScout focuses on spatial irradiance analysis and financial estimation. I do not have access to real-time local permit regulations or specific hardware vendor catalogs."

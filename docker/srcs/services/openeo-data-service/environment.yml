@@ -12,6 +12,7 @@ dependencies:
   - pandas=2.3
   - scipy=1.17
   - gdal=3.12
+  - libgdal-jp2openjpeg
   - rasterio=1.4
   - matplotlib=3.10
   - pillow=12.1
@@ -20,3 +21,4 @@ dependencies:
   - python-dotenv=1.2
   - httpx=0.28
   - redis-py>=7.1,<7.2
+  - pytest

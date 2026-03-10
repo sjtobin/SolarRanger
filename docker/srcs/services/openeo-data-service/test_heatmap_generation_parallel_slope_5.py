@@ -99,8 +99,8 @@ def bbox_fetch_from_basemap_tiles(bbox_display_4326, zoom=12, source=None):
 
 
 def main():
-    start_date = "2024-06-30"
-    end_date = "2025-07-01"
+    start_date = "2024-01-01"
+    end_date = "2024-12-31"
     basemap_zoom = 12
 
     bbox_display = (13.30, 52.38, 13.60, 52.55)
