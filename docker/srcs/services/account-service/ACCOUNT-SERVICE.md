@@ -163,7 +163,7 @@ Example cookie:
 
 
 ```
-Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax;
+Set-Cookie: access_token=<jwt>; HttpOnly=True; Secure=True; SameSite=Lax;
 ```
 
 
