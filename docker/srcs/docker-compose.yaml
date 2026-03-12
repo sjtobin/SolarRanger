@@ -275,10 +275,11 @@ services:
     networks:
       - pubnet
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres" ]
-      interval: 2s
-      timeout: 2s
-      retries: 10
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   account-service:
     build: ./services/account-service
