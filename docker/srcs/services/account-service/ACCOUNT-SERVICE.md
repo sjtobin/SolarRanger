@@ -60,6 +60,8 @@ Containerization
 
 # Project Structure
 
+```
+
 account-service
 ├── app
 │   ├── database.py        # Database connection and session management
@@ -85,6 +87,7 @@ account-service
 │
 ├── Dockerfile
 └── requirements.txt
+```
 
 
 # Authentication
