@@ -175,7 +175,11 @@
     "member": "Membre",
     "role": "Rôle",
     "lastActive": "Dernière activité",
-    "status": "Statut",
+    "status": {
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "away": "Absent"
+    },
     "actions": "Actions",
     "online": "En ligne",
     "offline": "Hors ligne",
@@ -188,7 +192,18 @@
       "placeholder": "DELETE",
       "confirm": "Supprimer",
       "cancel": "Annuler"
-    }
+    },
+    "pagination": {
+      "showing": "Affichage {start} à {end} sur {total} résultats",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "roles": {
+      "admin": "Admin",
+      "user": "Utilisateur"
+    },
+    "statusHeader": "Statut",
+    "loadingMembers": "Chargement des membres de l'équipe..."
   },
   "settings": {
     "title": "Paramètres",

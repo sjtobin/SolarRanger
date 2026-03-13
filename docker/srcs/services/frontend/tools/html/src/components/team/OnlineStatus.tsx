@@ -2,6 +2,7 @@
 
 import { OnlineStatus as Status } from '@/types/team';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 
 interface OnlineStatusProps {
   status: Status;
@@ -28,6 +29,7 @@ const statusConfig = {
 };
 
 export function OnlineStatus({ status, showLabel = true, className }: OnlineStatusProps) {
+  const t = useTranslations('team');
   const config = statusConfig[status];
 
   return (
@@ -46,7 +48,7 @@ export function OnlineStatus({ status, showLabel = true, className }: OnlineStat
             status === 'online' ? 'text-foreground' : 'text-muted-foreground'
           )}
         >
-          {config.label}
+          {t(`status.${status}`)}
         </span>
       )}
     </div>

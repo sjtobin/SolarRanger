@@ -175,7 +175,11 @@
     "member": "Member",
     "role": "Role",
     "lastActive": "Last Active",
-    "status": "Status",
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "away": "Away"
+    },
     "actions": "Actions",
     "online": "Online",
     "offline": "Offline",
@@ -188,7 +192,18 @@
       "placeholder": "DELETE",
       "confirm": "Delete",
       "cancel": "Cancel"
-    }
+    },
+    "pagination": {
+      "showing": "Showing {start} to {end} of {total} results",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "roles": {
+      "admin": "Admin",
+      "user": "User"
+    },
+    "statusHeader": "Status",
+    "loadingMembers": "Loading team members..."
   },
   "settings": {
     "title": "Settings",
