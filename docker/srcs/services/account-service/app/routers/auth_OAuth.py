@@ -91,7 +91,6 @@ def oauth_google_callback(
 	token_data = token_resp.json()
 	access_token = token_data.get("access_token")
 
-	# Errors should be redirect errors here? JSONResponse for now
 	if not access_token:
 		#return JSONResponse({"error": token_data}, status_code=400)
 		return RedirectResponse(url=f"{FRONTEND_URL}/login?error=oauth_failed")
@@ -137,7 +136,6 @@ def oauth_google_callback(
 	frontend_redirect = request.cookies.get("oauth_frontend_redirect") or state
 	response = RedirectResponse(url=frontend_redirect, status_code=302) # else defaults to 307
 
-	# Set cookie (DEV MODE)
 	response.set_cookie(
 		key="auth_token",
 		value=token,

@@ -97,7 +97,6 @@ def upload_avatar(
 
 	if avatar.content_type not in ALLOWED_MIME_TYPES:
 		raise HTTPException(status_code=400, detail="Invalid image type")
-# need to create proper errors?
 
 	try:
 		image = Image.open(avatar.file)
@@ -113,7 +112,6 @@ def upload_avatar(
 	with file_path.open("wb") as buffer:
 		shutil.copyfileobj(avatar.file, buffer)
 
-	# need to set up nginx and https(TSL) and check if it still works
 	avatar_url = f"{request.base_url}media/avatars/{filename}"
 
 	if current_user.avatarUrl:
@@ -245,7 +243,6 @@ def delete_account(
             if old_file_path.exists() and old_file_path.is_file():
                 old_file_path.unlink()
         except Exception:
-            # Optional: log this exception
             pass
 
 	# Delete user's invite if it exists

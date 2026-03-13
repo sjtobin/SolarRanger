@@ -50,7 +50,7 @@ def delete_user(user_id: UUID, db: Session = Depends(get_db), admin: User = Depe
         raise create_error(
             AppError.USER_NOT_FOUND
         )
-    
+
     if user.id == admin.id:
         admin_count = db.query(User).filter(User.role == "admin").count()
         if admin_count <= 1:
@@ -61,7 +61,7 @@ def delete_user(user_id: UUID, db: Session = Depends(get_db), admin: User = Depe
         )
 
     if user.avatarUrl:
-        try:    
+        try:
            parsed_url = urlparse(user.avatarUrl)
            old_filename = os.path.basename(parsed_url.path)
            old_file_path = UPLOAD_DIR / old_filename
