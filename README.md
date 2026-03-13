@@ -263,7 +263,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Minimum hardware: 
     - 4 virtual processors, 
     - 12GB of RAM, 
-    - 20GB of diskspace, 
+    - 100GB of diskspace, 
 - Modern Linux Host (e.g., Ubuntu Server 22.04)
 - Up to date software packages (e.g., via `apt`): 
     - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
