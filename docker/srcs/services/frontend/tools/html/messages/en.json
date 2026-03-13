@@ -213,6 +213,18 @@
       "cancel": "Cancel",
       "saveChanges": "Save Changes",
       "saving": "Saving..."
+    },
+    "inviteModal": {
+      "inviteDescription": "Send an invitation to join your team. They will receive an email with instructions.",
+      "emailAddress": "Email Address",
+      "selectRole": "Select a role",
+      "cancel": "Cancel",
+      "sendInvitation": "Send Invitation",
+      "sending": "Sending...",
+      "errors": {
+        "invalidEmail": "Please enter a valid email address",
+        "failedToSend": "Failed to send invitation"
+      }
     }
   },
   "settings": {

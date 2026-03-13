@@ -213,6 +213,18 @@
       "cancel": "Abbrechen",
       "saveChanges": "Änderungen speichern",
       "saving": "Speichern..."
+    },
+    "inviteModal": {
+      "inviteDescription": "Senden Sie eine Einladung an ein Teammitglied. Die Person erhält eine E-Mail mit weiteren Anweisungen.",
+      "emailAddress": "E-Mail-Adresse",
+      "selectRole": "Rolle auswählen",
+      "cancel": "Abbrechen",
+      "sendInvitation": "Einladung senden",
+      "sending": "Senden...",
+      "errors": {
+        "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+        "failedToSend": "Einladung konnte nicht gesendet werden"
+      }
     }
   },
   "settings": {

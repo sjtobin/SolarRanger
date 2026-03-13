@@ -213,6 +213,18 @@
       "cancel": "Annuler",
       "saveChanges": "Enregistrer les modifications",
       "saving": "Enregistrement..."
+    },
+    "inviteModal": {
+      "inviteDescription": "Envoyez une invitation pour rejoindre votre équipe. La personne recevra un e-mail avec des instructions.",
+      "emailAddress": "Adresse e-mail",
+      "selectRole": "Sélectionnez un rôle",
+      "cancel": "Annuler",
+      "sendInvitation": "Envoyer l'invitation",
+      "sending": "Envoi en cours...",
+      "errors": {
+        "invalidEmail": "Veuillez saisir une adresse e-mail valide",
+        "failedToSend": "L'envoi de l'invitation a échoué"
+      }
     }
   },
   "settings": {
