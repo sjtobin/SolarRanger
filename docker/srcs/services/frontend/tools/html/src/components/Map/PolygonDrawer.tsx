@@ -7,6 +7,7 @@ import booleanValid from '@turf/boolean-valid';
 import { useMapStore, MAP_CONFIG } from '@/stores/useMapStore';
 import type { Polygon, Feature } from 'geojson';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 
 export interface PolygonDrawerProps {
   map: mapboxgl.Map;
@@ -117,6 +118,7 @@ export function PolygonDrawer({
   minAreaHectares = 0.01,
   enabled = true,
 }: PolygonDrawerProps) {
+  const t = useTranslations('map');
   const drawRef = useRef<MapboxDraw | null>(null);
   
   // Use refs to hold the latest callback values without causing re-renders
@@ -262,7 +264,7 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Invalid Polygon', { description: 'The polygon intersects with itself. Please draw a simple shape.' });
+        toast.error(t('invalidPolygon'), { description: t('invalidPolygonDesc') });
         return;
       }
       
@@ -270,8 +272,8 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area too large', { 
-          description: `Maximum area is ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+        toast.error(t('areaTooLarge'), { 
+          description: t('areaTooLargeDesc', { max: maxAreaHectaresRef.current, current: areaHectares.toFixed(2) })
         });
         return;
       }
@@ -303,8 +305,8 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area shape too narrow', {
-          description: `Minimum side is 5 m (current: ${(widthKm * 1000).toFixed(1)} m × ${(heightKm * 1000).toFixed(1)} m)`,
+        toast.error(t('areaTooNarrow'), {
+          description: t('areaTooNarrowDesc', { minSide: 5, width: (widthKm * 1000).toFixed(1), height: (heightKm * 1000).toFixed(1) }),
         });
         return;
       }
@@ -313,8 +315,8 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area too small', {
-          description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})`,
+        toast.error(t('areaTooSmall'), {
+          description: t('areaTooSmallDesc', { min: minAreaHectaresRef.current, current: formatArea(areaHectares) }),
         });
         return;
       }
@@ -323,8 +325,8 @@ export function PolygonDrawer({
       // Warning for small areas (0.01 - 0.09 ha) where data might be less accurate
       const warningThreshold = 0.09;
       if (areaHectares >= minAreaHectaresRef.current && areaHectares < warningThreshold) {
-        toast.warning('Small area detected', {
-          description: `Data accuracy may be lower for areas under 0.09 ha due to resolution limits. (Current: ${formatArea(areaHectares)})`,
+        toast.warning(t('smallAreaDetected'), {
+          description: t('smallAreaDetectedDesc', { current: formatArea(areaHectares) }),
           duration: 10000,
         });
       }
@@ -343,7 +345,7 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Invalid Area', { description: 'Polygon must be within Germany bounds' });
+        toast.error(t('invalidArea'), { description: t('invalidAreaBoundsDesc') });
         return;
       }
 
