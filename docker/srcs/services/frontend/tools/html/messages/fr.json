@@ -148,7 +148,21 @@
     "clear": "Effacer",
     "close": "Fermer",
     "all": "Tous",
-    "estGenerationSelected": "Production estimée pour la période sélectionnée"
+    "estGenerationSelected": "Production estimée pour la période sélectionnée",
+    "months": {
+      "jan": "Janv",
+      "feb": "Févr",
+      "mar": "Mars",
+      "apr": "Avril",
+      "may": "Mai",
+      "jun": "Juin",
+      "jul": "Juill",
+      "aug": "Août",
+      "sep": "Sept",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Déc"
+    }
   },
   "team": {
     "title": "Gestion d'équipe",

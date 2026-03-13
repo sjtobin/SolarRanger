@@ -148,7 +148,21 @@
     "clear": "Clear",
     "close": "Close",
     "all": "All",
-    "estGenerationSelected": "Estimated generation for selected period"
+    "estGenerationSelected": "Estimated generation for selected period",
+    "months": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
+    }
   },
   "team": {
     "title": "Team Management",

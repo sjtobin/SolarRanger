@@ -144,7 +144,8 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
     co2Savings: data.financial.co2Savings * energyRatio,
   };
 
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthKeys = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const monthNames = monthKeys.map(k => t(`months.${k}`));
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
