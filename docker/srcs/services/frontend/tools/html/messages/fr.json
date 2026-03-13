@@ -203,7 +203,17 @@
       "user": "Utilisateur"
     },
     "statusHeader": "Statut",
-    "loadingMembers": "Chargement des membres de l'équipe..."
+    "loadingMembers": "Chargement des membres de l'équipe...",
+    "editUser": {
+      "editUserTitle": "Modifier le membre de l'équipe",
+      "fullName": "Nom complet",
+      "nameManagedHint": "Le nom est géré par l'utilisateur dans ses paramètres.",
+      "email": "E-mail",
+      "role": "Rôle",
+      "cancel": "Annuler",
+      "saveChanges": "Enregistrer les modifications",
+      "saving": "Enregistrement..."
+    }
   },
   "settings": {
     "title": "Paramètres",

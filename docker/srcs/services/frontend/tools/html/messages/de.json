@@ -203,7 +203,17 @@
       "user": "Benutzer"
     },
     "statusHeader": "Status",
-    "loadingMembers": "Teammitglieder werden geladen..."
+    "loadingMembers": "Teammitglieder werden geladen...",
+    "editUser": {
+      "editUserTitle": "Teammitglied bearbeiten",
+      "fullName": "Vollständiger Name",
+      "nameManagedHint": "Der Name wird vom Benutzer in seinen Einstellungen verwaltet.",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "cancel": "Abbrechen",
+      "saveChanges": "Änderungen speichern",
+      "saving": "Speichern..."
+    }
   },
   "settings": {
     "title": "Einstellungen",
