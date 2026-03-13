@@ -4,8 +4,8 @@ services:
     image: srcs-nginx:0.7.0
     container_name: nginx
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
+      - "8443:443"
     depends_on:
       - frontend
       - backend
@@ -93,7 +93,7 @@ services:
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
-    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force" ]
     environment:
@@ -121,7 +121,7 @@ services:
   openeo-bootstrap-cdse:
     image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-cdse
-    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force" ]
     environment:
