@@ -47,7 +47,15 @@
     "fullNamePlaceholder": "Enter your full name",
     "emailPlaceholder": "name@company.com",
     "passwordPlaceholder": "Create a password",
-    "confirmPasswordPlaceholder": "Confirm your password"
+    "confirmPasswordPlaceholder": "Confirm your password",
+    "continueWithEmail": "Or continue with email",
+    "copyright": "© {year} SolarScout Inc. All rights reserved.",
+    "createAccountTitle": "Create an account",
+    "enterInfo": "Enter your information to get started.",
+    "fullName": "Full Name",
+    "confirmPassword": "Confirm Password",
+    "createAccountBtn": "Create Account",
+    "creatingAccount": "Creating account..."
   },
   "locale": {
     "en": "English",
