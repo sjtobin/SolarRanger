@@ -34,7 +34,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   const searchParams = useSearchParams();
   const router = useRouter();
   const assessmentId = searchParams?.get('id') ?? null;
-  const { resetMap, setJobStats } = useMapStore();
+  const { resetMap, setJobStats, selectedPolygon } = useMapStore();
   
   const [selectedMonths, setSelectedMonths] = useState<number[]>(Array.from({ length: 12 }, (_, i) => i + 1));
   const [saving, setSaving] = useState(false);
@@ -67,6 +67,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
         paybackYears: data.financial.paybackPeriod,
         co2SavingsTons: data.financial.co2Savings,
         monthlyData: data.solar.monthly,
+        polygon: selectedPolygon || undefined,
       });
 
       setJobStats(null);

@@ -72,6 +72,7 @@ class AssessmentCreate(BaseModel):
 	paybackYears: float
 	co2SavingsTons: float
 	monthlyData: Optional[List[dict]] = None
+	polygon: Optional[dict] = None
 
 class AssessmentResponse(BaseModel):
 	id: UUID
@@ -88,6 +89,7 @@ class AssessmentResponse(BaseModel):
 	createdAt: datetime
 	updatedAt: Optional[datetime]
 	monthlyData: Optional[List[dict]] = None
+	polygon: Optional[dict] = None
 
 	model_config = {
 		"from_attributes": True

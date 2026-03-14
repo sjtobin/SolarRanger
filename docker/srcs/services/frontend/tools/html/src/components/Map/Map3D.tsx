@@ -20,13 +20,17 @@ const INITIAL_VIEW_STATE = {
   bearing: 0,
 };
 
+const POLYGON_SOURCE_ID = 'selected-polygon';
+const POLYGON_FILL_LAYER_ID = 'selected-polygon-fill';
+const POLYGON_OUTLINE_LAYER_ID = 'selected-polygon-outline';
+
 export default function Map3D({ className, onMapLoad }: Map3DProps) {
   const t = useTranslations('map');
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const { setMap, downloadUrl, overlayUrls, overlayBBox, legend } = useMapStore();
+  const { setMap, downloadUrl, overlayUrls, overlayBBox, legend, selectedPolygon } = useMapStore();
 
   useEffect(() => {
     if (map.current) return;
@@ -142,6 +146,67 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       paint: { "raster-opacity": 0.7 },
     });
   }, [downloadUrl, overlayUrls, overlayBBox, mapLoaded, legendMode]);
+
+  // Render selected polygon
+  useEffect(() => {
+    const clearPolygon = () => {
+      if (!map.current || !mapLoaded) return;
+      if (map.current.getLayer(POLYGON_FILL_LAYER_ID)) map.current.removeLayer(POLYGON_FILL_LAYER_ID);
+      if (map.current.getLayer(POLYGON_OUTLINE_LAYER_ID)) map.current.removeLayer(POLYGON_OUTLINE_LAYER_ID);
+      if (map.current.getSource(POLYGON_SOURCE_ID)) map.current.removeSource(POLYGON_SOURCE_ID);
+    };
+
+    if (!map.current || !mapLoaded || !selectedPolygon) {
+      clearPolygon();
+      return;
+    }
+
+    // Always clear existing before adding
+    clearPolygon();
+
+    map.current.addSource(POLYGON_SOURCE_ID, {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: selectedPolygon,
+        properties: {}
+      }
+    });
+
+    map.current.addLayer({
+      id: POLYGON_FILL_LAYER_ID,
+      type: 'fill',
+      source: POLYGON_SOURCE_ID,
+      paint: {
+        'fill-color': '#3b82f6',
+        'fill-opacity': 0.2
+      }
+    });
+
+    map.current.addLayer({
+      id: POLYGON_OUTLINE_LAYER_ID,
+      type: 'line',
+      source: POLYGON_SOURCE_ID,
+      paint: {
+        'line-color': '#3b82f6',
+        'line-width': 2
+      }
+    });
+
+    // Fit map to polygon bounds
+    const coords = selectedPolygon.coordinates[0];
+    const bounds = coords.reduce((acc, coord) => {
+      return acc.extend(coord as [number, number]);
+    }, new mapboxgl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]));
+
+    map.current.fitBounds(bounds, {
+      padding: 50,
+      duration: 1000
+    });
+
+    // Simple cleanup on unmount or dependency change
+    return () => clearPolygon();
+  }, [selectedPolygon, mapLoaded]);
 
   const fmt = (v: number | null | undefined) =>
     v === null || v === undefined ? "?" : v.toFixed(2);
