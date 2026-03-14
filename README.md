@@ -106,15 +106,18 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Advanced Analytics Dashboard (major: 2 points) - Thanakorn
 - Why chosen?
-  - a
+  - To provide a professional-grade decision-support interface that transforms complex OpenEO satellite data into actionable financial and environmental insights.
 - Technical challenges:
-  - b
-  - c
+  - Designing a responsive, real-time polling system that synchronizes state across the map, sidebars, and dashboard components.
+  - Integrating `Recharts` for interactive monthly energy/revenue visualizations with dynamic data filtering.
+  - Implementing client-side PDF/CSV export functionality for generated solar reports.
 - Added value:
-  - c
-  - d
+  - Interactive charts (Line/Bar) for seasonal performance analysis.
+  - Real-time job status tracking (Queued, Running, Succeeded) with manual cancellation.
+  - One-click export of assessment results.
+  - Customizable date-range filtering for financial ROI modeling.
 - Why major?
-  - e
+  - Representing the primary user interface for data consumption, requiring deep integration of state management (Zustand), real-time API orchestration, and advanced data visualization libraries.
 
 #### RAG System (major: 2 points)
 - Why chosen?
@@ -180,28 +183,28 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Server-Side Rendering (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - Initial response is with SSR for speed / responsiveness of site
-  - Selectively applied where it matters most (CSR elsewhere)
+  - Initial response is with SSR for speed and responsiveness of the site.
+  - Selectively applied where it matters most to ensure high SEO visibility for public-facing reports (CSR elsewhere).
 - Technical challenges:
-  - b
-  - c
+  - Overcoming SSR limitations when integrating with client-heavy libraries such as Mapbox GL JS.
+  - Managing server-side authentication tokens within Next.js App Router server components.
 - Added value:
-  - Faster initial page loading 
-  - Reduction in processing required of client
+  - Faster initial page loading and Reduction in processing required of the client.
+  - Enhanced search engine discoverability through fully rendered HTML content.
 - Why minor?
-  - It is an enhancement to a single service, not a critical requirement
+  - It remains an architectural optimization within the chosen React framework rather than a separate service.
 
 #### Support for Multiple Languages (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - Platform stakeholders are likely not all from Germany. English, German and French covers some of the most likely used languages among stakeholders in a European enterprise.
+  - SolarScout serves a diverse European market where cross-border stakeholders require localized regulatory and technical data.
 - Technical challenges:
-  - b
-  - c
+  - Implementing an `i18n` system (via `next-intl`) that handles dynamic routing and localized metadata without performance regressions.
+  - Maintaining consistency across English, German, and French translations for complex geospatial terminology.
 - Added value:
-  - Increases accessibility internationally
-  - d
+  - Full support for EN, DE, and FR with a seamless language switcher.
+  - All user-facing text, including chart legends and help tooltips, is fully translatable.
 - Why minor?
-  - It is an important part of the UI but did not require substantial reworking of the architecture.
+  - It is a critical accessibility feature but utilizes established library patterns rather than building a custom core service.
 
 #### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
@@ -245,15 +248,16 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Advanced Search (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - Find team members for big teams (filter/pagination)
+  - To enable users to efficiently manage growing libraries of saved solar assessments and large organizational teams.
 - Technical challenges:
-  - b
-  - c
+  - Implementing performant client-side filtering and sorting for localized assessments.
+  - Designing a pagination system that handles large datasets while maintaining a smooth UX.
 - Added value:
-  - c
-  - d
+  - Advanced search for team members by name or email.
+  - Dynamic filtering of team roles (Admin/User) and online status.
+  - Improved management of large teams through a paginated list view.
 - Why minor?
-  - e
+  - While it improves usability significantly, it operates on a standard UX layer.
 
 
 
@@ -375,8 +379,13 @@ make help
     - Integrating services in collaboration with Leon and all team members 
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
+- Developer
+    - Developed the end-to-end SolarScout frontend using Next.js, TypeScript, and Tailwind CSS.
+    - Architected the Advanced Analytics Dashboard with interactive Recharts visualizations and real-time job polling.
+    - Implemented the Internationalization (i18n) system for multi-language support (EN, DE, FR).
+    - Developed core map interaction features, assessment persistence, and real-time job cancellation logic.
+    - Built the Team Management system including advanced search, filtering, and paginated member lists.
+    - Ensured seamless integration between frontend UI and various backend microservices.
 
 
 ## Project Management:
