@@ -29,6 +29,8 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 	is_first_user = db.query(User).count() == 0
 	role = "admin" if is_first_user else "user"
 
+    # TODO: validate password lenght here
+
 	# Hash password
 	hashed_pwd = hash_password(user_in.password)
 
