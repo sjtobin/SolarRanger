@@ -103,7 +103,7 @@ export function LoginForm() {
         </div>
         <div className="relative flex justify-center text-sm">
           <span className="px-4 bg-background text-muted-foreground">
-            Or continue with email
+            {t('continueWithEmail')}
           </span>
         </div>
       </div>

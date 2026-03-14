@@ -55,7 +55,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         <div className="mt-auto pt-10 px-8 pb-8 text-center md:text-left">
           <p className="text-xs text-muted-foreground">
-            © 2026 SolarScout Inc. All rights reserved.
+            {t('copyright', { year: new Date().getFullYear() })}
           </p>
         </div>
       </div>
