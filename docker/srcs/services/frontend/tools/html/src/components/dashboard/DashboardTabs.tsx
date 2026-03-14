@@ -34,7 +34,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   const searchParams = useSearchParams();
   const router = useRouter();
   const assessmentId = searchParams?.get('id') ?? null;
-  const { resetMap, setJobStats, selectedPolygon } = useMapStore();
+  const { resetStore, setJobStats, selectedPolygon } = useMapStore();
   
   const [selectedMonths, setSelectedMonths] = useState<number[]>(Array.from({ length: 12 }, (_, i) => i + 1));
   const [saving, setSaving] = useState(false);
@@ -158,7 +158,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors w-fit mb-1"
             onClick={(e) => {
               e.preventDefault();
-              resetMap(); // Clear active job stats to exit the results view
+              resetStore(); // Clear active job stats to exit the results view
               // Use router.push for client-side navigation (no full page reload)
               const basePath = window.location.pathname.replace(/\?.*/, '');
               router.push(basePath);
