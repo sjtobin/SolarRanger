@@ -224,7 +224,7 @@ export function RegisterForm() {
       <div className="mt-8 text-center">
         <p className="text-sm text-muted-foreground">
           {t('hasAccount')}{' '}
-          <Link href="/auth/login" className="font-semibold text-primary hover:underline">
+          <Link href={`/${locale}/auth/login`} className="font-semibold text-primary hover:underline">
             {t('login')}
           </Link>
         </p>

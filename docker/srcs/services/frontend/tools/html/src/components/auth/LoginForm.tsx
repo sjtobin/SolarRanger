@@ -207,7 +207,7 @@ export function LoginForm() {
       <div className="mt-8 text-center">
         <p className="text-sm text-muted-foreground">
           {t('noAccount')}{' '}
-          <Link href="/auth/register" className="font-semibold text-primary hover:underline">
+          <Link href={`/${locale}/auth/register`} className="font-semibold text-primary hover:underline">
             {t('signUpFree')}
           </Link>
         </p>
