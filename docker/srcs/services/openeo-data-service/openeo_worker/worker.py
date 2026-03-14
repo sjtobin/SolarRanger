@@ -54,21 +54,22 @@ def main():
     db = JobDB(DB_PATH)
 
     logger.info(f"Worker starting. stream={REQUEST_STREAM} group={REQUEST_GROUP} consumer={CONSUMER_NAME} data_root={DATA_ROOT}")
-
+    
+    last_id = "0"
     while True:
         # --------------------------------------------------------------
         # testing job deletion
         # --------------------------------------------------------------
-        last_id = "0"
         del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
         if not del_msgs:
-         continue
-        for _stream, entries in del_msgs:
-            for entry_id, fields in entries:
-                user_id = fields.get("user_id")
-                #deletion logic
-                r.hincrby("gdpr:delete:status", entry_id, -1)
-                last_id = entry_id
+         pass
+        else:
+            for _stream, entries in del_msgs:
+                for entry_id, fields in entries:
+                    user_id = fields.get("user_id")
+                    #deletion logic
+                    r.hincrby("gdpr:delete:status", entry_id, -1)
+                    last_id = entry_id
         # --------------------------------------------------------------
         
         item = read_one(r, REQUEST_STREAM, REQUEST_GROUP, CONSUMER_NAME, block_ms=5000)
