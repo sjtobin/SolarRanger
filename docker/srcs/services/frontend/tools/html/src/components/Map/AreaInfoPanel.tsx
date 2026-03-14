@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl';
  */
 export function AreaInfoPanel() {
   const t = useTranslations('map');
+  const tCommon = useTranslations('common');
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
     jobId, jobStatus, setJobId, setJobStatus,
     setDownloadUrl, setOverlayUrls, setOverlayBBox, setLegend, setJobStats } = useMapStore();
@@ -58,6 +59,25 @@ export function AreaInfoPanel() {
     const data = await res.json();
     setJobId(data.job_id);
     setJobStatus(data.status);
+  };
+
+  const handleCancel = async () => {
+    if (!jobId) return;
+    try {
+      await fetch(`/api/jobs/${jobId}`, {
+        method: "DELETE",
+      });
+    } catch (err) {
+      console.error("Failed to cancel job:", err);
+    }
+    setJobId(null);
+    setJobStatus(null);
+    // Also clear any partial results from map
+    setOverlayUrls(null);
+    setDownloadUrl(null);
+    setOverlayBBox(null);
+    setLegend(null);
+    setJobStats(null);
   };
 
   useEffect(() => {
@@ -187,6 +207,19 @@ export function AreaInfoPanel() {
           <Activity className="mr-2 h-4 w-4" />
           {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? t('analyzing') : t('analyzeSolarPotential')}
         </Button>
+
+        {/* Cancel Button */}
+        {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (
+          <Button
+            className="w-full mt-2"
+            variant="outline"
+            size="sm"
+            onClick={handleCancel}
+          >
+            <X className="mr-2 h-4 w-4" />
+            {tCommon('cancel')}
+          </Button>
+        )}
       </div>
     </Card>
   );
