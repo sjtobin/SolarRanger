@@ -21,6 +21,8 @@ BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
 BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
 
+COMPOSE_WORKERS ?= 2
+
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
 TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service
@@ -33,6 +35,7 @@ help:
 	@echo ""
 	@echo "Parameters:"
 	@echo "  SERVICE=name           Target service for logs/restart (default: $(SERVICE))"
+	@echo "  COMPOSE_WORKERS=n      Number of compose openeo-worker replicas (default: $(COMPOSE_WORKERS))"
 	@echo "  JOB_ID=id              Include job endpoint checks in health"
 	@echo "  BASE_URL=url           Base URL for health checks (default: $(BASE_URL))"
 	@echo "  FORCE=1                Skip interactive confirmation for nuke"
@@ -61,7 +64,7 @@ help:
 	@echo "  make secrets-cdse-zipper          Upsert CDSE zipper refresh-token secret only"
 	@echo ""
 	@echo "Compose (single-host):"
-	@echo "  make compose-up                   Start compose services"
+	@echo "  make compose-up                   Start compose services with $(COMPOSE_WORKERS) openeo-worker replicas"
 	@echo "  make compose-down                 Stop compose services and remove orphans (keep volumes)"
 	@echo "  make compose-down-volumes         Stop compose services, remove orphans, and remove volumes"
 	@echo "  make compose-ps                   Show compose services"
@@ -151,7 +154,7 @@ bootstrap-if-missing:
 .PHONY: ca-cert
 ca-cert:
 	@mkdir -p $(CA_DIR)
-	openssl genrsa -out $(CA_DIR)/ca.key 2048 # CHANGE TO 4096 IN PRODUCTION!!!!!
+	openssl genrsa -out $(CA_DIR)/ca.key 4096
 	openssl req -x509 -new -nodes -key $(CA_DIR)/ca.key -sha256 -days 3650 \
 		-out $(CA_DIR)/ca.crt \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=InternalCA"
@@ -162,7 +165,7 @@ define GEN_SERVICE_CERT
 .PHONY: cert-$(1)
 cert-$(1): ca-cert
 	@mkdir -p $(CERTS_ROOT)/$(1)
-	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 2048 ## CHANGE TO 4096 IN PRODUCTION!!!!! 
+	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 4096
 	openssl req -new -key $(CERTS_ROOT)/$(1)/tls.key -out $(CERTS_ROOT)/$(1)/tls.csr \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=$(1)" \
 		-addext "subjectAltName=DNS:$(1),DNS:localhost,IP:127.0.0.1"
@@ -203,7 +206,7 @@ certs-if-missing:
 # Compose workflow
 .PHONY: compose-up
 compose-up: check-env certs-if-missing
-	@docker compose -f $(COMPOSE_FILE) up -d
+	@docker compose -f $(COMPOSE_FILE) up -d --scale openeo-worker=$(COMPOSE_WORKERS)
 
 .PHONY: compose-down
 compose-down:

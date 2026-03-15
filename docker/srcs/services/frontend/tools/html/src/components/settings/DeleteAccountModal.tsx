@@ -37,8 +37,28 @@ export function DeleteAccountModal() {
     
     try {
       const { userService } = await import('@/services/userService');
+      const { useMapStore } = await import('@/stores/useMapStore');
+      const { useAppStore } = await import('@/stores/useAppStore');
+
+      // 1. Kill active jobs if any
+      const currentJobId = useMapStore.getState().jobId;
+      if (currentJobId) {
+        try {
+          await fetch(`/api/jobs/${currentJobId}`, { method: 'DELETE' });
+        } catch (err) {
+          console.error('Failed to cancel job during account deletion:', err);
+        }
+      }
+
+      // 2. Delete account
       await userService.deleteAccount(confirmText);
-      await logout(); // Clear store state
+
+      // 3. Perform logout and reset all stores
+      await logout();
+      useMapStore.getState().resetStore();
+      useAppStore.getState().resetStore();
+
+      // 4. Redirect
       router.replace(`/${locale || 'en'}/auth/login`);
     } catch (error: any) {
       console.error('Delete account error:', error);

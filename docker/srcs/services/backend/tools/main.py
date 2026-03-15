@@ -1,8 +1,7 @@
 from typing import Union, Literal
-from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from urllib.parse import quote
-from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
@@ -15,7 +14,6 @@ import uuid
 import logging
 import threading
 import ssl
-from utils.auth import get_current_user_id
 
 # ---------------------------------------------------------------------------
 # INIT REDIS
@@ -259,16 +257,15 @@ def start_gdpr_delete_poller():
 
 # create a job for openeo-worker
 @app.post("/jobs")
-def create_job(req: JobRequestIn, request: Request): #, user_id: str | None = Depends(get_current_user_id)):
-
+def create_job(req: JobRequestIn, request: Request):
     user_id = get_user_id(request)
-
     if not user_id:
-        user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
-    job_id = str(uuid.uuid4())	
+        raise HTTPException(status_code=401, detail="Authentication required")
+    job_id = str(uuid.uuid4())
 
     now = str(time.time())
     r.hset(f"job:{job_id}", mapping={
+        "user_id": user_id,
         "status": "QUEUED",
         "created_at": now,
         "updated_at": now,
@@ -327,10 +324,18 @@ def create_job(req: JobRequestIn, request: Request): #, user_id: str | None = De
 
 # frontend polls for status of job
 @app.get("/jobs/{job_id}")
-def get_job_status(job_id: str):
+def get_job_status(job_id: str, request: Request):
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")    
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
     return {
         "job_id": job_id,
         "status": data.get("status"),
@@ -345,10 +350,15 @@ def get_job_status(job_id: str):
 # TODO: frontend mockup has been replaced see comments below
 # frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
-def get_job_results(job_id: str):
+def get_job_results(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     status = data.get("status")
     payload = data.get("result_payload")
@@ -398,7 +408,7 @@ def get_job_results(job_id: str):
 # TODO: remove min ownership check for production
 # returns url for download
 @app.get("/jobs/{job_id}/results/{artifact_id}")
-def get_job_artifact(job_id: str, artifact_id: int):
+def get_job_artifact(job_id: str, artifact_id: int, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -421,11 +431,13 @@ def get_job_artifact(job_id: str, artifact_id: int):
     if not path:
         raise HTTPException(status_code=500, detail="Malformed artifact")
 
-    # Minimal ownership check stub (dev-only)
-    current_user = os.getenv("DEFAULT_USER_ID", "dev-user")
-    job_user = result.get("user_id") or data.get("user_id")
-    if job_user and job_user != current_user:
-        raise HTTPException(status_code=403, detail="Forbidden")
+    # Ownership check
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    job_user = data.get("user_id") or result.get("user_id")
+    if job_user != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")    
 
     # Convert absolute /data/... path to /downloads/... URL
     if not path.startswith("/data/"):
@@ -437,10 +449,15 @@ def get_job_artifact(job_id: str, artifact_id: int):
 
 # cancel a job
 @app.delete("/jobs/{job_id}")
-def cancel_job(job_id: str):
+def cancel_job(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     now = str(time.time())
     r.hset(f"job:{job_id}", {
@@ -450,7 +467,7 @@ def cancel_job(job_id: str):
 
     return {"job_id": job_id, "status": "CANCELLED"}
 
-# <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< CREATE DELETE JOB
+# /////////////////////// CREATE DELETE JOB
 
 #TODO: set redis job success for account-service on successful response from account service
 # TODO: how do we handle partial successful deletion? If no user data exists for service (already deleted)
@@ -532,7 +549,7 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     
     return {"detail": "Deleting all user data..."}
 
-# >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>< 
+# //////////////////////////////////////////////////////
 
 # ---------------------------------------------------------------------------
 # CHATBOT
