@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Download, Save, Check, Loader2, ArrowLeft, FileText, Table } from 'lucide-react';
 import { DashboardData } from '@/services/mockDashboardData';
 import { OverviewCards } from './OverviewCards';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { assessmentService } from '@/services/apiAssessmentService';
 import { reverseGeocode } from '@/services/geocodingService';
 import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
@@ -31,6 +31,7 @@ interface DashboardTabsProps {
 
 export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsProps) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
   const assessmentId = searchParams?.get('id') ?? null;
@@ -79,7 +80,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
       params.set('lng', lng.toString());
       params.set('area', areaHectares.toString());
       
-      router.push(`/dashboard?${params.toString()}`);
+      router.push(`/${locale}/dashboard?${params.toString()}`);
     } catch (error) {
       console.error('Failed to save assessment:', error);
     } finally {
