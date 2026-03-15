@@ -259,11 +259,12 @@ def read_root():
 @app.post("/jobs")
 def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depends(get_current_user_id)):
     if not user_id:
-        user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
+        raise HTTPException(status_code=401, detail="Authentication required")
     job_id = str(uuid.uuid4())
 
     now = str(time.time())
     r.hset(f"job:{job_id}", mapping={
+        "user_id": user_id,
         "status": "QUEUED",
         "created_at": now,
         "updated_at": now,
@@ -322,10 +323,14 @@ def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depend
 
 # frontend polls for status of job
 @app.get("/jobs/{job_id}")
-def get_job_status(job_id: str):
+def get_job_status(job_id: str, user_id: str | None = Depends(get_current_user_id)):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
     return {
         "job_id": job_id,
         "status": data.get("status"),
@@ -340,10 +345,14 @@ def get_job_status(job_id: str):
 # TODO: frontend mockup has been replaced see comments below
 # frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
-def get_job_results(job_id: str):
+def get_job_results(job_id: str, user_id: str | None = Depends(get_current_user_id)):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     status = data.get("status")
     payload = data.get("result_payload")
@@ -393,7 +402,7 @@ def get_job_results(job_id: str):
 # TODO: remove min ownership check for production
 # returns url for download
 @app.get("/jobs/{job_id}/results/{artifact_id}")
-def get_job_artifact(job_id: str, artifact_id: int):
+def get_job_artifact(job_id: str, artifact_id: int, user_id: str | None = Depends(get_current_user_id)):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -416,11 +425,12 @@ def get_job_artifact(job_id: str, artifact_id: int):
     if not path:
         raise HTTPException(status_code=500, detail="Malformed artifact")
 
-    # Minimal ownership check stub (dev-only)
-    current_user = os.getenv("DEFAULT_USER_ID", "dev-user")
-    job_user = result.get("user_id") or data.get("user_id")
-    if job_user and job_user != current_user:
-        raise HTTPException(status_code=403, detail="Forbidden")
+    # Ownership check
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    job_user = data.get("user_id") or result.get("user_id")
+    if job_user != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")    
 
     # Convert absolute /data/... path to /downloads/... URL
     if not path.startswith("/data/"):
@@ -432,10 +442,14 @@ def get_job_artifact(job_id: str, artifact_id: int):
 
 # cancel a job
 @app.delete("/jobs/{job_id}")
-def cancel_job(job_id: str):
+def cancel_job(job_id: str, user_id: str | None = Depends(get_current_user_id)):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     now = str(time.time())
     r.hmset(f"job:{job_id}", {
