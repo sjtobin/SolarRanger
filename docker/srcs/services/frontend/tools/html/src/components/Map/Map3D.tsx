@@ -46,17 +46,32 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
 
     if (!mapContainer.current) return;
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: MAP_CONFIG.style,
-      center: [INITIAL_VIEW_STATE.longitude, INITIAL_VIEW_STATE.latitude],
-      zoom: INITIAL_VIEW_STATE.zoom,
-      pitch: INITIAL_VIEW_STATE.pitch,
-      bearing: INITIAL_VIEW_STATE.bearing,
-      projection: 'globe',
-      attributionControl: true,
-      antialias: true
-    });
+    if (!mapboxgl.supported()) {
+      const msg = "WebGL is not available in this browser.";
+      console.error(msg);
+      setMapError(msg);
+      return;
+    }
+
+    try {
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAP_CONFIG.style,
+        center: [INITIAL_VIEW_STATE.longitude, INITIAL_VIEW_STATE.latitude],
+        zoom: INITIAL_VIEW_STATE.zoom,
+        pitch: INITIAL_VIEW_STATE.pitch,
+        bearing: INITIAL_VIEW_STATE.bearing,
+//        projection: 'globe',
+        attributionControl: true,
+//        antialias: true
+      });
+    } catch (error) {
+      const msg =
+	error instanceof Error ? error.message : "Failed to initialize WebGL.";
+      console.error("Mapbox initialization error:", error);
+      setMapError(msg);
+      return;
+    }
 
     map.current.on("load", () => {
       setMapError(null);
@@ -64,26 +79,26 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       if (map.current) {
         setMap(map.current);
 
-	// Add 3D terrain
-        map.current.addSource('mapbox-dem', {
-          'type': 'raster-dem',
-          'url': 'mapbox://mapbox.mapbox-terrain-dem-v1',
-          'tileSize': 512,
-          'maxzoom': 14
-        });
-
-	map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
-
-        // Add Sky layer for atmosphere
-        map.current.addLayer({
-          'id': 'sky',
-          'type': 'sky',
-          'paint': {
-            'sky-type': 'atmosphere',
-            'sky-atmosphere-sun': [0.0, 90.0],
-            'sky-atmosphere-sun-intensity': 15
-          }
-        });
+//	// Add 3D terrain
+//        map.current.addSource('mapbox-dem', {
+//          'type': 'raster-dem',
+//          'url': 'mapbox://mapbox.mapbox-terrain-dem-v1',
+//          'tileSize': 512,
+//          'maxzoom': 14
+//        });
+//
+//	map.current.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
+//
+//        // Add Sky layer for atmosphere
+//        map.current.addLayer({
+//          'id': 'sky',
+//          'type': 'sky',
+//          'paint': {
+//            'sky-type': 'atmosphere',
+//            'sky-atmosphere-sun': [0.0, 90.0],
+//            'sky-atmosphere-sun-intensity': 15
+//          }
+//        });
 
         if (onMapLoad) onMapLoad(map.current);
       }
@@ -222,6 +237,13 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/85 backdrop-blur-sm z-10 text-destructive px-6 text-center">
           <span>{mapError}</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded border border-border bg-background text-foreground"
+          >
+            Reload Map
+          </button>	  
         </div>
       )}
         {legend && (
