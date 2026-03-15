@@ -94,6 +94,8 @@ services:
     user: "0:0"
     working_dir: /app
     command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force"]
+    ports:
+      - "127.0.0.1:1410:1410"
     environment:
       OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
       OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
