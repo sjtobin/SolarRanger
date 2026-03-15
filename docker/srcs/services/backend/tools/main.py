@@ -1,8 +1,7 @@
 from typing import Union, Literal
-from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from urllib.parse import quote
-from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
@@ -15,7 +14,6 @@ import uuid
 import logging
 import threading
 import ssl
-from utils.auth import get_current_user_id
 
 # ---------------------------------------------------------------------------
 # INIT REDIS
@@ -257,7 +255,8 @@ def read_root():
     return {"ai": "ba"}
 
 @app.post("/jobs")
-def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depends(get_current_user_id)):
+def create_job(req: JobRequestIn, request: Request):
+    user_id = get_user_id(request)
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     job_id = str(uuid.uuid4())
@@ -323,10 +322,14 @@ def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depend
 
 # frontend polls for status of job
 @app.get("/jobs/{job_id}")
-def get_job_status(job_id: str, user_id: str | None = Depends(get_current_user_id)):
+def get_job_status(job_id: str, request: Request):
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")    
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
@@ -345,10 +348,11 @@ def get_job_status(job_id: str, user_id: str | None = Depends(get_current_user_i
 # TODO: frontend mockup has been replaced see comments below
 # frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
-def get_job_results(job_id: str, user_id: str | None = Depends(get_current_user_id)):
+def get_job_results(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
@@ -402,7 +406,7 @@ def get_job_results(job_id: str, user_id: str | None = Depends(get_current_user_
 # TODO: remove min ownership check for production
 # returns url for download
 @app.get("/jobs/{job_id}/results/{artifact_id}")
-def get_job_artifact(job_id: str, artifact_id: int, user_id: str | None = Depends(get_current_user_id)):
+def get_job_artifact(job_id: str, artifact_id: int, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -426,6 +430,7 @@ def get_job_artifact(job_id: str, artifact_id: int, user_id: str | None = Depend
         raise HTTPException(status_code=500, detail="Malformed artifact")
 
     # Ownership check
+    user_id = get_user_id(request)
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     job_user = data.get("user_id") or result.get("user_id")
@@ -442,10 +447,11 @@ def get_job_artifact(job_id: str, artifact_id: int, user_id: str | None = Depend
 
 # cancel a job
 @app.delete("/jobs/{job_id}")
-def cancel_job(job_id: str, user_id: str | None = Depends(get_current_user_id)):
+def cancel_job(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
