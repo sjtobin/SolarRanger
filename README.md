@@ -354,8 +354,8 @@ make help
 
 ## Team Information
 - Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
+  - Developer
+    - Implemented RAG-LLM chatbot
 
 - Joschka Beck [GitHub](https://github.com/beXxou)
   - Developer
@@ -365,21 +365,31 @@ make help
     - Ensured secure user management flows and session handling across the platform
 
 - Leon Worden [GitHub](https://github.com/crispPacketTriangle)
+  - Product Owner
+    - Defined product vision
+    - Managed feature backlog 
+  - Developer
+    - Built FastAPI backend
+    - Integrated integrative architecture and features across services
+    - Implemented GDPR features
   Assigned role(s): PO, PM, Tech Lead, Developers, etc.
   Brief description of responsibilities
 
 - Stephen Tobin [GitHub](https://github.com/sjtobin) [GitUP](https://gitup.uni-potsdam.de/tobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/) [ORCiD](https://orcid.org/0000-0002-8229-289X)
   - Project Manager
-    - Scheduling and Organizing team meetings
-    - Tracking progress and deadlines
-    - Ensuring team communication
+    - Organized and facilitated team meetings, ensuring actionable outcomes
+    - Maintained project timeline and communicated milestones
+    - Established communication channels and maintained team communication
   - Developer
-    - Building interface with openEO's APIs
-    - Implementing analyses in collaboration with Thanakorn
-    - Integrating services in collaboration with Leon and all team members 
+    - Built interface with openEO's APIs, including token acquisition and refresh workflows
+    - Implemented financial and environmental analyses and extraction of statistics in discussion with with Thanakorn
+    - Integrated cross-service infrastructure including Nginx routing, internal networking, secrets/cert handling in collaboration with Leon and all team members
+    - Built and maintained Docker-based operational workflows across `docker-compose` (development) and Docker Swarm stack deployments (production-style deployment)
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
-- Developer
+  - Technical Lead
+    - Advised team on a good selection of tech stack and software tools
+  - Developer
     - Developed the end-to-end SolarScout frontend using Next.js, TypeScript, and Tailwind CSS.
     - Architected the Advanced Analytics Dashboard with interactive Recharts visualizations and real-time job polling.
     - Implemented the Internationalization (i18n) system for multi-language support (EN, DE, FR).
