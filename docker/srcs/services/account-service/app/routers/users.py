@@ -10,41 +10,13 @@ from app.utils import (
 )
 from app.models import User
 from app.error import AppError, create_error
-
 import shutil
 import uuid
 import threading
 import os
-import redis
+import logging
 
-# -------------------------------------------------------
-# INIT REDIS (redundatnt if using backend as proxy for del jobs)
-# -------------------------------------------------------
-
-REDIS_HOST = os.getenv("REDIS_HOST", "redis")
-REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
-REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
-REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "/certs/ca.crt")
-
-redis_kwargs = {
-    "host": REDIS_HOST,
-    "port": REDIS_PORT,
-    "decode_responses": True,
-    "ssl": True,
-    "ssl_ca_certs": REDIS_CA_CERT,
-}
-
-# create python object to talk to redis server
-r = redis.Redis(**redis_kwargs)
-
-# REDIS_RESULT_STREAM defaults to gdpr:delete
-RESULT_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
-
-# TODO: complete account-service delet job poller
-# all services should poll for this job. However, the job should not be deleted
-# rather the service should inform backend of completed job or else error
-def _delete_request_poller():
-    pass
+logger = logging.getLogger("account-service")
 
 # -------------------------------------------------------
 # ROUTES TO USER MANAGEMENT
@@ -163,61 +135,6 @@ def remove_avatar(
 
 	return {"message": "Avatar removed"}
 
-
-# -------------------------------------------------------
-# POLL REDIS FOR GDPR DELETE REQUESTS (redundant)
-# -------------------------------------------------------
-
-@router.on_event("startup")
-def start_delete_request_poller():
-    t = threading.Thread(target=_delete_request_poller, daemon=True)
-    t.start()
-
-
-# testing forwarding of requests from backend
-import logging
-logger = logging.getLogger("account-service")
-#############################################
-
-# @router.delete("/me")
-# def delete_account(
-# 	delete_request: DeleteAccountRequest,
-# 	current_user: User = Depends(get_current_user),
-# 	db: Session = Depends(get_db)
-# ):
-#     # log request received
-#     logger.info("DELETE /me called for user_id=%s, confirmation=%s",
-#         current_user.id if current_user else "unknown",
-#         delete_request.confirmation)
-#     #####
-
-#     if delete_request.confirmation != "DELETE":
-#         raise HTTPException(
-# 			status_code=400,
-# 			detail="You must type 'DELETE' to confirm account deletion."
-# 		)
-
-# 	# Delete user's avatar file if it exists
-#     if current_user.avatarUrl:
-#         try:
-#             parsed_url = urlparse(current_user.avatarUrl)
-#             old_filename = os.path.basename(parsed_url.path)
-#             old_file_path = UPLOAD_DIR / old_filename
-#             if old_file_path.exists() and old_file_path.is_file():
-#                 old_file_path.unlink()
-#         except Exception:
-# 	        # Optional: log this exception
-# 	        pass
-
-# 	# Delete user from database
-#     db.delete(current_user)
-#     db.commit()
-    
-#     #####
-#     logger.info("User %s deleted successfully", current_user.id)
-# 	#####
-
-#     return {"detail": "Account deleted successfully."}
 
 @router.delete("/me")
 def delete_account(

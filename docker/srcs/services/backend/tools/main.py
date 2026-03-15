@@ -15,7 +15,7 @@ import uuid
 import logging
 import threading
 import ssl
-# from utils.auth import get_current_user_id
+from utils.auth import get_current_user_id
 
 # ---------------------------------------------------------------------------
 # INIT REDIS
@@ -240,6 +240,13 @@ class JobRequestIn(BaseModel):
 # ROUTES
 # ---------------------------------------------------------------------------
 
+# (is there anything useful we can do with root directory
+# or is this redundant?)
+# set root directory
+@app.get("/")
+def read_root():
+    return {"status": "ok"}
+
 @app.on_event("startup")
 def start_result_poller():
     t = threading.Thread(target=_result_stream_poller, daemon=True)
@@ -436,7 +443,7 @@ def cancel_job(job_id: str):
         raise HTTPException(status_code=404, detail="Job not found")
 
     now = str(time.time())
-    r.hmset(f"job:{job_id}", {
+    r.hset(f"job:{job_id}", {
         "status": "CANCELLED",
         "updated_at": now,
     })

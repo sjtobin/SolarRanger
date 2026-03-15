@@ -118,6 +118,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     if (!activeDownloadUrl || !overlayBBox) {
       if (map.current.getLayer(id)) map.current.removeLayer(id);
       if (map.current.getSource(id)) map.current.removeSource(id);
+      setMapError(null);
       return;
     }
 
@@ -127,7 +128,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     // Replace overlay to avoid duplicates/stale bounds.
     if (map.current.getLayer(id)) map.current.removeLayer(id);
     if (map.current.getSource(id)) map.current.removeSource(id);
-
+    setMapError(null);
     map.current.addSource(id, {
       type: "image",
       url: absoluteUrl,
