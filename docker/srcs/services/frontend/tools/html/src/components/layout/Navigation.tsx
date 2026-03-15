@@ -30,6 +30,7 @@ interface NavItem {
 
 export default function Navigation() {
   const t = useTranslations("nav");
+  const tAuth = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -191,7 +192,7 @@ export default function Navigation() {
                 href={`/${locale}/auth/login`}
                 className="px-3 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-accent transition-colors"
               >
-                {t('login') || 'Log In'}
+                {tAuth('login')}
               </Link>
             ) : (
               <button
