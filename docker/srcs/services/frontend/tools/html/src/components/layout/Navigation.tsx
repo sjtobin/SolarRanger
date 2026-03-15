@@ -34,6 +34,7 @@ export default function Navigation() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, checkAuth, logout, isLoading } = useAppStore();
+  const isAuthenticated = !!user;
   const { jobStatus } = useMapStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -185,25 +186,34 @@ export default function Navigation() {
 
           {/* User Avatar Dropdown */}
           <div className="relative">
-            <button 
-              onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full" 
-              aria-label="User profile"
-            >
-              <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
-                {isLoading ? (
-                  <div className="w-full h-full bg-surface-border animate-pulse" />
-                ) : user?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
-                ) : (
-                  <span>{user?.fullName?.charAt(0) || "U"}</span>
-                )}
-              </div>
-              <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />
-            </button>
+            {!isAuthenticated ? (
+              <Link
+                href={`/${locale}/auth/login`}
+                className="px-3 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-accent transition-colors"
+              >
+                {t('login') || 'Log In'}
+              </Link>
+            ) : (
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="relative cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring rounded-full"
+                aria-label="User profile"
+              >
+                <div className="bg-surface-border rounded-full size-9 flex items-center justify-center text-sm font-medium ring-2 ring-border text-foreground overflow-hidden">
+                  {isLoading ? (
+                    <div className="w-full h-full bg-surface-border animate-pulse" />
+                  ) : user?.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{user?.fullName?.charAt(0) ?? '?'}</span>
+                  )}
+                </div>
+                <div className="absolute bottom-0 right-0 size-3 bg-primary rounded-full border-2 border-surface-darker" />
+              </button>
+            )}
 
-            {userMenuOpen && (
+            {userMenuOpen && user && (
               <>
                 <div
                   className="fixed inset-0 z-40"
@@ -218,7 +228,7 @@ export default function Navigation() {
                       </div>
                     ) : (
                       <>
-                        <p className="text-sm font-medium text-foreground truncate">{user?.fullName || 'User'}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{user?.fullName}</p>
                         <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                       </>
                     )}
