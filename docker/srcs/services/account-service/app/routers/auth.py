@@ -29,8 +29,6 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     is_first_user = db.query(User).count() == 0
     role = "admin" if is_first_user else "user"
 
-    # TODO: validate password lenght here
-
     if not user_in.password or len(user_in.password) < 8:
         raise create_error(
             AppError.INVALID_PW,
