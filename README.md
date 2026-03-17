@@ -356,6 +356,8 @@ make help
 - Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
   - Developer
     - Implemented RAG-LLM chatbot
+    - Integrated chat history storage using Postgres and Prisma ORM
+    - Added cookies consent management
 
 - Joschka Beck [GitHub](https://github.com/beXxou)
   - Developer
@@ -417,9 +419,10 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 ## Technical Stack:
 - Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state), Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
-- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot storage)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot histore storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
 - Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- LLM inegration: Llamaindex and Pinecone vectore database (chat-bot knowledge base)
 - Particular justifications:
   - relevant library availability (python)
   - established reputation for security/usability (nginx)
