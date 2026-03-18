@@ -529,6 +529,29 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     #         status_code=500,
     #         detail="Internal error forwarding to account-service"
     #     )
+        try:
+            detail = e.response.json()
+        except Exception:
+            detail = e.response.text
+        raise HTTPException(status_code=e.response.status_code, detail=detail)
+    
+    # forward job to chat-bot service
+
+    try:
+        with httpx.Client() as client:
+            chatbot_delete_url = f"{CHATBOT_URL}/api/chat/history/user/{id}"
+            logger.info("Forwarding DELETE /me to chat-bot service: %s", chatbot_delete_url)
+            response = client.delete(chatbot_delete_url)
+            response.raise_for_status()
+            logger.info("Forwarded DELETE /me to chat-bot service successfully. Response: %s", response.text)
+    except httpx.HTTPStatusError as e:
+        logger.error(
+            "HTTP error when forwarding to chat-bot service: %s %s",
+            e.response.status_code, e.response.text
+        )
+    except Exception as e:
+        logger.error("Unexpected error when forwarding to chat-bot service: %s", e)
+
     
     return {"detail": "Deleting all user data..."}
 
