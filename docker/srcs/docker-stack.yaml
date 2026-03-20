@@ -263,6 +263,7 @@ services:
       - media_data:/app/media
       - ./certs/account-service:/certs:ro
     networks:
+      skynet:
       pubnet:
         aliases:
           - account-service
