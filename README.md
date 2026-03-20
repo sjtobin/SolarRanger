@@ -430,9 +430,20 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 
 
 ## Database Schema (Ivan, Joschka, Leon):
-- Visual representation or description of the database structure.
-- Tables/collections and their relationships.
-- Key fields and data types.
+#### Chat Bot Service (Prisma / PostgreSQL)
+
+
+| Model / Table | Field | Type | Modifiers / Notes |
+| :--- | :--- | :--- | :--- |
+| **`ChatSession`** (`chat_sessions`) | `id` | `String` | `@id`, `default(uuid())` |
+| | `session_id` | `String` | `@unique` |
+| | `user_id` | `String` | Owner ID (passed from Auth module) |
+| | `created_at` | `DateTime` | `@default(now())` |
+| **`ChatMessage`** (`chat_messages`) | `id` | `String` | `@id`, `default(uuid())` |
+| | `session_id` | `String` | Relation to `ChatSession.id` |
+| | `role` | `String` | Message role (sender) |
+| | `content` | `String` | Message content |
+| | `created_at` | `DateTime` | `@default(now())` |
 
 
 
