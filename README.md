@@ -1,19 +1,34 @@
-*This project has been created as part of the 42 curriculum by iverniho, jbeck, lworden, stobin, tthajan*
+*This project has been created as part of the 42 curriculum by iverniho, jbeck,
+lworden, stobin, tthajan*
 
 # Inception: SolarScout
 
 ## Description
-SolarScout is a geospatial research and decision support platform for governments, investors and startups evaluating new solar power plants developments. By leveraging satellite data, it enables users to find optimal locations for building solar power infrastructure.
+SolarScout is a geospatial research and decision support platform for
+governments, investors and startups evaluating new solar power plants
+developments. By leveraging satellite data, it enables users to find optimal
+locations for building solar power infrastructure.
 
-Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar radiation data in user-selected geopraphic areas. The platform transforms this data into heatmaps to allow optimization of solar panel construction to match regional capacity and seasonal demand. Further development is under way to complement these insights with cross references to other data sets (land prices, grid proximity, transmission infrastructure, terrain and local/regional regulation) allowing users to build a comprehensive economic and feasability analysis.
+Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar
+radiation data in user-selected geopraphic areas. The platform transforms this
+data into heatmaps to allow optimization of solar panel construction to match
+regional capacity and seasonal demand. Further development is under way to
+complement these insights with cross references to other data sets (land prices,
+grid proximity, transmission infrastructure, terrain and local/regional
+regulation) allowing users to build a comprehensive economic and feasability
+analysis.
 
 
 ### Goal
-The purpose of the project is to enable technical and non-technical stakeholders in solar power projects to quickly assess whether a location is promising for development. It achieves these goals by...
+The purpose of the project is to enable technical and non-technical stakeholders
+in solar power projects to quickly assess whether a location is promising for
+development. It achieves these goals by...
 
-- offering a user-friendly and intuitive interface for area selection and job submission
+- offering a user-friendly and intuitive interface for area selection and job
+submission
 - fully automating data retrieval from openEO and spatiotemperal analysis
-- providing understandable and usable outputs for feasability analyses and workflow planning
+- providing understandable and usable outputs for feasability analyses and
+workflow planning
 
 ### Overview
 
@@ -40,7 +55,8 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why chosen?
   - It is a required module!
     - Next.js frontend chosen because of familiarity
-    - FastAPI backend chosen for ease of use and Python base (cf. other backend services)
+    - FastAPI backend chosen for ease of use and Python base (cf. other backend
+services)
 - Technical challenges:
   - familiarization with frameworks (for those unfamiliar)
   - consistent integration
@@ -56,9 +72,12 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Backend as Microservices (major: 2 points) -- Leon
 - Why chosen?
-  - Conceptually the platform consists of several clearly distinguishable funcational services. Microservice architecture allows for modularity and clear ownership of these services.
+  - Conceptually the platform consists of several clearly distinguishable
+funcational services. Microservice architecture allows for modularity and clear
+ownership of these services.
 - Technical challenges:
-  - Consistent integration of services (esp. regarding network requirements/paths)
+  - Consistent integration of services (esp. regarding network
+requirements/paths)
   - Maintaining docker-compose.yaml, docker-stack.yaml and keeping them aligned
 - Added value:
   - Ease of bug localization --> easier bug fixes in the long term
@@ -66,43 +85,71 @@ The purpose of the project is to enable technical and non-technical stakeholders
   - Allows for scaling up at a later date
   - Facilitates independent development of features
 - Why major?
-  - The backend consists of one "backend manager" and seven other services (8 services in total)
+  - The backend consists of one "backend manager" and seven other services (8
+services in total)
   - Each service took substantial work to set up
-  - Combining the services took further collaborative adaptation to ensure each service's requirements were met 
+  - Combining the services took further collaborative adaptation to ensure each
+service's requirements were met 
 
 #### Standard User Management and Authentication (major: 2 points) -- Joschka
 - Why chosen?
-  - SolarScout is a platform where users interact with geospatial analysis tools and external APIs. A secure authentication system is necessary to ensure that each user has a personal account associated with their data, API usage, and platform activity.
-  - User management allows individuals to maintain their profiles and access their own analysis workflows within the platform.
-  - Authentication also protects sensitive operations such as API requests and job submissions to external services.
+  - SolarScout is a platform where users interact with geospatial analysis tools
+and external APIs. A secure authentication system is necessary to ensure that
+each user has a personal account associated with their data, API usage, and
+platform activity.
+  - User management allows individuals to maintain their profiles and access
+their own analysis workflows within the platform.
+  - Authentication also protects sensitive operations such as API requests and
+job submissions to external services.
 - Technical challenges:
-  - Implementing secure authentication using JSON Web Tokens (JWT) to manage stateless user sessions between the frontend and backend.
-  - Ensuring secure password storage using hashing and salting techniques to prevent credential exposure in case of database compromise.
-  - Designing a user profile system that allows users to update account information while maintaining secure access control.
+  - Implementing secure authentication using JSON Web Tokens (JWT) to manage
+stateless user sessions between the frontend and backend.
+  - Ensuring secure password storage using hashing and salting techniques to
+prevent credential exposure in case of database compromise.
+  - Designing a user profile system that allows users to update account
+information while maintaining secure access control.
 - Added value:
-  - Provides secure access control, ensuring that only authenticated users can use the platform’s analysis features.
-  - Allows users to manage their personal profiles and account settings within the system.
-  - Establishes a structured foundation for managing users and their interactions with the platform.
+  - Provides secure access control, ensuring that only authenticated users can
+use the platform’s analysis features.
+  - Allows users to manage their personal profiles and account settings within
+the system.
+  - Establishes a structured foundation for managing users and their
+interactions with the platform.
 - Why major?
-  - Implementing authentication requires coordinated work across database schema design, backend authentication logic, API security, and frontend interfaces.
-  - Since secure user identity management is essential for protecting the system and its services, it represents a core architectural component of the platform.
+  - Implementing authentication requires coordinated work across database schema
+design, backend authentication logic, API security, and frontend interfaces.
+  - Since secure user identity management is essential for protecting the system
+and its services, it represents a core architectural component of the platform.
 
 #### Advanced Permission Systems (major: 2 points) -- Joschka
 - Why chosen?
-  - SolarScout includes different types of users with varying levels of responsibility within the platform, such as standard users and administrators.
-  - A permission system ensures that sensitive operations—such as user management or administrative actions—are restricted to authorized roles.
-  - This separation of privileges improves the security and maintainability of the platform.
+  - SolarScout includes different types of users with varying levels of
+responsibility within the platform, such as standard users and administrators.
+  - A permission system ensures that sensitive operations—such as user
+management or administrative actions—are restricted to authorized roles.
+  - This separation of privileges improves the security and maintainability of
+the platform.
 - Technical challenges:
-  - Designing a role-based access control (RBAC) system that defines and manages permissions for roles such as administrators and standard users
-  - Integrating authorization checks with JWT authentication, ensuring that protected backend routes validate both the user’s identity and their assigned role
-  - Implementing consistent role-based behavior in the frontend, so that users only see the actions and views allowed by their permissions
+  - Designing a role-based access control (RBAC) system that defines and manages
+permissions for roles such as administrators and standard users
+  - Integrating authorization checks with JWT authentication, ensuring that
+protected backend routes validate both the user’s identity and their assigned
+role
+  - Implementing consistent role-based behavior in the frontend, so that users
+only see the actions and views allowed by their permissions
 - Added value:
-  - Enhances application security by preventing unauthorized access to administrative functionality.
+  - Enhances application security by preventing unauthorized access to
+administrative functionality.
   - Provides clear separation of responsibilities between different user roles.
-  - Makes the system easier to extend and maintain by structuring permissions through defined roles.
+  - Makes the system easier to extend and maintain by structuring permissions
+through defined roles.
 - Why major?
-  - Implementing a role-based permission system requires integration across database role management, backend authorization middleware, and frontend role-based UI logic.
-  - Because it controls access to sensitive platform functionality and administrative actions, it represents a key architectural feature of the application.
+  - Implementing a role-based permission system requires integration across
+database role management, backend authorization middleware, and frontend
+role-based UI logic.
+  - Because it controls access to sensitive platform functionality and
+administrative actions, it represents a key architectural feature of the
+application.
 
 #### Advanced Analytics Dashboard (major: 2 points) - Thanakorn
 - Why chosen?
@@ -121,15 +168,23 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### RAG System (major: 2 points)
 - Why chosen?
-  - To provide a context-aware conversational AI that answers user queries based on a curated knowledge base using LlamaIndex and a Pinecone vector database.
+  - To provide a context-aware conversational AI that answers user queries
+based on a curated knowledge base using LlamaIndex and a Pinecone vector
+database.
 - Technical challenges:
-  - Orchestrating active chat sessions and combining vector retrieval with live Server-Sent Events (SSE) streaming for real-time responses.
-  - Bootstrapping platform-specific data into the vector store ahead of time to make the chatbot context-aware out of the box.
+  - Orchestrating active chat sessions and combining vector retrieval with live
+Server-Sent Events (SSE) streaming for real-time responses.
+  - Bootstrapping platform-specific data into the vector store ahead of time to
+make the chatbot context-aware out of the box.
 - Added value:
-  - Empowers users to gain instant insights by directly querying the platform's specialized knowledge base and their conversation history.
-  - Provides a seamless fallback to general LLM capabilities when no relevant specific context is found in the vector store.
+  - Empowers users to gain instant insights by directly querying the platform's
+specialized knowledge base and their conversation history.
+  - Provides a seamless fallback to general LLM capabilities when no relevant
+specific context is found in the vector store.
 - Why major?
-  - It involves a highly complex pipeline connecting FastAPI, LlamaIndex, Pinecone, and Prisma for relational data. Managing dynamic embeddings alongside asynchronous streaming requires substantial architectural depth.
+  - It involves a highly complex pipeline connecting FastAPI, LlamaIndex,
+Pinecone, and Prisma for relational data. Managing dynamic embeddings alongside
+asynchronous streaming requires substantial architectural depth.
 
 
 #### Minor Modules Template
@@ -140,36 +195,56 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Remote Authentication with OAuth 2.0 (minor: 1 point) -- Joschka
 - Why chosen?
-  - OAuth 2.0 allows users to log in using existing accounts from Google simplifying the registration process.
-  - Reduces friction for users who don’t want to create a separate account and password for SolarScout.
+  - OAuth 2.0 allows users to log in using existing accounts from Google
+simplifying the registration process.
+  - Reduces friction for users who don’t want to create a separate account and
+password for SolarScout.
 - Technical challenges:
-  - Integrating OAuth 2.0 flows securely in a web application, including redirect URLs, tokens, and state parameters.
-  - Ensuring JWT token exchange between SolarScout’s backend and frontend after OAuth login.
+  - Integrating OAuth 2.0 flows securely in a web application, including
+redirect URLs, tokens, and state parameters.
+  - Ensuring JWT token exchange between SolarScout’s backend and frontend after
+OAuth login.
 - Added value:
-  - Improves user experience by allowing quick login without manual registration.
-  - Reduces the risk of weak or reused passwords by relying on trusted OAuth providers.
-  - Makes the platform more accessible to a broader audience with familiar authentication methods.
+  - Improves user experience by allowing quick login without manual
+registration.
+  - Reduces the risk of weak or reused passwords by relying on trusted OAuth
+providers.
+  - Makes the platform more accessible to a broader audience with familiar
+authentication methods.
 - Why minor?
-  - OAuth login enhances functionality, but it is not essential for core SolarScout usage.
-  - Implementation affects specific authentication flows only, rather than the full platform architecture.
+  - OAuth login enhances functionality, but it is not essential for core
+SolarScout usage.
+  - Implementation affects specific authentication flows only, rather than the
+full platform architecture.
 
 #### 2FA system for users (minor: 1 point) -- Joschka
 - Why chosen?
-  - Adding Two-Factor Authentication (2FA) increases account security, which is important since SolarScout handles API tokens, personal settings, and potentially sensitive geospatial data.
-  - Using an authenticator app allows users to generate time-based one-time passwords (TOTP) without relying on email or SMS, which is safer and more reliable.
+  - Adding Two-Factor Authentication (2FA) increases account security, which is
+important since SolarScout handles API tokens, personal settings, and
+potentially sensitive geospatial data.
+  - Using an authenticator app allows users to generate time-based one-time
+passwords (TOTP) without relying on email or SMS, which is safer and more
+reliable.
 - Technical challenges:
-  - Implementing TOTP generation and validation compatible with standard authenticator apps (Google Authenticator, Authy, etc.).
-  - Integrating 2FA into the existing JWT-based login flow without breaking session management.
-  - Handling enrollment, QR code generation, and recovery in case a user loses access to their authenticator app.
+  - Implementing TOTP generation and validation compatible with standard
+authenticator apps (Google Authenticator, Authy, etc.).
+  - Integrating 2FA into the existing JWT-based login flow without breaking
+session management.
+  - Handling enrollment, QR code generation, and recovery in case a user loses
+access to their authenticator app.
 - Added value:
-  - Provides stronger, app-based security for user accounts, preventing unauthorized access even if passwords are compromised.
+  - Provides stronger, app-based security for user accounts, preventing
+unauthorized access even if passwords are compromised.
   - Enhances user trust and confidence in the platform’s security.
-  - Complements the standard authentication system and fits naturally with JWT sessions, keeping the system robust and professional.
+  - Complements the standard authentication system and fits naturally with JWT
+sessions, keeping the system robust and professional.
 - Why minor?
   - 2FA improves security but is not required for normal usage of SolarScout.
-  - Implementation touches only authentication flows, so it’s smaller in scope than major modules like full RBAC or user management.
+  - Implementation touches only authentication flows, so it’s smaller in scope
+than major modules like full RBAC or user management.
 
-#### User activity analytics and insights dashboard (minor: 1 point) ????? Maybe not....
+#### User activity analytics and insights dashboard (minor: 1 point) ????? Maybe
+not....
 - Why chosen?
   - a
 - Technical challenges:
@@ -196,7 +271,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Support for Multiple Languages (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - SolarScout serves a diverse European market where cross-border stakeholders require localized regulatory and technical data.
+  - Platform stakeholders are likely not all from Germany. English, German and French covers some of the most likely used languages among stakeholders in a European enterprise.
 - Technical challenges:
   - Implementing an `i18n` system (via `next-intl`) that handles dynamic routing and localized metadata without performance regressions.
   - Maintaining consistency across English, German, and French translations for complex geospatial terminology.
@@ -204,11 +279,12 @@ The purpose of the project is to enable technical and non-technical stakeholders
   - Full support for EN, DE, and FR with a seamless language switcher.
   - All user-facing text, including chart legends and help tooltips, is fully translatable.
 - Why minor?
-  - It is a critical accessibility feature but utilizes established library patterns rather than building a custom core service.
+  - It is an important part of the UI but did not require substantial reworking of the architecture.
 
 #### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
-  - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
+  - Users may have strong preferences regarding browsers. This should not impact
+their likelihood / willingness to access SolarScout. 
 - Technical challenges:
   - Resolving browser differences and browser-specific error/warnings
   - c
@@ -232,19 +308,30 @@ The purpose of the project is to enable technical and non-technical stakeholders
 
 #### Use an ORM for DB (minor: 1 point) -- Joschka, Ivan
 - Why chosen?
-  - Using an ORM (Object-Relational Mapping) library simplifies interactions with the database, letting developers work with objects in code rather than raw SQL queries.
-  - It improves developer productivity, reduces boilerplate code, and ensures consistent database access patterns across the platform.
+  - Using an ORM (Object-Relational Mapping) library simplifies interactions
+with the database, letting developers work with objects in code rather than raw
+SQL queries.
+  - It improves developer productivity, reduces boilerplate code, and ensures
+consistent database access patterns across the platform.
 - Technical challenges:
-  - Mapping database tables to application models while ensuring correct relations (e.g., users, jobs, API tokens).
-  - Handling data validation and type safety between the ORM models and the backend logic.
-  - Configuring migrations and schema updates to keep the database structure synchronized with the evolving application code.
+  - Mapping database tables to application models while ensuring correct
+relations (e.g., users, jobs, API tokens).
+  - Handling data validation and type safety between the ORM models and the
+backend logic.
+  - Configuring migrations and schema updates to keep the database structure
+synchronized with the evolving application code.
 - Added value:
-  - Makes database interactions safer and more maintainable, reducing the risk of SQL injection and errors.
-  - Speeds up development and testing since CRUD operations are easier to implement.
-  - Provides a consistent and centralized data model, improving readability and long-term maintainability.
+  - Makes database interactions safer and more maintainable, reducing the risk
+of SQL injection and errors.
+  - Speeds up development and testing since CRUD operations are easier to
+implement.
+  - Provides a consistent and centralized data model, improving readability and
+long-term maintainability.
 - Why minor?
-  - The ORM improves workflow and code quality but does not introduce new user-facing features or major platform functionality.
-  - Its scope is limited to database abstraction, making it a minor module rather than a major architectural feature.
+  - The ORM improves workflow and code quality but does not introduce new
+user-facing features or major platform functionality.
+  - Its scope is limited to database abstraction, making it a minor module
+rather than a major architectural feature.
 
 #### Advanced Search (minor: 1 point) -- Thanakorn
 - Why chosen?
@@ -274,25 +361,35 @@ The purpose of the project is to enable technical and non-technical stakeholders
     - make version >= 4.3
     - curl version >= 8.5
     - git version >= 2.4
-    - N.B. docker must be installed following instructions at the [link](https://docs.docker.com/engine/install/) above. The remaining prerequisites can be installed with `apt`:
+    - N.B. docker must be installed following instructions at the
+[link](https://docs.docker.com/engine/install/) above. The remaining
+prerequisites can be installed with `apt`:
 ```bash
 sudo apt update
 sudo apt install make curl git
 ```
 
-- The repo must be cloned to your host. Unless stated otherwise, commands are assumed to be run in `bash` from the project root:
+- The repo must be cloned to your host. Unless stated otherwise, commands are
+assumed to be run in `bash` from the project root:
 ```bash
 git clone https://github.com/HeartThanakorn/SolarScout.git
 cd SolarScout
 ```
 
-- a .env file with appropriate format and contents must be accessible at `srcs/services/.env` (see `srcs/.env.example` for details)
-- srcs/.secrets folder and files must be present after openEO refresh tokens have been bootstrapped, before full deployment
-- Installers must have accounts at https://dataspace.copernicus.eu/ and https://eo4eu.eu/ in order obtain the necessary openEO API tokens during deployment. Account confirmation can take ~24 hours, so this should be done in advance of any planned deployment.
+- a .env file with appropriate format and contents must be accessible at
+`srcs/services/.env` (see `srcs/.env.example` for details)
+- srcs/.secrets folder and files must be present after openEO refresh tokens
+have been bootstrapped, before full deployment
+- Installers must have accounts at https://dataspace.copernicus.eu/ and
+https://eo4eu.eu/ in order obtain the necessary openEO API tokens during
+deployment. Account confirmation can take ~24 hours, so this should be done in
+advance of any planned deployment.
 
 ### Deployment
 
-To obtain the necessary openEO API tokens, the following make commands should be run from a shell at the project root before full deployment. If you are deploying the project for full operation, use the following command:
+To obtain the necessary openEO API tokens, the following make commands should be
+run from a shell at the project root before full deployment. If you are
+deploying the project for full operation, use the following command:
 
 ```bash
 make stack-bootstrap
@@ -304,7 +401,8 @@ If you are deploying for smaller scale development, use the following commands:
 make compose-bootstrap
 ```
 
-Then follow either the Operational or Developer deployment instructions below, as appropriate.
+Then follow either the Operational or Developer deployment instructions below,
+as appropriate.
 
 #### Operational Deployment (docker swarm)
 Once the tokens have been stored, the project can be fully deployed:
@@ -313,7 +411,8 @@ Once the tokens have been stored, the project can be fully deployed:
 make deploy 
 ```
 
-The deployed services can be viewed as a group and their logs can be viewed individually with the following commands:
+The deployed services can be viewed as a group and their logs can be viewed
+individually with the following commands:
 
 ```bash
 make stack-ps
@@ -323,7 +422,9 @@ make stack-logs SERVICE=name
 Type `make help` to see further related commands.
 
 #### Developer Deployment (docker compose)
-During development, developers may prefer to work with docker compose rather than docker swarm if making modifications and testing patches. The following constitutes a typical developer command sequence:
+During development, developers may prefer to work with docker compose rather
+than docker swarm if making modifications and testing patches. The following
+constitutes a typical developer command sequence:
 
 ```bash
 make build-fast
@@ -332,7 +433,8 @@ make compose-ps
 make compose-logs SERVICE=openeo-worker
 ```
 
-More advanced options can be found by inspecting the Makefile or entering the command
+More advanced options can be found by inspecting the Makefile or entering the
+command
 
 ```bash
 make help
@@ -341,14 +443,20 @@ make help
 ### Execution
 [any further step-by-step instructions to run the project?]
 
-1. Navigate to URL of deployed project: [URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
+1. Navigate to URL of deployed project:
+[URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
 1. Log in or follow the steps to create an account and then log in
-1. View the map to identify one or more areas you would like to evaluate for solar power potential
+1. View the map to identify one or more areas you would like to evaluate for
+solar power potential
 1. Click to select the area of interest on the map
-1. Once the correct area is selected, click the "Analyze" button in the bottom-right corner
-1. The analysis job will be submitted and progress updated beneath the "Analyze" button
-1. Once the job has completed, the corresponding heatmap will be overlayed onto the selected map area
-1. The analysis, summary and associated files are available to view and download in the analysis tab
+1. Once the correct area is selected, click the "Analyze" button in the
+bottom-right corner
+1. The analysis job will be submitted and progress updated beneath the "Analyze"
+button
+1. Once the job has completed, the corresponding heatmap will be overlayed onto
+the selected map area
+1. The analysis, summary and associated files are available to view and download
+in the analysis tab
 1. Repeat the previous steps as necessary
 
 
@@ -362,13 +470,24 @@ make help
     - Implemented JWT-based authentication and TOTP 2FA for secure user login
     - Integrated OAuth 2.0 remote authentication for external provider
     - Implemented database interactions using an ORM
-    - Ensured secure user management flows and session handling across the platform
+    - Ensured secure user management flows and session handling across the
+platform
 
 - Leon Worden [GitHub](https://github.com/crispPacketTriangle)
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
+  PO, Developer
+  - Project Owner
+    - Deciding features
+    - Tracking backlog
+    - Reviewing code quality
+  - Developer
+    - Architecting backend services
+    - Implemeting backend logic
+    - Debugging and testing
 
-- Stephen Tobin [GitHub](https://github.com/sjtobin) [GitUP](https://gitup.uni-potsdam.de/tobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/) [ORCiD](https://orcid.org/0000-0002-8229-289X)
+- Stephen Tobin [GitHub](https://github.com/sjtobin)
+[GitUP](https://gitup.uni-potsdam.de/tobin)
+[LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
+[ORCiD](https://orcid.org/0000-0002-8229-289X)
   - Project Manager
     - Scheduling and Organizing team meetings
     - Tracking progress and deadlines
@@ -390,24 +509,41 @@ make help
 
 ## Project Management:
 ### Work Organization:
-Once we had decided on our project topic, we discussed modules likely to match the project well. Each group member selected major modules in which they had prior experience or were enthusiastic about implementing. Initially, team members developed their code in separate directories, before building them into one or more docker containers. As the software matured, team members collaborated to integrate the containers into a single coordinated docker network.
+Once we had decided on our project topic, we discussed modules likely to match
+the project well. Each group member selected major modules in which they had
+prior experience or were enthusiastic about implementing. Initially, team
+members developed their code in separate directories, before building them into
+one or more docker containers. As the software matured, team members
+collaborated to integrate the containers into a single coordinated docker
+network.
 
-Initially, Thanakorn and Stephen assigned tasks agreed on in meetings to team members via the Kanban board. Subsequently, team members kept track of their own tasks independently, revising, expanding on and updating the status of them as appropriate. 
+Initially, Thanakorn and Stephen assigned tasks agreed on in meetings to team
+members via the Kanban board. Subsequently, team members kept track of their own
+tasks independently, revising, expanding on and updating the status of them as
+appropriate. 
 
-All team members attended a regular meeting on Fridays to update each other on progress, get input on problems and demonstrate the current state of their modules.
+All team members attended a regular meeting on Fridays to update each other on
+progress, get input on problems and demonstrate the current state of their
+modules.
 
 ### Project management tools
-For ease and convenience, since our repo is stored on GitHub, we opted to use a *Kanban board connected to GitHub Issues* to manage tasks and worfklow. This kept all of our work and workflow accessible behind a single login.
+For ease and convenience, since our repo is stored on GitHub, we opted to use a
+*Kanban board connected to GitHub Issues* to manage tasks and worfklow. This
+kept all of our work and workflow accessible behind a single login.
 
 ### Communication channel
-Given that we all regularly use Slack, we opted to use a Slack group chat for our communication. As a back-up communication channel we used [email? Telegram?? WhatsApp???]
+Given that we all regularly use Slack, we opted to use a Slack group chat for
+our communication. As a back-up communication channel we used [email?
+Telegram?? WhatsApp???]
 
 
 
 ## Technical Stack:
-- Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state), Mapbox, Turf (map selection)
+- Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state),
+Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
-- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot storage)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management,
+chatbot storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
 - Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
 - Particular justifications:
@@ -449,6 +585,7 @@ ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used for...
 - debugging
 - drafting code fixes and documentation 
 - drafting resolutions for complex merge-conflicts 
-- N.B. All suggestions were reviewed and tested before being committed to the repo 
+- N.B. All suggestions were reviewed and tested before being committed to the
+repo 
 
 

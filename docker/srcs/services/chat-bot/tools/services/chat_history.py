@@ -87,4 +87,16 @@ class ChatHistoryService:
             }
         )
 
+    @staticmethod
+    async def delete_user_sessions(user_id: str):
+        """
+        Delete all chat sessions and messages for a user.
+        """
+        return await db.chatsession.delete_many(
+            where={
+                'user_id': user_id
+            }
+        )
+
 chat_history_service = ChatHistoryService()
+
