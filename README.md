@@ -374,8 +374,6 @@ make help
     - Built FastAPI backend
     - Integrated integrative architecture and features across services
     - Implemented GDPR features
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
 
 - Stephen Tobin [GitHub](https://github.com/sjtobin) [GitUP](https://gitup.uni-potsdam.de/tobin) [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/) [ORCiD](https://orcid.org/0000-0002-8229-289X)
   - Project Manager
