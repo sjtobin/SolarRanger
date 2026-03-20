@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,7 @@ interface EditUserModalProps {
 }
 
 export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalProps) {
+  const t = useTranslations('team');
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [role, setRole] = useState<UserRole>(user?.role || 'user');
   const [isLoading, setIsLoading] = useState(false);
@@ -65,25 +68,28 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-foreground">Edit Team Member</DialogTitle>
+          <DialogTitle className="text-foreground">{t('editUser.editUserTitle')}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Edit the selected team member's name and role.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           {/* Full Name */}
           <div className="space-y-2">
-            <Label htmlFor="fullName" className="text-foreground font-medium">Full Name</Label>
+            <Label htmlFor="fullName" className="text-foreground font-medium">{t('editUser.fullName')}</Label>
             <Input
               id="fullName"
               value={fullName}
               disabled
               className="bg-muted text-foreground opacity-100 border-input"
             />
-            <p className="text-[10px] text-muted-foreground">Name is managed by the user in their settings.</p>
+            <p className="text-[10px] text-muted-foreground">{t('editUser.nameManagedHint')}</p>
           </div>
 
           {/* Email (Read-only) */}
           <div className="space-y-2">
-            <Label htmlFor="email" className="text-foreground font-medium">Email</Label>
+            <Label htmlFor="email" className="text-foreground font-medium">{t('editUser.email')}</Label>
             <Input
               id="email"
               value={user?.email || ''}
@@ -94,14 +100,14 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
 
           {/* Role */}
           <div className="space-y-2">
-            <Label htmlFor="role" className="text-foreground font-medium">Role</Label>
+            <Label htmlFor="role" className="text-foreground font-medium">{t('editUser.role')}</Label>
             <Select value={role} onValueChange={(value: UserRole) => setRole(value)}>
               <SelectTrigger id="role" className="text-foreground border-input bg-background">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="user">User</SelectItem>
+                <SelectItem value="admin">{t('roles.admin')}</SelectItem>
+                <SelectItem value="user">{t('roles.user')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -109,10 +115,10 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isLoading} className="text-foreground border-input hover:bg-muted">
-            Cancel
+            {t('editUser.cancel')}
           </Button>
           <Button onClick={handleSave} disabled={isLoading}>
-            {isLoading ? 'Saving...' : 'Save Changes'}
+            {isLoading ? t('editUser.saving') : t('editUser.saveChanges')}
           </Button>
         </DialogFooter>
       </DialogContent>

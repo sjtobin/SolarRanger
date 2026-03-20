@@ -47,7 +47,7 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
     setError(null);
 
     if (!email || !email.includes('@')) {
-      setError('Please enter a valid email address');
+      setError(t('inviteModal.errors.invalidEmail'));
       return;
     }
 
@@ -59,7 +59,7 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
       setRole('user');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send invitation');
+      setError(err instanceof Error ? err.message : t('inviteModal.errors.failedToSend'));
     } finally {
       setIsLoading(false);
     }
@@ -74,14 +74,14 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
             {t('inviteColleague')}
           </DialogTitle>
           <DialogDescription className="dark:text-gray-400">
-            Send an invitation to join your team. They will receive an email with instructions.
+            {t('inviteModal.inviteDescription')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="email" className="text-gray-900 dark:text-gray-50">Email Address</Label>
+              <Label htmlFor="email" className="text-gray-900 dark:text-gray-50">{t('inviteModal.emailAddress')}</Label>
               <Input
                 id="email"
                 name="email"
@@ -103,7 +103,7 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
                 disabled={isLoading}
               >
                 <SelectTrigger id="role" className="text-gray-900 dark:text-gray-50 dark:bg-muted/50">
-                  <SelectValue placeholder="Select a role" />
+                  <SelectValue placeholder={t('inviteModal.selectRole')} />
                 </SelectTrigger>
                 <SelectContent>
                   {roleOptions.map((option) => (
@@ -122,10 +122,10 @@ export function InviteModal({ isOpen, onClose, onInviteSent }: InviteModalProps)
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading} className="text-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-muted">
-              Cancel
+              {t('inviteModal.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? 'Sending...' : 'Send Invitation'}
+              {isLoading ? t('inviteModal.sending') : t('inviteModal.sendInvitation')}
             </Button>
           </DialogFooter>
         </form>

@@ -1,8 +1,7 @@
 from typing import Union, Literal
-from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from urllib.parse import quote
-from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
@@ -15,7 +14,6 @@ import uuid
 import logging
 import threading
 import ssl
-from utils.auth import get_current_user_id
 
 # ---------------------------------------------------------------------------
 # INIT REDIS
@@ -116,7 +114,9 @@ def _result_stream_poller():
 # ---------------------------------------------------------------------------
 
 # rather create service names from env var
-SERVICE_NAMES = ["service-a", "service-b", "service-c"] 
+# SERVICE_NAMES = [s.strip() for s in os.getenv("GDPR_SERVICES", "").split(",") if s.strip()]
+# SERVICE_NAMES = ["service-openeo", "service-chat"] 
+SERVICE_NAMES = ["service-openeo"] # testing with one service
 
 def _gdpr_delete_poller():
     while True:
@@ -126,8 +126,7 @@ def _gdpr_delete_poller():
         
             # check all current jobs for completion
             # extract entry_id and remaining services
-            for entry_id_bytes, remaining_bytes in all_jobs.items():
-                entry_id = entry_id_bytes.decode()
+            for entry_id, remaining_bytes in all_jobs.items():
                 remaining = int(remaining_bytes)
 
                 # if all services deletion complete
@@ -145,8 +144,8 @@ def _gdpr_delete_poller():
 # ---------------------------------------------------------------------------
 # GET USER ID
 # ---------------------------------------------------------------------------
-# ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
 ACCOUNT_SERVICE_USER_ID_URL = "https://account-service:8000/api/v1/auth/me"
+# ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
 
 def get_user_id(request: Request) -> str:
     logger.info(
@@ -239,31 +238,34 @@ class JobRequestIn(BaseModel):
 # ROUTES
 # ---------------------------------------------------------------------------
 
-@app.on_event("startup")
-def start_result_poller():
-    t = threading.Thread(target=_result_stream_poller, daemon=True)
-    t.start()
-
-# @app.on_event("startup")
-# def start_gdpr_delete_poller():
-#     t = threading.Thread(target=_gdpr_delete_poller(), daemon=True)
-#     t.start()
-
 # (is there anything useful we can do with root directory
 # or is this redundant?)
 # set root directory
 @app.get("/")
 def read_root():
-    return {"ai": "ba"}
+    return {"status": "ok"}
 
+@app.on_event("startup")
+def start_result_poller():
+    t = threading.Thread(target=_result_stream_poller, daemon=True)
+    t.start()
+
+@app.on_event("startup")
+def start_gdpr_delete_poller():
+    t = threading.Thread(target=_gdpr_delete_poller, daemon=True)
+    t.start()
+
+# create a job for openeo-worker
 @app.post("/jobs")
-def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depends(get_current_user_id)):
+def create_job(req: JobRequestIn, request: Request):
+    user_id = get_user_id(request)
     if not user_id:
-        user_id = os.getenv("DEFAULT_USER_ID", "dev-user")
+        raise HTTPException(status_code=401, detail="Authentication required")
     job_id = str(uuid.uuid4())
 
     now = str(time.time())
     r.hset(f"job:{job_id}", mapping={
+        "user_id": user_id,
         "status": "QUEUED",
         "created_at": now,
         "updated_at": now,
@@ -322,10 +324,18 @@ def create_job(req: JobRequestIn, request: Request, user_id: str | None = Depend
 
 # frontend polls for status of job
 @app.get("/jobs/{job_id}")
-def get_job_status(job_id: str):
+def get_job_status(job_id: str, request: Request):
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")    
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
     return {
         "job_id": job_id,
         "status": data.get("status"),
@@ -340,10 +350,15 @@ def get_job_status(job_id: str):
 # TODO: frontend mockup has been replaced see comments below
 # frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
-def get_job_results(job_id: str):
+def get_job_results(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     status = data.get("status")
     payload = data.get("result_payload")
@@ -393,7 +408,7 @@ def get_job_results(job_id: str):
 # TODO: remove min ownership check for production
 # returns url for download
 @app.get("/jobs/{job_id}/results/{artifact_id}")
-def get_job_artifact(job_id: str, artifact_id: int):
+def get_job_artifact(job_id: str, artifact_id: int, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -416,11 +431,13 @@ def get_job_artifact(job_id: str, artifact_id: int):
     if not path:
         raise HTTPException(status_code=500, detail="Malformed artifact")
 
-    # Minimal ownership check stub (dev-only)
-    current_user = os.getenv("DEFAULT_USER_ID", "dev-user")
-    job_user = result.get("user_id") or data.get("user_id")
-    if job_user and job_user != current_user:
-        raise HTTPException(status_code=403, detail="Forbidden")
+    # Ownership check
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    job_user = data.get("user_id") or result.get("user_id")
+    if job_user != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")    
 
     # Convert absolute /data/... path to /downloads/... URL
     if not path.startswith("/data/"):
@@ -432,13 +449,18 @@ def get_job_artifact(job_id: str, artifact_id: int):
 
 # cancel a job
 @app.delete("/jobs/{job_id}")
-def cancel_job(job_id: str):
+def cancel_job(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+    user_id = get_user_id(request)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     now = str(time.time())
-    r.hmset(f"job:{job_id}", {
+    r.hset(f"job:{job_id}", {
         "status": "CANCELLED",
         "updated_at": now,
     })
@@ -482,11 +504,13 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
 
     # add deletion job to stream
     id = get_user_id(request)
-    # check id request successful
-    # deal with errors
+    # TODO: check id request successful
+    # TODO: deal with errors
     entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": id})
     
-    # # create status counter for all services to track delete completion
+    # create status counter for all services to track delete completion
+    # we use the stream entry id generated by xadd as the key for the hash
+    # associating the two redis objects
     r.hset(GDPR_DELETE_STATUS_HASH, entry_id, len(SERVICE_NAMES))
 
     # forward job to account-service
@@ -522,6 +546,29 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     #         status_code=500,
     #         detail="Internal error forwarding to account-service"
     #     )
+        try:
+            detail = e.response.json()
+        except Exception:
+            detail = e.response.text
+        raise HTTPException(status_code=e.response.status_code, detail=detail)
+    
+    # forward job to chat-bot service
+
+    try:
+        with httpx.Client() as client:
+            chatbot_delete_url = f"{CHATBOT_URL}/api/chat/history/user/{id}"
+            logger.info("Forwarding DELETE /me to chat-bot service: %s", chatbot_delete_url)
+            response = client.delete(chatbot_delete_url)
+            response.raise_for_status()
+            logger.info("Forwarded DELETE /me to chat-bot service successfully. Response: %s", response.text)
+    except httpx.HTTPStatusError as e:
+        logger.error(
+            "HTTP error when forwarding to chat-bot service: %s %s",
+            e.response.status_code, e.response.text
+        )
+    except Exception as e:
+        logger.error("Unexpected error when forwarding to chat-bot service: %s", e)
+
     
     return {"detail": "Deleting all user data..."}
 

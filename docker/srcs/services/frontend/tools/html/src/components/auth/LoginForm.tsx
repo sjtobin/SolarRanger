@@ -103,7 +103,7 @@ export function LoginForm() {
         </div>
         <div className="relative flex justify-center text-sm">
           <span className="px-4 bg-background text-muted-foreground">
-            Or continue with email
+            {t('continueWithEmail')}
           </span>
         </div>
       </div>
@@ -207,7 +207,7 @@ export function LoginForm() {
       <div className="mt-8 text-center">
         <p className="text-sm text-muted-foreground">
           {t('noAccount')}{' '}
-          <Link href="/auth/register" className="font-semibold text-primary hover:underline">
+          <Link href={`/${locale}/auth/register`} className="font-semibold text-primary hover:underline">
             {t('signUpFree')}
           </Link>
         </p>

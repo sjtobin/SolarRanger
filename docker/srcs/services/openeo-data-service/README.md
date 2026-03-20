@@ -1,67 +1,121 @@
 # openeo-data-service
 
 ## Overview
-This component of the SolarScout repo provides the basis for building and launching a docker container to pass data requests to openEO to obtain estimates of solar radiation on user-selected areas. The container draws on three data sources to make this estimate:
+`openeo-data-service` is the operational solar-analysis worker service for SolarScout.
+It consumes queued jobs, fetches geospatial inputs from the configured providers, computes solar potential outputs, and writes result artifacts and metadata to the shared data volume.
 
-### 1. Solar irradiation
-Collection ID: ECMWF/ERA5_LAND/HOURLY
-API: EO4EU (Earth Observation for European Union)
-Band: surface_solar_radiation_downwards_hourly (SSRD) 
+The live runtime entrypoint is the worker package:
+- `python -m openeo_worker.worker`
 
-### 2. Cloud coverage
-Collection ID: SENTINEL2_L2A
-API: CDSE (Copernicus Data Space Ecosystem)
-Band: SCL (Scene Classification Layer)
+This service is a production path entered through the `openeo_worker` package with the processing engine in `solar_processor_hm_slope.py`.
 
-### 3. Slope
-Collection ID: COPERNICUS_30
-API: CDSE (Copernicus Data Space Ecosystem)
-Band: DEM (Digital Elevation Model: slope, aspect)
+## Current data sources
+The service combines three data domains:
 
-## Structure
-### Dockerfile and reproducible environment
-The `Dockerfile` pulls an image of `micromamba 2.5` for installation of `Python 3.12` and required package imports, specified in the `environment.yml` files (all associated dependendencies specified in the `environment.lock.yml`) for ease of reproducibility. A Docker volume is mounted for storage of and access to user files (maps, heatmaps, metadata).
+1. Solar irradiation
+- Default provider: EO4EU openEO
+- Source: ERA5-Land hourly SSRD
+- Used for radiation / monthly irradiation estimates
 
+2. Cloud / clear-sky proxy
+- Default provider: CDSE STAC (`cdse_stac`)
+- Alternatives supported in principle: `cdse`, `earthsearch`
+- Used for cloud / clear-sky weighting
 
-### openeo_worker directory
-#### Core Runtime files
-1. `worker.py` does the job admin within the container. It...
-  - reads and validates requested job from redis (streams)
-  - creates job directories and updates the db status
-  - calls the job launch and shares the result
-2. `processing.py` fetches and processes the data
-  - sends parallel requests to openEO's APIs
-  - computes scores and generates (heat)maps from the data
-  - writes the (heat)maps, statistics and metadata to the Docker volume
-  - returns paths, stats and metadata for forwarding
-3. `schemas.py` specifies the required data format for jobs
-  - mismatching submissions will be rejected
+3. Terrain
+- Default provider: CDSE DEM
+- Alternative supported in code: `earthsearch`
+- Used for slope/aspect-derived terrain factor
 
-#### Infrastructure files
-4. `redis_streams.py` provides an interface for...
-  - consuming jobs
-  - acknowleding their completion
-  - publishing job results
-5. `db.py` provides a schema for the SQLite database
-  - specifies status transitions 
-  - enables storage all job data
+## Runtime structure
 
-#### Utility files
-6. `openeo_connect.py` simplifies connection to openEO's APIs
+### Container and environment
+- `Dockerfile`
+  - builds the micromamba-based runtime image
+  - installs dependencies from `environment.yml`
+  - sets the container healthcheck
+  - starts `openeo_worker.worker`
 
-7. `util_bbox.py` improves alignment of map and heatmap
+- `environment.yml`
+  - primary environment specification
 
-8. `logging_config.py` enables adjustment of logging level
+- `environment.lock.yml`
+  - locked dependency snapshot for reproducibility
 
-9. `healthcheck.py` enables Docker to check health of service
+### Operational package: `openeo_worker/`
 
-10. `__init__.py` identifies the directory as a package directory
+#### Core runtime
+- `worker.py`
+  - consumes jobs from Redis streams
+  - updates job state in SQLite / Redis
+  - invokes processing
+  - persists `request.json` and `result.json`
 
+- `processing.py`
+  - orchestrates provider fetches
+  - performs reprojection / masking / aggregation
+  - generates artifacts and stats
+  - assembles the result payload returned to the platform
 
-### Test files (to be moved/adjusted)
-1. `solar_processor_hm_slope.py` provides the core functions for a test run of the package functionality
-2. `test_heatmap_generation_parallel_slope_5.py` provides a test wrapper function and utilities
+- `schemas.py`
+  - Pydantic request/result schemas for the worker flow
 
-### TBD: 
-1. openEO initial logins on system setup 
-2. managing secrets: usernames/passwords for subsequent api access
+#### Provider and connection layer
+- `openeo_connect.py`
+  - non-interactive openEO connection helpers using mounted secrets
+
+- `cdse_stac_provider.py`
+  - CDSE STAC / zipper-based cloud-data provider
+  - supports refresh-token auth and password fallback when configured
+
+- `earthsearch_provider.py`
+  - alternative Earth Search provider paths for cloud and terrain
+
+#### Infrastructure helpers
+- `redis_streams.py`
+  - Redis stream/group helper functions
+
+- `db.py`
+  - SQLite job persistence / status transitions
+
+- `healthcheck.py`
+  - container health check (Redis reachability + writable data root)
+
+- `logging_config.py`
+  - runtime logging setup
+
+- `util_bbox.py`
+  - tile-aligned bbox helper for better map/overlay matching
+
+### Processing engine
+- `solar_processor_hm_slope.py`
+  - core processing library used by the worker
+  - handles provider downloads, raster reprojection, solar-potential calculation,
+    statistics, PNG generation, GeoTIFF export, and monthly irradiation logic
+
+## Runtime outputs
+Job outputs are written under the shared data root, typically:
+
+- `/data/users/<user_id>/jobs/<job_id>/request.json`
+- `/data/users/<user_id>/jobs/<job_id>/result.json`
+- `/data/users/<user_id>/jobs/<job_id>/artifacts/...`
+
+Typical generated artifacts include:
+- `heatmap_absolute.png`
+- `overlay_absolute.png`
+- `heatmap_local.png`
+- `overlay_local.png`
+- optional GeoTIFF output when enabled
+
+## Operational notes
+- The worker supports provider switching via environment variables such as:
+  - `PROVIDER_S2`
+  - `PROVIDER_DEM`
+  - `PROVIDER_RAD`
+- The current production path relies on secrets for openEO/CDSE auth.
+- Bootstrap/auth setup is documented separately in `AUTH_SETUP.md` and the top-level project docs.
+
+## Removed legacy structure
+Older standalone scripts and dev/test-only wrappers were removed as the service was consolidated into the operational worker flow.
+This README describes the current deployed structure, not the original prototype layout.
+

@@ -58,7 +58,7 @@ describe('useMapStore', () => {
     });
   });
 
-  describe('resetMap', () => {
+  describe('resetStore', () => {
     it('should reset all state to initial values', () => {
       const { result } = renderHook(() => useMapStore());
       
@@ -76,7 +76,7 @@ describe('useMapStore', () => {
 
       // Reset
       act(() => {
-        result.current.resetMap();
+        result.current.resetStore();
       });
 
       // Verify reset

@@ -5,6 +5,7 @@ import { PolygonDrawer } from './PolygonDrawer';
 import { useMapStore } from '@/stores/useMapStore';
 import type { Polygon } from 'geojson';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 
 /**
  * DrawingToolsWrapper Component
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
  * This handles the SSR boundary and provides the map prop to PolygonDrawer.
  */
 export function DrawingToolsWrapper() {
+  const t = useTranslations('map');
   const { map } = useMapStore();
   const [isReady, setIsReady] = useState(false);
 
@@ -27,8 +29,8 @@ export function DrawingToolsWrapper() {
 
   // Event handlers - can be extended to add toast notifications, etc.
   const handlePolygonComplete = (_polygon: Polygon, areaHectares: number) => {
-    toast.success('Assessment Area Created', {
-      description: `${areaHectares.toFixed(2)} hectares selected.`,
+    toast.success(t('assessmentAreaCreated'), {
+      description: t('hectaresSelected', { area: areaHectares.toFixed(2) }),
     });
   };
 
@@ -37,7 +39,7 @@ export function DrawingToolsWrapper() {
   };
 
   const handlePolygonDelete = () => {
-    toast.info('Assessment Area Removed');
+    toast.info(t('assessmentAreaRemoved'));
   };
 
   // Don't render until map is ready

@@ -674,7 +674,7 @@ class SolarDataProcessor:
         cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
-        Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m²/day).
+        Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m2/day).
         """
 
         import os
@@ -723,15 +723,7 @@ class SolarDataProcessor:
 
             unique_title = f"ERA5-Land SSRD {start_date} to {end_date} [{uuid.uuid4()}]"
             
-## Manually create job via REST API (EO4EU returns non-standard response)
-#            job_data = {
-#                "process": {
-#                    "process_graph": process_graph
-#                },
-#                "title": unique_title,
-#                "description": "Solar radiation data"
-#            }
-
+            ## Manually create job via REST API (EO4EU returns non-standard response)
             def _create_and_recover_job_id(title_value: str) -> str | None:
                 # Create job
                 response_local = self.era5_conn.post(
@@ -906,8 +898,6 @@ class SolarDataProcessor:
             
             # Download the file
             print(f"  Downloading from: {download_url}")
-#            r = requests.get(download_url, stream=True, allow_redirects=True, timeout=300)
-#            r.raise_for_status()
             r = self._http_get_with_retry(
                 download_url,
                 retries=11,
@@ -945,8 +935,6 @@ class SolarDataProcessor:
 
                 if href2:
                     print("  JSON STAC detected; downloading asset:", href2)
-#                    r = requests.get(href2, stream=True, allow_redirects=True, timeout=300)
-#                    r.raise_for_status()
                     r = self._http_get_with_retry(
                         href2,
                         retries=11,
@@ -1001,13 +989,6 @@ class SolarDataProcessor:
                     arr = dst_arr
                     arr = self._nan_box_blur(arr, k=31)
                     arr = self._nan_box_blur(arr, k=31)
-                    # --- NaN-safe blur to hide ERA5 blockiness ---
-                    # nanmask = np.isnan(arr)
-                    # arr_filled = arr.copy()
-                    # arr_filled[nanmask] = np.nanmean(arr)  # or 0.0 if you prefer
-                    # arr_blur = self._box_blur(arr_filled, k=11)
-                    # arr_blur[nanmask] = np.nan
-                    # arr = arr_blur
                 else:
                     arr = src_arr
 
@@ -1023,11 +1004,11 @@ class SolarDataProcessor:
                 except OSError:
                     pass
 
-        # Optional sanity clip (kWh/m²/day)
+        # Optional sanity clip (kWh/m2/day)
         if np.any(~np.isnan(arr)):
             arr = np.clip(arr, 0, 10)
 
-        quality = self._analyze_data_quality(arr, "ERA5-Land SSRD (kWh/m²/day)")
+        quality = self._analyze_data_quality(arr, "ERA5-Land SSRD (kWh/m2/day)")
         return arr, quality, src_transform, src_crs
 
     def _nan_gaussian_blur(self, arr: np.ndarray, sigma: float) -> np.ndarray:
@@ -1348,7 +1329,7 @@ class SolarDataProcessor:
         end_date: str,
     ) -> list[Dict[str, Any]]:
         """
-        Return monthly irradiation H_month for the given range in kWh/m².
+        Return monthly irradiation H_month for the given range in kWh/m2.
         Uses EO4EU radiation monthly chunks with retry waves to reduce transient failures.
   
         Output rows:
@@ -1509,7 +1490,7 @@ class SolarDataProcessor:
 
     def calculate_solar_potential_index(
         self,
-        radiation_proxy: np.ndarray,   # kWh/m²/day from ERA5-Land
+        radiation_proxy: np.ndarray,   # kWh/m2/day from ERA5-Land
         clear_sky_grid: np.ndarray,    # 0-100 % clear from S2
         terrain_factor: np.ndarray     # 0.7-1.2 terrain bonus
     ) -> Tuple[np.ndarray, Dict]:
@@ -1535,7 +1516,7 @@ class SolarDataProcessor:
         solar_potential = np.full_like(radiation_proxy, np.nan, dtype=np.float32)
         
         if not np.any(valid_mask):
-            quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m²/day")
+            quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m2/day")
             return solar_potential, quality
         
         print("  Applying multi-scale blurring...")
@@ -1556,34 +1537,8 @@ class SolarDataProcessor:
         terrain_smooth = self._nan_gaussian_blur(terrain_factor, sigma=2.0)
         print(f"    Terrain blur: sigma=2 (20m)")
         
-##        # ========================================
-##        # Normalize layers to 0-1
-##        # ========================================
-##        
-##        # Radiation: percentile normalization (handles outliers)
-##        valid_rad = rad_smooth[valid_mask]
-##        rad_p2, rad_p98 = np.percentile(valid_rad, [2, 98])
-##        rad_norm = np.clip((rad_smooth - rad_p2) / (rad_p98 - rad_p2 + 1e-9), 0, 1)
-##        
-##        # Clear sky: simple 0-100 to 0-1
-##        clr_norm = np.clip(clr_smooth / 100.0, 0, 1)
-##        
-##        # Terrain: already 0.7-1.2, normalize to 0-1
-##        terrain_norm = np.clip((terrain_smooth - 0.7) / 0.5, 0, 1)
-##        
-##        # ========================================
-##        # Geometric mean combination
-##        # ========================================
-##        
-##        print("  Combining layers with geometric mean...")
-##        solar_potential[valid_mask] = (
-##            rad_norm[valid_mask] ** 0.50 *      # 50%: Smooth radiation
-##            clr_norm[valid_mask] ** 0.30 *      # 30%: Cloud detail
-##            terrain_norm[valid_mask] ** 0.20    # 20%: Terrain sharp
-##        ) * 100.0
-
         # ========================================
-        # Combine layers in kWh/m²/day space
+        # Combine layers in kWh/m2/day space
         # ========================================
 
         # Normalize clear sky to 0–1
@@ -1606,8 +1561,7 @@ class SolarDataProcessor:
         
         solar_potential = self._nan_gaussian_blur(solar_potential, sigma=2.0)
         
-#        quality = self._analyze_data_quality(solar_potential, "Solar Potential Index (3-layer)")
-        quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m²/day (3-layer)")
+        quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m2/day (3-layer)")
         
         return solar_potential, quality
 
@@ -1629,10 +1583,10 @@ class SolarDataProcessor:
         Returns:
             dict with energy estimates
         """
-        # Input is already kWh/m²/day
+        # Input is already kWh/m2/day
         avg_daily_radiation_kwh_m2 = max(float(solar_potential_index), 0.0)
 
-        # Annual radiation (kWh/m²/year)
+        # Annual radiation (kWh/m2/year)
         annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365.0
 
         # Energy production with panel efficiency and system losses
@@ -1662,46 +1616,6 @@ class SolarDataProcessor:
                 "electricity_price_eur_kwh": electricity_price_eur_kwh
             }
         }
-##        # Estimate average daily solar radiation based on index
-##        # Index of 100 ≈ 5.5 kWh/m²/day (excellent location)
-##        # Index of 0 ≈ 2.0 kWh/m²/day (poor location)
-##        avg_daily_radiation_kwh_m2 = 2.0 + (solar_potential_index / 100) * 3.5
-##
-##        # Annual radiation (kWh/m²/year)
-##        annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365
-##
-##        # Energy production with panel efficiency and system losses
-##        annual_production_kwh = (
-##            annual_radiation_kwh_m2 *
-##            panel_area_m2 *
-##            self.PANEL_EFFICIENCY *
-##            self.SYSTEM_LOSSES
-##        )
-##
-##        # Cost estimates (typical residential electricity)
-##        electricity_price_eur_kwh = 0.30  # €0.30/kWh (EU average)
-##        annual_value_eur = annual_production_kwh * electricity_price_eur_kwh
-##
-##        # CO2 savings (EU grid average: 0.3 kg CO2/kWh)
-##        co2_savings_kg = annual_production_kwh * 0.3
-##
-##        return {
-##            "panel_area_m2": panel_area_m2,
-##            "solar_potential_index": solar_potential_index,
-##            "avg_daily_radiation_kwh_m2": round(avg_daily_radiation_kwh_m2, 2),
-##            "annual_radiation_kwh_m2": round(annual_radiation_kwh_m2, 1),
-##            "annual_production_kwh": round(annual_production_kwh, 1),
-##            "daily_production_kwh": round(annual_production_kwh / 365, 2),
-##            "monthly_production_kwh": round(annual_production_kwh / 12, 1),
-##            "annual_value_eur": round(annual_value_eur, 2),
-##            "monthly_value_eur": round(annual_value_eur / 12, 2),
-##            "co2_savings_kg_year": round(co2_savings_kg, 1),
-##            "assumptions": {
-##                "panel_efficiency": f"{self.PANEL_EFFICIENCY*100:.0f}%",
-##                "system_efficiency": f"{self.SYSTEM_LOSSES*100:.0f}%",
-##                "electricity_price_eur_kwh": electricity_price_eur_kwh
-##            }
-##        }
 
     def create_colormap(self):
         """Fixed colormap for solar potential"""
@@ -1752,7 +1666,7 @@ class SolarDataProcessor:
         cmap.set_bad(color="gray", alpha=0.0)
 
         ABS_KWH_MIN = 0.0
-        ABS_KWH_MAX = 8.0  # kWh/m²/day upper bound (very high, clear-sky)
+        ABS_KWH_MAX = 8.0  # kWh/m2/day upper bound (very high, clear-sky)
 
         dst_crs = "EPSG:3857"
 
@@ -1827,7 +1741,6 @@ class SolarDataProcessor:
 
         # Otherwise the cropped data gets stretched to the full grid size.
         if not include_basemap:
-            # dst_transform = transform_from_bounds(bx0, by0, bx1, by1, out_w, out_h)
             out_h, out_w = arr_utm.shape
         # ------------------------------------------------------------
         # (D) Color scale
@@ -1838,12 +1751,9 @@ class SolarDataProcessor:
             if (vmax - vmin) < 5:
                 vmin, vmax = float(valid_src.min()), float(valid_src.max())
             scale_type = f"Local Scale: {vmin:.1f}-{vmax:.1f}"
-#        else:
-#            vmin, vmax = 0, 100
-#            scale_type = "Absolute Scale: 0-100"
         else:
             vmin, vmax = ABS_KWH_MIN, ABS_KWH_MAX
-            scale_type = f"Absolute Scale: {vmin}-{vmax} kWh/m²/day"
+            scale_type = f"Absolute Scale: {vmin}-{vmax} kWh/m2/day"
 
         # ------------------------------------------------------------
         # (E) Warp heatmap into EXACT basemap pixel grid + extent
@@ -1932,14 +1842,14 @@ class SolarDataProcessor:
 
         if include_colorbar:
             cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, shrink=0.8)
-            cbar.set_label("Solar Potential kWh/m²/day", rotation=270, labelpad=25, fontsize=13, weight="bold")
+            cbar.set_label("Solar Potential kWh/m2/day", rotation=270, labelpad=25, fontsize=13, weight="bold")
 
         mean_potential = float(np.nanmean(valid_src))
         energy = self.estimate_energy_production(mean_potential)
         if include_title:
             title_text = (
                 f"Solar Energy Production Potential Heat Map\n"
-                f'Estimated Annual Output: {energy["annual_production_kwh"]:.0f} kWh per m² of solar panels '
+                f'Estimated Annual Output: {energy["annual_production_kwh"]:.0f} kWh per m2 of solar panels '
                 f'(≈ €{energy["annual_value_eur"]:.0f}/year)\n'
                 f"{scale_type} | Sentinel-2"
             )
@@ -2050,7 +1960,7 @@ class SolarDataProcessor:
         ) as dst:
             dst.write(solar_potential_grid.astype(rasterio.float32), 1)
             dst.update_tags(
-                description='Solar Potential (kWh/m²/day) - Sentinel-2 + ERA5',
+                description='Solar Potential (kWh/m2/day) - Sentinel-2 + ERA5',
                 units='kwh_m2_day',
                 data_source='ERA5 + Sentinel-2 + DEM'
             )
@@ -2092,7 +2002,7 @@ class SolarDataProcessor:
             "total_pixels": int(solar_potential_grid.size),
             "coverage_percent": float((total_valid / solar_potential_grid.size) * 100),
             "area_distribution": {
-                # kWh/m²/day bands aligned with the absolute legend range (0..8)
+                # kWh/m2/day bands aligned with the absolute legend range (0..8)
                 "excellent_percent": float(np.sum(valid_data >= 6.0) / total_valid * 100),
                 "good_percent": float(np.sum((valid_data >= 4.0) & (valid_data < 6.0)) / total_valid * 100),
                 "moderate_percent": float(np.sum((valid_data >= 2.0) & (valid_data < 4.0)) / total_valid * 100),
@@ -2100,37 +2010,3 @@ class SolarDataProcessor:
             }
         }
 
-    def generate_recommendation(self, stats: dict, mean_daily_kwh_m2: float) -> str:
-        """Generate recommendation based on stats + physical irradiation."""
-        if stats["mean"] is None:
-            return "Insufficient data - no valid observations in this area/time period"
-
-        mean_index = stats["mean"]
-        coverage = stats["coverage_percent"]
-
-        # Energy estimate from real irradiation
-        energy = self.estimate_energy_production(mean_daily_kwh_m2, panel_area_m2=1.0)
-
-        recommendation = (
-            f"Mean irradiation: {mean_daily_kwh_m2:.2f} kWh/m²/day. "
-            f"Estimated annual production: {energy['annual_production_kwh']:.1f} kWh per m² of solar panels "
-            f"(~€{energy['annual_value_eur']:.0f}/year at €0.30/kWh). "
-        )
-
-        # Keep your index-based qualitative label
-        if mean_index >= 75:
-            recommendation += "Excellent location for solar installation."
-        elif mean_index >= 60:
-            recommendation += "Good location for solar installation."
-        elif mean_index >= 45:
-            recommendation += "Moderate location - feasible with proper planning."
-        else:
-            recommendation += "Below-average location - consider other factors before installing."
-
-        # Confidence note
-        if coverage < 30:
-            recommendation += f" (Low confidence: only {coverage:.0f}% data coverage)"
-        elif coverage < 60:
-            recommendation += f" (Moderate confidence: {coverage:.0f}% data coverage)"
-
-        return recommendation

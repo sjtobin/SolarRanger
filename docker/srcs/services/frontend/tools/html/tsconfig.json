@@ -24,7 +24,9 @@
     ],
     "types": [
       "@testing-library/jest-dom",
-      "jest"
+      "jest",
+      "geojson",
+      "node"
     ],
     "paths": {
       "@/*": [

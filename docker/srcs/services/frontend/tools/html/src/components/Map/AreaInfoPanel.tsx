@@ -5,6 +5,7 @@ import { useMapStore } from '@/stores/useMapStore';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, MapPin, Square, Activity, AlertCircle, RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 /**
  * AreaInfoPanel Component
@@ -13,6 +14,8 @@ import { X, MapPin, Square, Activity, AlertCircle, RefreshCw } from 'lucide-reac
  * Allows user to start analysis on the selected area.
  */
 export function AreaInfoPanel() {
+  const t = useTranslations('map');
+  const tCommon = useTranslations('common');
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
     jobId, jobStatus, setJobId, setJobStatus,
     setDownloadUrl, setOverlayUrls, setOverlayBBox, setLegend, setJobStats } = useMapStore();
@@ -56,6 +59,25 @@ export function AreaInfoPanel() {
     const data = await res.json();
     setJobId(data.job_id);
     setJobStatus(data.status);
+  };
+
+  const handleCancel = async () => {
+    if (!jobId) return;
+    try {
+      await fetch(`/api/jobs/${jobId}`, {
+        method: "DELETE",
+      });
+    } catch (err) {
+      console.error("Failed to cancel job:", err);
+    }
+    setJobId(null);
+    setJobStatus(null);
+    // Also clear any partial results from map
+    setOverlayUrls(null);
+    setDownloadUrl(null);
+    setOverlayBBox(null);
+    setLegend(null);
+    setJobStats(null);
   };
 
   useEffect(() => {
@@ -111,7 +133,7 @@ export function AreaInfoPanel() {
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
           <Square className="w-4 h-4 text-primary" />
-          <h3 className="text-sm font-semibold">Selected Area</h3>
+          <h3 className="text-sm font-semibold">{t('selectedArea')}</h3>
         </div>
         <Button
           variant="ghost"
@@ -128,15 +150,15 @@ export function AreaInfoPanel() {
       <div className="space-y-2 md:space-y-3">
         {/* Area Size */}
         <div className="bg-surface-dark rounded-lg p-2 md:p-3">
-          <p className="text-[10px] md:text-xs text-muted-foreground mb-1">Area Size</p>
+          <p className="text-[10px] md:text-xs text-muted-foreground mb-1">{t('areaSize')}</p>
           <div className="flex items-baseline gap-2">
             <span className="text-xl md:text-2xl font-bold text-primary">
               {selectedAreaHectares.toFixed(2)}
             </span>
-            <span className="text-xs md:text-sm text-muted-foreground">hectares</span>
+            <span className="text-xs md:text-sm text-muted-foreground">{t('hectares')}</span>
           </div>
           <p className="text-[10px] md:text-xs text-muted-foreground mt-0.5">
-            ({areaAcres.toFixed(2)} acres)
+            ({areaAcres.toFixed(2)} {t('acres')})
           </p>
           {jobStatus && (
             <p className={`text-xs mt-1 font-medium ${
@@ -144,7 +166,7 @@ export function AreaInfoPanel() {
               jobStatus === 'FAILED' ? 'text-destructive' :
               'text-muted-foreground'
             }`}>
-              Job status: {jobStatus}
+              {t('jobStatus', { status: jobStatus })}
             </p>
           )}
         </div>
@@ -154,11 +176,11 @@ export function AreaInfoPanel() {
           <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-2 md:p-3 flex flex-col gap-2">
             <div className="flex items-center gap-2 text-destructive">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <p className="text-xs font-medium">Analysis failed. Please try again.</p>
+              <p className="text-xs font-medium">{t('analysisFailed')}</p>
             </div>
             <Button variant="outline" size="sm" className="w-full" onClick={runAnalysis}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              Retry
+              {t('retry')}
             </Button>
           </div>
         )}
@@ -171,7 +193,7 @@ export function AreaInfoPanel() {
               {centerLat.toFixed(4)}, {centerLng.toFixed(4)}
             </span>
           </div>
-          <span>{coords.length - 1} pts</span>
+          <span>{coords.length - 1} {t('pts')}</span>
         </div>
 
         {/* Analyze Button */}
@@ -183,8 +205,21 @@ export function AreaInfoPanel() {
           disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
         >
           <Activity className="mr-2 h-4 w-4" />
-          {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? 'Analyzing...' : 'Analyze Solar Potential'}
+          {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? t('analyzing') : t('analyzeSolarPotential')}
         </Button>
+
+        {/* Cancel Button */}
+        {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (
+          <Button
+            className="w-full mt-2"
+            variant="outline"
+            size="sm"
+            onClick={handleCancel}
+          >
+            <X className="mr-2 h-4 w-4" />
+            {tCommon('cancel')}
+          </Button>
+        )}
       </div>
     </Card>
   );

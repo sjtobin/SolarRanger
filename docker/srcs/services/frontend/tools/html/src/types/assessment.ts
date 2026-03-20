@@ -99,6 +99,7 @@ export interface SavedAssessment {
   paybackYears: number;
   co2SavingsTons: number;
   monthlyData?: MonthlyData[];
+  polygon?: Polygon;
 }
 
 /**
@@ -115,6 +116,7 @@ export interface CreateAssessmentInput {
   paybackYears?: number;
   co2SavingsTons?: number;
   monthlyData?: MonthlyData[];
+  polygon?: Polygon;
 }
 
 /**

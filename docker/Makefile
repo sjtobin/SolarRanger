@@ -21,6 +21,8 @@ BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
 BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
 
+COMPOSE_WORKERS ?= 2
+
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
 TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service
@@ -31,40 +33,66 @@ TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid accoun
 help:
 	@echo "SolarScout Operations"
 	@echo ""
-	@echo "Shared Setup:"
-	@echo "  make build              Build all images from Dockerfiles --no-cache"
-	@echo "  make build-fast         Build all images from Dockerfiles (using cache)"
+	@echo "Parameters:"
+	@echo "  SERVICE=name           Target service for logs/restart (default: $(SERVICE))"
+	@echo "  COMPOSE_WORKERS=n      Number of compose openeo-worker replicas (default: $(COMPOSE_WORKERS))"
+	@echo "  JOB_ID=id              Include job endpoint checks in health"
+	@echo "  BASE_URL=url           Base URL for health checks (default: $(BASE_URL))"
+	@echo "  FORCE=1                Skip interactive confirmation for nuke"
+	@echo ""
+	@echo "Build & Setup:"
+	@echo "  make build                        Build all images with --no-cache"
+	@echo "  make build-fast                   Build all images using cache"
+	@echo "  make check-env                    Verify $(ENV_FILE) exists"
+	@echo "  make certs-if-missing             Generate missing TLS certs"
+	@echo "  make certs-all                    Regenerate all service certs"
+	@echo "  make init                         Initialize Docker swarm if needed"
+	@echo "  make ensure-stack-networks        Create required overlay networks"
+	@echo ""
+	@echo "Local Secrets & Bootstrap:"
+	@echo "  make check-local-secrets          Verify required local token files"
+	@echo "  make bootstrap-if-missing         Run token bootstraps only when absent"
+	@echo "  make bootstrap                    Run both stack token bootstraps"
+	@echo "  make bootstrap-eo4eu              Interactive EO4EU bootstrap (stack path)"
+	@echo "  make bootstrap-cdse               Interactive CDSE bootstrap (stack path)"
+	@echo "  make compose-bootstrap            Run both compose bootstrap services"
+	@echo "  make compose-bootstrap-eo4eu      EO4EU bootstrap via compose profile"
+	@echo "  make compose-bootstrap-cdse       CDSE bootstrap via compose profile"
+	@echo "  make secrets                      Upsert all swarm secrets from local files"
+	@echo "  make secrets-eo4eu                Upsert EO4EU swarm secret only"
+	@echo "  make secrets-cdse                 Upsert CDSE swarm secret only"
+	@echo "  make secrets-cdse-zipper          Upsert CDSE zipper refresh-token secret only"
 	@echo ""
 	@echo "Compose (single-host):"
-	@echo "  make compose-bootstrap                Run both compose bootstrap services"
-	@echo "  [make compose-bootstrap-eo4eu          Run EO4EU bootstrap profile service]"
-	@echo "  [make compose-bootstrap-cdse           Run CDSE bootstrap profile service]"
-	@echo "  make compose-up                       Start compose services"
-	@echo "  make compose-down                     Stop compose services"
-	@echo "  make compose-to-stack-switch          Stop compose and deploy stack (no rebuild)"
-	@echo "  make compose-ps                       Show compose services"
-	@echo "  make compose-logs SERVICE=name        Follow compose logs"
-	@echo "  make compose-restart SERVICE=name     Restart one compose service"
+	@echo "  make compose-up                   Start compose services with $(COMPOSE_WORKERS) openeo-worker replicas"
+	@echo "  make compose-down                 Stop compose services and remove orphans (keep volumes)"
+	@echo "  make compose-down-volumes         Stop compose services, remove orphans, and remove volumes"
+	@echo "  make compose-ps                   Show compose services"
+	@echo "  make compose-logs SERVICE=name    Follow compose logs for one service"
+	@echo "  make compose-restart SERVICE=name Restart one compose service"
+	@echo "  make compose-to-stack-switch      Stop compose and deploy stack (no rebuild)"
 	@echo ""
-	@echo "Swarm/Stack:"
-	@echo "  make deploy             Full deploy (build + bootstrap-if-missing + secrets + stack)"
-	@echo "  make stack-up           Init swarm, upsert secrets, deploy stack"
-	@echo "  make stack-down         Remove stack"
-	@echo "  make stack-to-compose-switch          Remove stack and start compose (no rebuild)"
-	@echo "  make stack-ps           Show stack services"
-	@echo "  make stack-logs SERVICE=name   Follow stack service logs (default: nginx)"
-	@echo "  make stack-restart SERVICE=x   Force restart a stack service"
-	@echo "  make bootstrap          Run both stack bootstraps"
-	@echo "  [make bootstrap-eo4eu    Interactive EO4EU token bootstrap (stack path)]"
-	@echo "  [make bootstrap-cdse     Interactive CDSE token bootstrap (stack path)]"
+	@echo "Swarm / Stack:"
+	@echo "  make deploy                       Full deploy (checks env, builds, bootstraps missing tokens, upserts secrets, deploys stack)"
+	@echo "  make swarm-deploy                 Deploy the stack using $(STACK_FILE)"
+	@echo "  make stack-up                     Check env, init swarm, ensure networks, build-fast, upsert secrets, deploy"
+	@echo "  make stack-down                   Remove stack and stack-owned networks"
+	@echo "  make stack-ps                     Show stack services"
+	@echo "  make stack-logs SERVICE=name      Follow stack service logs"
+	@echo "  make stack-restart SERVICE=name   Force restart one stack service"
+	@echo "  make stack-to-compose-switch      Remove stack and start compose (no rebuild)"
+	@echo ""
+	@echo "Diagnostics & Audit:"
+	@echo "  make health                       Stack, container, and endpoint checks"
+	@echo "  make health JOB_ID=id             Include /api/jobs/<id> checks"
+	@echo "  make audit                        Compose vs stack parity audit"
+	@echo ""
+	@echo "Cleanup & Reset:"
+	@echo "  make reset                        Stop running services and remove local tokens/secrets"
+	@echo "  make nuke                         Remove compose+stack resources, secrets, and volumes"
 	@echo ""
 	@echo "Compatibility aliases:"
-	@echo "  make up|down|ps|logs|restart    -> stack-up|stack-down|stack-ps|stack-logs|stack-restart"
-	@echo ""
-	@echo "Diagnostics:"
-	@echo "  make health             Stack, container, and endpoint checks"
-	@echo "  make health JOB_ID=id   Also check a specific job + results endpoint"
-	@echo "  make audit              Compose vs Stack parity audit (services/env/volumes/secrets)"
+	@echo "  make up|down|ps|logs|restart      Alias to stack-up|stack-down|stack-ps|stack-logs|stack-restart"
 
 
 # SETUP COMMANDS
@@ -126,7 +154,7 @@ bootstrap-if-missing:
 .PHONY: ca-cert
 ca-cert:
 	@mkdir -p $(CA_DIR)
-	openssl genrsa -out $(CA_DIR)/ca.key 2048 # CHANGE TO 4096 IN PRODUCTION!!!!!
+	openssl genrsa -out $(CA_DIR)/ca.key 4096
 	openssl req -x509 -new -nodes -key $(CA_DIR)/ca.key -sha256 -days 3650 \
 		-out $(CA_DIR)/ca.crt \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=InternalCA"
@@ -137,7 +165,7 @@ define GEN_SERVICE_CERT
 .PHONY: cert-$(1)
 cert-$(1): ca-cert
 	@mkdir -p $(CERTS_ROOT)/$(1)
-	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 2048 ## CHANGE TO 4096 IN PRODUCTION!!!!! 
+	openssl genrsa -out $(CERTS_ROOT)/$(1)/tls.key 4096
 	openssl req -new -key $(CERTS_ROOT)/$(1)/tls.key -out $(CERTS_ROOT)/$(1)/tls.csr \
 		-subj "/C=XX/ST=Internal/L=Internal/O=SolarScout/CN=$(1)" \
 		-addext "subjectAltName=DNS:$(1),DNS:localhost,IP:127.0.0.1"
@@ -178,7 +206,7 @@ certs-if-missing:
 # Compose workflow
 .PHONY: compose-up
 compose-up: check-env certs-if-missing
-	@docker compose -f $(COMPOSE_FILE) up -d
+	@docker compose -f $(COMPOSE_FILE) up -d --scale openeo-worker=$(COMPOSE_WORKERS)
 
 .PHONY: compose-down
 compose-down:

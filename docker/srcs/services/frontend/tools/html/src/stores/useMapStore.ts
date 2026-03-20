@@ -28,7 +28,7 @@ interface MapState {
   // Actions
   setMap: (map: MapboxMap | null) => void;
   setSelectedPolygon: (polygon: Polygon | null, areaHectares?: number) => void;
-  resetMap: () => void;
+  resetStore: () => void;
   setJobId: (jobId: string | null) => void;
   setJobStatus: (jobStatus: string | null) => void;
   setDownloadUrl: (downloadUrl: string | null) => void;
@@ -90,5 +90,5 @@ export const useMapStore = create<MapState>((set) => ({
   setLegend: (legend) => set({ legend }),
   setJobStats: (jobStats) => set({ jobStats }),
 
-  resetMap: () => set(initialState),
+  resetStore: () => set(initialState),
 }));

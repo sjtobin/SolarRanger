@@ -4,8 +4,8 @@ services:
     image: srcs-nginx:0.7.0
     container_name: nginx
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
+      - "8443:443"
     depends_on:
       - frontend
       - backend
@@ -29,7 +29,6 @@ services:
       REDIS_SSL: "${REDIS_SSL:-true}"
       REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
-      DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
       CHATBOT_URL: "http://chat-bot:3232"
     volumes:
       - ./certs/backend:/certs:ro
@@ -43,7 +42,7 @@ services:
   openeo-worker:
     build: ./services/openeo-data-service
     image: openeo-data-service:0.7.0
-    container_name: openeo-worker
+#    container_name: openeo-worker # no name if to be scaled up
     user: "0:0"
     working_dir: /app
     environment:
@@ -93,7 +92,7 @@ services:
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
-    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force" ]
     environment:
@@ -121,7 +120,7 @@ services:
   openeo-bootstrap-cdse:
     image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-cdse
-    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force" ]
     environment:

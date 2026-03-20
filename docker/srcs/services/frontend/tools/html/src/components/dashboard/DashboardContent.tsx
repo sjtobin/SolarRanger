@@ -54,7 +54,7 @@ export function DashboardContent() {
   const [hasSavedAssessments, setHasSavedAssessments] = useState<boolean>(false);
   const [savedData, setSavedData] = useState<DashboardData | null>(null);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const { jobStats, selectedAreaHectares, selectedPolygon } = useMapStore();
+  const { jobStats, selectedAreaHectares, selectedPolygon, setSelectedPolygon } = useMapStore();
 
   useEffect(() => {
     async function loadDashboard() {
@@ -80,6 +80,11 @@ export function DashboardContent() {
               }
             });
             setLocation({ lat: assessment.centerLat, lng: assessment.centerLng });
+            
+            // Restore polygon and area to map store if present
+            if (assessment.polygon) {
+              setSelectedPolygon(assessment.polygon, assessment.areaHectares);
+            }
           }
         }
 

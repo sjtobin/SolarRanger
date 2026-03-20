@@ -4,9 +4,12 @@ import { useEffect } from "react";
 import mapboxgl from "mapbox-gl";
 import MapboxGeocoder from "@mapbox/mapbox-gl-geocoder";
 import { useMapStore } from "@/stores/useMapStore";
+import { useTranslations } from "next-intl";
 
 export default function MapControls() {
   const { map } = useMapStore();
+  const t = useTranslations('map');
+  const searchCityTxt = t('searchCity');
 
   useEffect(() => {
     if (!map) return;
@@ -20,7 +23,7 @@ export default function MapControls() {
             mapboxgl: mapboxgl as any,
             countries: 'de', // Limit to Germany
             marker: true,
-            placeholder: 'Search city...',
+            placeholder: searchCityTxt,
         });
         
         map.addControl(geocoder, "top-left");
@@ -70,7 +73,15 @@ export default function MapControls() {
         map.addControl(scale, "bottom-right");
     }
 
-  }, [map]);
+  }, [map]); // Add control only once
+
+  // Update placeholder text dynamically when locale changes
+  useEffect(() => {
+    const geocoderInput = document.querySelector('.mapboxgl-ctrl-geocoder input') as HTMLInputElement;
+    if (geocoderInput) {
+      geocoderInput.placeholder = searchCityTxt;
+    }
+  }, [searchCityTxt]);
 
   return null; // This component handles side effects on the map instance
 }

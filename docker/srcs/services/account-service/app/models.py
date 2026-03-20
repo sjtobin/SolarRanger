@@ -51,6 +51,7 @@ class Assessment(Base):
 	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
 	monthlyData = Column(JSON, nullable=True)
+	polygon = Column(JSON, nullable=True)
 
 	user = relationship("User", back_populates="assessments")
 

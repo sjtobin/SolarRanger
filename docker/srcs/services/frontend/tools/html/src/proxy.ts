@@ -82,16 +82,16 @@ export default function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Scenario 2: Authenticated user trying to access auth routes (login/register)
-  // Exception: /auth/2fa/* routes need authenticated access (setup requires login)
-  const is2FARoute = /\/auth\/2fa\//.test(pathname);
-  if (isAuthRoute && hasValidToken && !is2FARoute) {
-    const localeMatch = pathname.match(/^\/(en|de|fr)\//);
-    const locale = localeMatch ? localeMatch[1] : 'en';
-    
-    // Redirect to dashboard
-    return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
-  }
+  // // Scenario 2: Authenticated user trying to access auth routes (login/register)
+  // // Exception: /auth/2fa/* routes need authenticated access (setup requires login)
+  // const is2FARoute = /\/auth\/2fa\//.test(pathname);
+  // if (isAuthRoute && hasValidToken && !is2FARoute) {
+  //   const localeMatch = pathname.match(/^\/(en|de|fr)\//);
+  //   const locale = localeMatch ? localeMatch[1] : 'en';
+  //   
+  //   // Redirect to dashboard
+  //   return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+  // }
 
   // Handle cookie consent status
   const consentCookie = request.cookies.get('cookie_consent');
