@@ -160,7 +160,7 @@ export function LoginForm() {
         </div>
 
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center">
           <div className="flex items-center space-x-2">
             <Controller
               control={control}
@@ -180,12 +180,6 @@ export function LoginForm() {
               {t('rememberMe')}
             </Label>
           </div>
-          <Link
-            href="#"
-            className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
-          >
-            {t('forgotPassword')}
-          </Link>
         </div>
 
         <Button
