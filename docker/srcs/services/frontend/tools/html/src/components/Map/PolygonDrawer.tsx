@@ -379,7 +379,15 @@ export function PolygonDrawer({
     // Handle draw.delete event
     const handleDrawDelete = () => {
       // Clear from store
-      useMapStore.getState().setSelectedPolygon(null);
+      const store = useMapStore.getState();
+      store.setSelectedPolygon(null);
+      store.setOverlayBBox(null);
+      store.setLegend(null);
+      store.setOverlayUrls(null);
+      store.setDownloadUrl(null);
+      store.setJobId(null);
+      store.setJobStatus(null);
+      store.setJobStats(null);
 
       // Call callback using ref
       onPolygonDeleteRef.current?.();

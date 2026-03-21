@@ -100,6 +100,10 @@ export interface SavedAssessment {
   co2SavingsTons: number;
   monthlyData?: MonthlyData[];
   polygon?: Polygon;
+  overlayUrls?: { local: string | null; absolute: string | null } | null;
+  overlayBBox?: { west: number; south: number; east: number; north: number } | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  legend?: any | null;
 }
 
 /**
@@ -117,6 +121,10 @@ export interface CreateAssessmentInput {
   co2SavingsTons?: number;
   monthlyData?: MonthlyData[];
   polygon?: Polygon;
+  overlayUrls?: { local: string | null; absolute: string | null } | null;
+  overlayBBox?: { west: number; south: number; east: number; north: number } | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  legend?: any | null;
 }
 
 /**

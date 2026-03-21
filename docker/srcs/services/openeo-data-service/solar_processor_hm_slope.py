@@ -698,7 +698,7 @@ class SolarDataProcessor:
             },
             temporal_extent=[start_date, end_date],
             bands=[band],
-            fetch_metadata=False,
+            fetch_metadata=False
         )
 
         ssrd = cube.band(band)

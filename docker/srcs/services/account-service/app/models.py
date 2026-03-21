@@ -52,6 +52,9 @@ class Assessment(Base):
 	updatedAt = Column(DateTime(timezone=True), default=None, onupdate=lambda: datetime.now(timezone.utc), nullable=True)
 	monthlyData = Column(JSON, nullable=True)
 	polygon = Column(JSON, nullable=True)
+	overlayUrls = Column(JSON, nullable=True)
+	overlayBBox = Column(JSON, nullable=True)
+	legend = Column(JSON, nullable=True)
 
 	user = relationship("User", back_populates="assessments")
 

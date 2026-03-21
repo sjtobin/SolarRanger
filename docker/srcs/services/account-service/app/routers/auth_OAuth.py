@@ -21,7 +21,7 @@ GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
-FRONTEND_URL = os.getenv("FRONTEND_URL", "https://localhost")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://127.0.0.1:8443")
 
 @router.get("/google")
 def oauth_google_login(redirect_uri: str = FRONTEND_URL):
