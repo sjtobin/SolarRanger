@@ -14,7 +14,10 @@
     "search": "Search",
     "logout": "Sign Out",
     "backToMap": "Back to Map",
-    "loadingAnalytics": "Loading analytics..."
+    "loadingAnalytics": "Loading analytics...",
+    "saveMode": "Save Mode",
+    "analyze": "Analyze",
+    "analyzing": "Analyzing..."
   },
   "nav": {
     "map": "Map",

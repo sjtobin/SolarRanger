@@ -222,7 +222,7 @@ export function AreaInfoPanel() {
             disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
           >
             <Activity className="mr-2 h-4 w-4" />
-            {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? 'Analyzing...' : 'Analyze'}
+            {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? tCommon('analyzing') : tCommon('analyze')}
           </Button>
           <Button
             className="flex-1"
@@ -232,7 +232,7 @@ export function AreaInfoPanel() {
             disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
           >
             <Activity className="mr-2 h-4 w-4" />
-            Save Mode
+            {tCommon('saveMode')}
           </Button>
         </div>
         {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (
