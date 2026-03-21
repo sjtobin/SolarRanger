@@ -73,6 +73,9 @@ class AssessmentCreate(BaseModel):
 	co2SavingsTons: float
 	monthlyData: Optional[List[dict]] = None
 	polygon: Optional[dict] = None
+	overlayUrls: Optional[dict] = None
+	overlayBBox: Optional[dict] = None
+	legend: Optional[dict] = None
 
 class AssessmentResponse(BaseModel):
 	id: UUID
@@ -90,6 +93,9 @@ class AssessmentResponse(BaseModel):
 	updatedAt: Optional[datetime]
 	monthlyData: Optional[List[dict]] = None
 	polygon: Optional[dict] = None
+	overlayUrls: Optional[dict] = None
+	overlayBBox: Optional[dict] = None
+	legend: Optional[dict] = None
 
 	model_config = {
 		"from_attributes": True
