@@ -234,19 +234,18 @@ export function AreaInfoPanel() {
             <Activity className="mr-2 h-4 w-4" />
             Save Mode
           </Button>
-          {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (
-            <Button
-              className="w-full mt-2"
-              variant="outline"
-              size="sm"
-              onClick={handleCancel}
-            >
-              <X className="mr-2 h-4 w-4" />
-              {tCommon('cancel')}
-            </Button>
-          )}
         </div>
-
+        {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (
+          <Button
+            className="w-full mt-2"
+            variant="outline"
+            size="sm"
+            onClick={handleCancel}
+          >
+            <X className="mr-2 h-4 w-4" />
+            {tCommon('cancel')}
+          </Button>
+        )}
       </div>
     </Card>
   );
