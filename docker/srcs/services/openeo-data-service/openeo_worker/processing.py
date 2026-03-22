@@ -58,7 +58,8 @@ def _build_cancel_checker(job_id: str):
 
     def _is_cancelled() -> bool:
         try:
-            return r.hget(f"job:{job_id}", "status") == "CANCELLED"
+            status = r.hget(f"job:{job_id}", "status")
+            return status in {"CANCELLING", "CANCELLED"}
         except Exception as exc:
             logger.warning("Cancel check failed for job_id=%s: %s", job_id, exc)
             return False
@@ -130,9 +131,13 @@ def _fetch_terrain(
     *,
     processor: SolarDataProcessor,
     bbox_fetch_4326: Tuple[float, float, float, float],
+    is_cancelled,
 ):
     if PROVIDER_DEM == "cdse":
-        return processor.get_terrain_factor_raw(bbox_fetch_4326)
+        return processor.get_terrain_factor_raw(
+            bbox_fetch_4326,
+            cancel_checker=is_cancelled,
+        )
     if PROVIDER_DEM == "earthsearch":
         return fetch_terrain_factor_raw_earthsearch(
             processor=processor,
@@ -208,6 +213,7 @@ def run_solar_potential_job(
         return _fetch_terrain(
             processor=processor,
             bbox_fetch_4326=bbox_fetch_4326,
+            is_cancelled=is_cancelled,
         )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=fetch_concurrency) as ex:
@@ -481,6 +487,7 @@ def run_solar_potential_job(
         bbox_fetch_4326=bbox_fetch_4326,
         start_date=start_date,
         end_date=end_date,
+        cancel_checker=is_cancelled,
     )  # expected: List[{"month":"YYYY-MM","h_kwh_m2":...}]
 
     monthly_rows: List[Dict[str, Any]] = []

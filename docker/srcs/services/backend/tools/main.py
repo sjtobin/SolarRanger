@@ -459,13 +459,24 @@ def cancel_job(job_id: str, request: Request):
     if data.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
 
-    now = str(time.time())
-    r.hset(f"job:{job_id}", {
-        "status": "CANCELLED",
-        "updated_at": now,
-    })
+    logger.info("Cancel requested job_id=%s", job_id)
 
-    return {"job_id": job_id, "status": "CANCELLED"}
+    now = str(time.time())
+    r.hset(
+        f"job:{job_id}", 
+        mapping={
+            "status": "CANCELLING",
+            "updated_at": now,
+        },
+    )
+
+    logger.info(
+        "Cancel persisted job_id=%s status=%s",
+        job_id,
+        r.hget(f"job:{job_id}", "status"),
+    )
+
+    return {"job_id": job_id, "status": "CANCELLING"}
 
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< CREATE DELETE JOB
 
