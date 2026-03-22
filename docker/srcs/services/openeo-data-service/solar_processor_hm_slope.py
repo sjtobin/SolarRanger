@@ -18,6 +18,8 @@ import calendar
 import random
 import requests
 import contextily as ctx
+import heapq
+import concurrent.futures
 
 from PIL import Image
 from pathlib import Path
@@ -150,11 +152,13 @@ class SolarDataProcessor:
 
         return quality
 
-    def _download_with_retry(self, result_cube, target_path: str, *, retries: int = 3, base_delay: float = 2.0) -> None:
+    def _download_with_retry(self, result_cube, target_path: str, *, retries: int = 3, base_delay: float = 2.0, cancel_checker=None) -> None:
         """
         Download with retry for transient openEO backend errors.
         """
         for attempt in range(1, retries + 1):
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             try:
                 result_cube.download(target_path)
                 return
@@ -162,19 +166,27 @@ class SolarDataProcessor:
                 msg = str(e)
                 if "SparkContext was shut down" in msg or "[500]" in msg:
                     if attempt < retries:
-                        time.sleep(base_delay * attempt)
+                        if cancel_checker and cancel_checker():
+                            raise RuntimeError("Job cancelled by user")
+                        self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                         continue
                 raise
 
-    def _sleep_backoff(self, attempt: int, base_delay: float) -> None:
+    def _sleep_backoff(self, attempt: int, base_delay: float, cancel_checker=None) -> None:
+        if cancel_checker and cancel_checker():
+            raise RuntimeError("Job cancelled by user")
         time.sleep(base_delay * attempt + random.random())
+        if cancel_checker and cancel_checker():
+            raise RuntimeError("Job cancelled by user")
 
-    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, **kwargs):
+    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, cancel_checker=None, **kwargs):
         """
         Retry wrapper for openEO calls (connect/load/post/get).
         Retries on transient server/network errors only.
         """
         for attempt in range(1, retries + 1):
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             try:
                 return fn(*args, **kwargs)
             except OpenEoApiError as e:
@@ -182,34 +194,37 @@ class SolarDataProcessor:
                 if ("SparkContext was shut down" in msg or "LoadStacFailure" in msg or "[500]" in msg or "[502]" in msg or
                     "[503]" in msg or "[504]" in msg):
                     if attempt < retries:
-                        self._sleep_backoff(attempt, base_delay)
+                        self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                         continue
                 raise
             except RequestException as e:
                 # network timeouts / DNS / connection resets
                 if attempt < retries:
-                    self._sleep_backoff(attempt, base_delay)
+                    self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                     continue
                 raise
 
-    def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, **kwargs):
+    def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, cancel_checker=None, **kwargs):
         """
         Retry wrapper for raw HTTP downloads (STAC links, assets).
         """
         for attempt in range(1, retries + 1):
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             try:
                 r = requests.get(url, **kwargs)
                 r.raise_for_status()
                 return r
             except RequestException:
                 if attempt < retries:
-                    self._sleep_backoff(attempt, base_delay)
+                    self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                     continue
                 raise
 
     def get_terrain_factor_raw(
         self,
-        bbox: Tuple[float, float, float, float]
+        bbox: Tuple[float, float, float, float],
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict, Any, Any]:
         """
         Fetch raw DEM data (to be reprojected later)
@@ -231,7 +246,8 @@ class SolarDataProcessor:
                     "east": bbox[2],
                     "north": bbox[3],
                     "crs": "EPSG:4326"
-                }
+                },
+                cancel_checker=cancel_checker
             )
             print(f"  ✓ Found DEM collection: COPERNICUS_30")
         except Exception as e:
@@ -245,7 +261,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0, cancel_checker=cancel_checker)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -278,7 +294,8 @@ class SolarDataProcessor:
         bbox: Tuple[float, float, float, float],
         target_shape: Tuple[int, int],
         target_transform,
-        target_crs
+        target_crs,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
         Calculate terrain factor (slope/aspect bonus) from Copernicus DEM
@@ -311,7 +328,8 @@ class SolarDataProcessor:
                         "north": bbox[3],
                         "crs": "EPSG:4326"
                     },
-                    bands=["DEM"]  # or ["elevation"] depending on collection
+                    bands=["DEM"],  # or ["elevation"] depending on collection
+                    cancel_checker=cancel_checker
                 )
                 print(f"  ✓ Found DEM collection: {collection_name}")
                 break
@@ -332,7 +350,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0, cancel_checker=cancel_checker)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -482,7 +500,8 @@ class SolarDataProcessor:
         title: str,
         timeout_s: int = 120,
         poll_s: int = 2,
-        max_scan: int = 1000
+        max_scan: int = 250,
+        cancel_checker=None,
     ) -> Optional[str]:
         """
         Workaround for broken POST /jobs responses (201 without Location/OpenEO-Identifier).
@@ -511,6 +530,15 @@ class SolarDataProcessor:
         while time.time() - t0 < timeout_s:
             attempt += 1
             elapsed = time.time() - t0
+            cancelled_now = bool(cancel_checker and cancel_checker())
+            self.logger.info(
+                "recover-by-title cancel-check attempt=%d cancelled=%s title=%r",
+                attempt,
+                cancelled_now,
+                title,
+            )
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
 
             try:
                 jobs = self.era5_conn.list_jobs()
@@ -528,21 +556,25 @@ class SolarDataProcessor:
                 )
 
             total = len(jobs_iter)
-            scanned = min(total, max_scan)
-            jobs_scan = jobs_iter[:scanned]
-          
+            sampled = min(total, max_scan)
+            jobs_sample = jobs_iter[:sampled]
+            jobs_exact_scan = jobs_iter
+  
             self.logger.info(
-                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d scanned=%d title=%r",
+                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d sample=%d exact_scan=%d title=%r",
                 attempt,
                 elapsed,
                 total,
-                scanned,
+                sampled,
+                len(jobs_exact_scan),
                 title,
             )
           
             # Keep noisy sampling at DEBUG level only.
             if self.logger.isEnabledFor(logging.DEBUG):
-                for idx, j in enumerate(jobs_scan[:3]):
+                for idx, j in enumerate(jobs_sample[:3]):
+                    if cancel_checker and cancel_checker():
+                        raise RuntimeError("Job cancelled by user")
                     self.logger.debug(
                         "list_jobs sample attempt=%d idx=%d id=%r title=%r created=%r status=%r",
                         attempt,
@@ -554,15 +586,19 @@ class SolarDataProcessor:
                     )
           
             # Pass 1: exact-title match over full scan
-            for j in jobs_scan:
+            for idx, j in enumerate(jobs_exact_scan):
+                if cancel_checker and cancel_checker():
+                    raise RuntimeError("Job cancelled by user")
                 jid = j.get("id")
                 jtitle = j.get("title")
                 if jtitle == title and jid:
                     self.logger.info(
-                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s",
+                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s idx=%d total_jobs=%d",
                         attempt,
                         elapsed,
                         jid,
+                        idx,
+                        total,
                     )
                     print("  Recovered job id from list_jobs():", jid)
                     return jid
@@ -571,7 +607,9 @@ class SolarDataProcessor:
             allow_prefix_fallback = os.getenv("OPENEO_LIST_JOBS_PREFIX_FALLBACK", "0").strip().lower() in {"1", "true", "yes"}
             if allow_prefix_fallback:
                 fallback_candidates: list[tuple[float, str, str]] = []  # (created_ts, id, title)
-                for j in jobs_scan:
+                for j in jobs_sample:
+                    if cancel_checker and cancel_checker():
+                        raise RuntimeError("Job cancelled by user")
                     jid = j.get("id")
                     jtitle = j.get("title")
                     if isinstance(jtitle, str) and isinstance(jid, str) and jtitle.startswith(title_prefix):
@@ -597,7 +635,11 @@ class SolarDataProcessor:
 
             # Backoff polling cadence: 2s,2s,4s,4s,8s... capped at 10s
             sleep_s = min(10.0, float(poll_s) * (2 ** ((attempt - 1) // 2)))
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             time.sleep(sleep_s)
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
 
         self.logger.warning(
             "list_jobs recovery timeout after %.1fs polls=%d title=%r; doing final one-shot list_jobs()",
@@ -605,6 +647,9 @@ class SolarDataProcessor:
             attempt,
             title,
         )
+
+        if cancel_checker and cancel_checker():
+            raise RuntimeError("Job cancelled by user")
 
         # Final one-shot poll before giving up
         try:
@@ -614,10 +659,15 @@ class SolarDataProcessor:
             self.logger.warning("final list_jobs poll failed err=%s", repr(e))
             return None
 
-        for j in jobs_iter:
+        for idx, j in enumerate(jobs_iter):
             if j.get("title") == title and j.get("id"):
                 jid = j["id"]
-                self.logger.warning("Recovered job id on final poll id=%s", jid)
+                self.logger.warning(
+                    "Recovered job id on final poll id=%s idx=%d total_jobs=%d",
+                    jid,
+                    idx,
+                    len(jobs_iter),
+                )
                 return jid
 
         return None
@@ -698,7 +748,8 @@ class SolarDataProcessor:
             },
             temporal_extent=[start_date, end_date],
             bands=[band],
-            fetch_metadata=False
+            fetch_metadata=False,
+            cancel_checker=cancel_checker
         )
 
         ssrd = cube.band(band)
@@ -758,7 +809,7 @@ class SolarDataProcessor:
                 # Fallback by title via list_jobs
                 if not jid:
                     print("  No job id in create response. Recovering via list_jobs()...")
-                    jid = self._recover_job_id_by_title(title_value, timeout_s=120, poll_s=2)
+                    jid = self._recover_job_id_by_title(title_value, timeout_s=120, poll_s=2, cancel_checker=cancel_checker)
 
                 return jid
 
@@ -812,6 +863,7 @@ class SolarDataProcessor:
                     f"get:/jobs/{job_id}",
                     self.era5_conn.get,
                     f"/jobs/{job_id}",
+                    cancel_checker=cancel_checker,
                 )
                 status_data = status_resp.json()
                 status = status_data.get('status')
@@ -840,6 +892,7 @@ class SolarDataProcessor:
                 f"get:/jobs/{job_id}/results",
                 self.era5_conn.get,
                 f"/jobs/{job_id}/results",
+                cancel_checker=cancel_checker,
             )
             results = results_resp.json()
 
@@ -906,6 +959,7 @@ class SolarDataProcessor:
                 stream=True,
                 allow_redirects=True,
                 timeout=300,
+                cancel_checker=cancel_checker
             )
 
 
@@ -943,6 +997,7 @@ class SolarDataProcessor:
                         stream=True,
                         allow_redirects=True,
                         timeout=300,
+                        cancel_checker=cancel_checker
                     )
                     with open(tmp_path, "wb") as f:
                         for chunk in r.iter_content(chunk_size=8192):
@@ -1085,6 +1140,7 @@ class SolarDataProcessor:
             },
             temporal_extent=[start_date, end_date],
             bands=["SCL"],
+            cancel_checker=cancel_checker,
         )
         if force_target_grid and target_crs:
             s2_cube = self._resample_spatial_compat(
@@ -1148,7 +1204,7 @@ class SolarDataProcessor:
 
             if not jid:
                 # CDSE usually returns proper id/location, but keep a defensive fallback.
-                jobs = self._openeo_call_with_retry("list_jobs", self.s2_conn.list_jobs)
+                jobs = self._openeo_call_with_retry("list_jobs", self.s2_conn.list_jobs, cancel_checker=cancel_checker)
                 jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
                 for j in jobs_iter:
                     if j.get("title") == title_value and j.get("id"):
@@ -1167,6 +1223,7 @@ class SolarDataProcessor:
                     f"get:/jobs/{job_id}/logs",
                     self.s2_conn.get,
                     f"/jobs/{job_id}/logs",
+                    cancel_checker=cancel_checker
                 )
                 payload = logs_resp.json()
                 if isinstance(payload, list):
@@ -1190,7 +1247,7 @@ class SolarDataProcessor:
             if not job_id:
                 last_error = RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
                 if cloud_attempt < max_cloud_attempts:
-                    self._sleep_backoff(cloud_attempt, 2.0)
+                    self._sleep_backoff(cloud_attempt, 2.0, cancel_checker=cancel_checker)
                     continue
                 raise last_error
 
@@ -1200,6 +1257,7 @@ class SolarDataProcessor:
                 f"/jobs/{job_id}/results",
                 json={},
                 expected_status=[201, 202, 204],
+                cancel_checker=cancel_checker
             )
 
             max_wait = 3600
@@ -1222,6 +1280,7 @@ class SolarDataProcessor:
                     f"get:/jobs/{job_id}",
                     self.s2_conn.get,
                     f"/jobs/{job_id}",
+                    cancel_checker=cancel_checker
                 )
                 status_data = status_resp.json()
                 status = status_data.get("status")
@@ -1236,7 +1295,7 @@ class SolarDataProcessor:
                     # retry only on error (not canceled), if attempts remain
                     if status == "error" and cloud_attempt < max_cloud_attempts:
                         self.logger.warning("%s. Retrying cloud batch...", msg)
-                        self._sleep_backoff(cloud_attempt, 3.0)
+                        self._sleep_backoff(cloud_attempt, 3.0, cancel_checker=cancel_checker)
                         break
                   
                     raise last_error
@@ -1250,7 +1309,7 @@ class SolarDataProcessor:
                 )
                 if cloud_attempt < max_cloud_attempts:
                     self.logger.warning("%s. Retrying cloud batch...", last_error)
-                    self._sleep_backoff(cloud_attempt, 3.0)
+                    self._sleep_backoff(cloud_attempt, 3.0, cancel_checker=cancel_checker)
                     continue
 
             if status != "finished":
@@ -1299,6 +1358,7 @@ class SolarDataProcessor:
                 stream=True,
                 allow_redirects=True,
                 timeout=300,
+                cancel_checker=cancel_checker
             )
             with open(tmp.name, "wb") as f:
                 for chunk in r.iter_content(chunk_size=8192):
@@ -1328,6 +1388,7 @@ class SolarDataProcessor:
         bbox_fetch_4326: Tuple[float, float, float, float],
         start_date: str,
         end_date: str,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> list[Dict[str, Any]]:
         """
         Return monthly irradiation H_month for the given range in kWh/m2.
@@ -1389,70 +1450,160 @@ class SolarDataProcessor:
         if not chunks:
             raise RuntimeError("Could not derive monthly chunks for requested range")
   
-        max_waves = 3
-        base_wave_delay_s = 8.0
-  
-        pending = chunks.copy()
+        max_attempts = 3
+        base_retry_delay_s = 8.0
+        max_parallel_months = max(1, int(os.getenv("OPENEO_MONTHLY_MAX_PARALLEL", "3")))
+        launch_lag_s = max(0.0, float(os.getenv("OPENEO_MONTHLY_LAUNCH_LAG_S", "2")))
+
         results_by_month: Dict[str, float] = {}
         last_errors: Dict[str, str] = {}
-  
-        for wave in range(1, max_waves + 1):
-            if not pending:
-                break
-  
-            if wave > 1:
-                sleep_s = min(60.0, base_wave_delay_s * (2 ** (wave - 2))) + random.random() * 2.0
-                self.logger.warning(
-                    "Monthly irradiation retry wave=%d pending=%d sleep=%.1fs",
-                    wave,
-                    len(pending),
-                    sleep_s,
+ 
+        def _raise_if_cancelled() -> None:
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
+
+        def _process_month_once(item: Dict[str, Any], attempt: int) -> tuple[str, float]:
+            _raise_if_cancelled()
+
+            month_key = item["month_key"]
+            chunk_start = item["chunk_start"]
+            chunk_end = item["chunk_end"]
+            days_in_chunk = int(item["days_in_chunk"])
+
+            self.logger.info(
+                "Monthly irradiation start month=%s attempt=%d range=%s..%s",
+                month_key,
+                attempt,
+                chunk_start,
+                chunk_end,
+            )
+
+            radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
+                bbox=bbox_fetch_4326,
+                start_date=chunk_start,
+                end_date=chunk_end,
+                cancel_checker=cancel_checker,
+            )
+
+            _raise_if_cancelled()
+
+            valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
+            mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
+            h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
+            return month_key, h_month_kwh_m2
+
+        pending_heap: list[tuple[float, int, int, Dict[str, Any]]] = []
+        base_ready_at = time.monotonic()
+        for index, item in enumerate(chunks):
+            ready_at = base_ready_at + (index * launch_lag_s)
+            heapq.heappush(pending_heap, (ready_at, index, 1, item))
+
+        self.logger.info(
+            "Monthly irradiation scheduler configured chunks=%d max_parallel=%d launch_lag_s=%.1f max_attempts=%d",
+            len(chunks),
+            max_parallel_months,
+            launch_lag_s,
+            max_attempts,
+        )
+
+        running: dict[concurrent.futures.Future, tuple[int, int, Dict[str, Any]]] = {}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel_months) as executor:
+            while pending_heap or running:
+                _raise_if_cancelled()
+                now_monotonic = time.monotonic()
+
+                while (
+                    pending_heap
+                    and len(running) < max_parallel_months
+                    and pending_heap[0][0] <= now_monotonic
+                ):
+                    _, order_index, attempt, item = heapq.heappop(pending_heap)
+                    future = executor.submit(_process_month_once, item, attempt)
+                    running[future] = (order_index, attempt, item)
+
+                if not running:
+                    if pending_heap:
+                        wait_s = max(0.0, pending_heap[0][0] - time.monotonic())
+                        if wait_s > 0:
+                            _raise_if_cancelled()
+                            time.sleep(min(wait_s, 1.0))
+                            _raise_if_cancelled()
+
+                    continue
+
+                wait_timeout = None
+                if pending_heap and len(running) < max_parallel_months:
+                    wait_timeout = max(0.0, pending_heap[0][0] - time.monotonic())
+
+                done, _ = concurrent.futures.wait(
+                    running.keys(),
+                    timeout=wait_timeout,
+                    return_when=concurrent.futures.FIRST_COMPLETED,
                 )
-                time.sleep(sleep_s)
-  
-            next_pending: list[Dict[str, Any]] = []
-  
-            for item in pending:
-                month_key = item["month_key"]
-                chunk_start = item["chunk_start"]
-                chunk_end = item["chunk_end"]
-                days_in_chunk = int(item["days_in_chunk"])
-  
-                try:
-                    radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
-                        bbox=bbox_fetch_4326,
-                        start_date=chunk_start,
-                        end_date=chunk_end,
-                    )
-  
-                    valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
-                    mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
-                    h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
-  
-                    results_by_month[month_key] = h_month_kwh_m2
-                    if month_key in last_errors:
-                        del last_errors[month_key]
-  
-                except Exception as e:
-                    last_errors[month_key] = f"{type(e).__name__}: {e}"
-                    if wave < max_waves and _is_retriable(e):
-                        next_pending.append(item)
-                        self.logger.warning(
-                            "Monthly chunk failed (retriable) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
+                if not done:
+                    continue
+
+                for future in done:
+                    order_index, attempt, item = running.pop(future)
+                    month_key = item["month_key"]
+
+                    try:
+                        result_month_key, h_month_kwh_m2 = future.result()
+                        results_by_month[result_month_key] = h_month_kwh_m2
+                        last_errors.pop(result_month_key, None)
+                        self.logger.info(
+                            "Monthly chunk finished month=%s attempt=%d h_kwh_m2=%.3f",
+                            result_month_key,
+                            attempt,
+                            h_month_kwh_m2,
                         )
-                    else:
-                        self.logger.error(
-                            "Monthly chunk failed (final) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
-                        )
-  
-            pending = next_pending
-  
+                    except RuntimeError as e:
+                        if str(e) == "Job cancelled by user":
+                            raise
+                        last_errors[month_key] = f"{type(e).__name__}: {e}"
+                        if attempt < max_attempts and _is_retriable(e):
+                            retry_delay_s = min(60.0, base_retry_delay_s * (2 ** (attempt - 1))) + random.random() * 2.0
+                            ready_at = time.monotonic() + retry_delay_s
+                            heapq.heappush(pending_heap, (ready_at, order_index, attempt + 1, item))
+                            self.logger.warning(
+                                "Monthly chunk failed (retriable) month=%s attempt=%d next_attempt=%d retry_in=%.1fs err=%s",
+                                month_key,
+                                attempt,
+                                attempt + 1,
+                                retry_delay_s,
+                                last_errors[month_key],
+                            )
+                        else:
+                            self.logger.error(
+                                "Monthly chunk failed (final) month=%s attempt=%d err=%s",
+                                month_key,
+                                attempt,
+                                last_errors[month_key],
+                            )
+                    except Exception as e:
+                        last_errors[month_key] = f"{type(e).__name__}: {e}"
+                        if attempt < max_attempts and _is_retriable(e):
+                            retry_delay_s = min(60.0, base_retry_delay_s * (2 ** (attempt - 1))) + random.random() * 2.0
+                            ready_at = time.monotonic() + retry_delay_s
+                            heapq.heappush(pending_heap, (ready_at, order_index, attempt + 1, item))
+                            self.logger.warning(
+                                "Monthly chunk failed (retriable) month=%s attempt=%d next_attempt=%d retry_in=%.1fs err=%s",
+                                month_key,
+                                attempt,
+                                attempt + 1,
+                                retry_delay_s,
+                                last_errors[month_key],
+                            )
+                        else:
+                            self.logger.error(
+                                "Monthly chunk failed (final) month=%s attempt=%d err=%s",
+                                month_key,
+                                attempt,
+                                last_errors[month_key],
+                            )
+
+
         failed_months = [m["month_key"] for m in chunks if m["month_key"] not in results_by_month]
         success_count = len(results_by_month)
         failed_count = len(failed_months)
