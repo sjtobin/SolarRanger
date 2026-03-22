@@ -383,7 +383,7 @@ init:
 	@bash $(SCRIPTS_DIR)/swarm-init.sh
 
 .PHONY: swarm-deploy
-swarm-deploy:
+swarm-deploy: ensure-stack-networks
 	@bash $(SCRIPTS_DIR)/swarm-deploy.sh
 
 .PHONY: secrets
