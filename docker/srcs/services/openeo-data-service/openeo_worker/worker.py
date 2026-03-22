@@ -93,7 +93,7 @@ def main():
 
         job_id = req.job_id
         current_status = r.hget(f"job:{job_id}", "status")
-        if current_status == "CANCELLED":
+        if current_status in {"CANCELLING", "CANCELLED"}:
             logger.info(f"Skipping cancelled job_id={job_id} msg_id={msg_id}")
             ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
             continue
@@ -162,7 +162,7 @@ def main():
 
             # If user cancelled while job was running, keep CANCELLED state and do not overwrite to FAILED.
             current_status = r.hget(f"job:{job_id}", "status")
-            if current_status == "CANCELLED":
+            if current_status in {"CANCELLING", "CANCELLED"}:
                 logger.info(f"Job cancelled during processing job_id={job_id} msg_id={msg_id}")
                 ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
                 continue
