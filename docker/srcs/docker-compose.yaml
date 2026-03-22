@@ -30,6 +30,8 @@ services:
       REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       CHATBOT_URL: "http://chat-bot:3232"
+      ACCOUNT_SERVICE_USER_ID_URL: "${ACCOUNT_SERVICE_USER_ID_URL}"
+      SERVICE_NAMES: "${SERVICE_NAMES}"
     volumes:
       - ./certs/backend:/certs:ro
     networks:

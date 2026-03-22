@@ -4,7 +4,6 @@ from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import Request
 import httpx
 import os
 import json
@@ -19,48 +18,34 @@ import ssl
 # INIT REDIS
 # ---------------------------------------------------------------------------
 
-GDPR_SERVICES = os.getenv("GDPR_SERVICES");
+GDPR_SERVICES = os.getenv("GDPR_SERVICES")
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
-# 'in' returns boolean
 REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
 REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "/certs/ca.crt")
+RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
+GDPR_DELETE_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
+GDPR_DELETE_STATUS_HASH = "gdpr:delete:status"
+ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
+SERVICE_NAMES = [s.strip() for s in os.getenv("GDPR_SERVICES", "").split(",") if s.strip()]
 
 redis_kwargs = {
     "host": REDIS_HOST,
     "port": REDIS_PORT,
+    "ssl_ca_certs": REDIS_CA_CERT,
     "decode_responses": True,
+    "ssl": True
 }
 
-# why are we checking for REDIS_SSL? All data transfers over
-# internal network must be encrypted
-if REDIS_SSL:
-    redis_kwargs["ssl"] = True
-    redis_kwargs["ssl_ca_certs"] = REDIS_CA_CERT
-
-# create python object to talk to redis server
 r = redis.Redis(**redis_kwargs)
 
-# REDIS_RESULT_STREAM defaults to openeo:results
-# this env var is the name of a redis 'stream' set up so the
-# backend can poll for completed jobs
-RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
-GDPR_DELETE_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
-GDPR_DELETE_STATUS_HASH = "gdpr:delete:status"
-# logger = logging.getLogger("backend")
 logger = logging.getLogger("uvicorn.error")
-
 
 # ---------------------------------------------------------------------------
 # OPENEO JOBS
 # ---------------------------------------------------------------------------
+# cancelled jobs skipped so status is never overwritten
 
-# runs in loop, blocking on XREAD
-# listens for results published by workers
-# when result arrives is written into the job's Redis hash so
-# GET /jobs/{job_id} and GET /jobs/{job_id}/results can serve it
-# cancelled jobs are skipped so their status is never overwritten
-# block=5000 - wait 5 seconds before reading stream again
 def _result_stream_poller():
     last_id = "$"  # only new messages (no replays)
     while True:
@@ -113,15 +98,9 @@ def _result_stream_poller():
 # GDPR JOBS
 # ---------------------------------------------------------------------------
 
-# rather create service names from env var
-# SERVICE_NAMES = [s.strip() for s in os.getenv("GDPR_SERVICES", "").split(",") if s.strip()]
-# SERVICE_NAMES = ["service-openeo", "service-chat"] 
-SERVICE_NAMES = ["service-openeo"] # testing with one service
-
 def _gdpr_delete_poller():
     while True:
         try:
-            # get all jobs
             all_jobs = r.hgetall(GDPR_DELETE_STATUS_HASH)
         
             # check all current jobs for completion
@@ -129,7 +108,6 @@ def _gdpr_delete_poller():
             for entry_id, remaining_bytes in all_jobs.items():
                 remaining = int(remaining_bytes)
 
-                # if all services deletion complete
                 if remaining <= 0:
                     r.hdel(GDPR_DELETE_STATUS_HASH, entry_id)
                     r.xdel(GDPR_DELETE_STREAM, entry_id)
@@ -139,13 +117,11 @@ def _gdpr_delete_poller():
         except Exception as exp:
             logger.exception("_gdpr_delete_poller error: %s", exp)
             pass
-        time.sleep(2) # avoid constant calls to redis
+        time.sleep(2)  # avoid constant calls to redis
 
 # ---------------------------------------------------------------------------
 # GET USER ID
 # ---------------------------------------------------------------------------
-ACCOUNT_SERVICE_USER_ID_URL = "https://account-service:8000/api/v1/auth/me"
-# ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
 
 def get_user_id(request: Request) -> str:
     logger.info(
@@ -238,9 +214,6 @@ class JobRequestIn(BaseModel):
 # ROUTES
 # ---------------------------------------------------------------------------
 
-# (is there anything useful we can do with root directory
-# or is this redundant?)
-# set root directory
 @app.get("/")
 def read_root():
     return {"status": "ok"}
