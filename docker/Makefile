@@ -20,7 +20,6 @@ BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
 BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
 BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
-
 COMPOSE_WORKERS ?= 2
 
 CERTS_ROOT := srcs/certs
@@ -107,6 +106,16 @@ build:
 .PHONY: build-fast
 build-fast:
 	@docker compose -f $(COMPOSE_FILE) build
+
+.PHONY: credentials
+credentials:
+	@echo "openeo_cdse_zipper_username: "
+	@read USERINPUT; \
+        echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_username
+	@echo "openeo_cdse_zipper_password: "
+	@read USERINPUT; \
+        echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
+
 
 # Shared auth/token primitives
 .PHONY: check-local-secrets
