@@ -18,6 +18,8 @@ import calendar
 import random
 import requests
 import contextily as ctx
+import heapq
+import concurrent.futures
 
 from PIL import Image
 from pathlib import Path
@@ -554,21 +556,23 @@ class SolarDataProcessor:
                 )
 
             total = len(jobs_iter)
-            scanned = min(total, max_scan)
-            jobs_scan = jobs_iter[:scanned]
-          
+            sampled = min(total, max_scan)
+            jobs_sample = jobs_iter[:sampled]
+            jobs_exact_scan = jobs_iter
+  
             self.logger.info(
-                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d scanned=%d title=%r",
+                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d sample=%d exact_scan=%d title=%r",
                 attempt,
                 elapsed,
                 total,
-                scanned,
+                sampled,
+                len(jobs_exact_scan),
                 title,
             )
           
             # Keep noisy sampling at DEBUG level only.
             if self.logger.isEnabledFor(logging.DEBUG):
-                for idx, j in enumerate(jobs_scan[:3]):
+                for idx, j in enumerate(jobs_sample[:3]):
                     if cancel_checker and cancel_checker():
                         raise RuntimeError("Job cancelled by user")
                     self.logger.debug(
@@ -582,17 +586,19 @@ class SolarDataProcessor:
                     )
           
             # Pass 1: exact-title match over full scan
-            for j in jobs_scan:
+            for idx, j in enumerate(jobs_exact_scan):
                 if cancel_checker and cancel_checker():
                     raise RuntimeError("Job cancelled by user")
                 jid = j.get("id")
                 jtitle = j.get("title")
                 if jtitle == title and jid:
                     self.logger.info(
-                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s",
+                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s idx=%d total_jobs=%d",
                         attempt,
                         elapsed,
                         jid,
+                        idx,
+                        total,
                     )
                     print("  Recovered job id from list_jobs():", jid)
                     return jid
@@ -601,7 +607,7 @@ class SolarDataProcessor:
             allow_prefix_fallback = os.getenv("OPENEO_LIST_JOBS_PREFIX_FALLBACK", "0").strip().lower() in {"1", "true", "yes"}
             if allow_prefix_fallback:
                 fallback_candidates: list[tuple[float, str, str]] = []  # (created_ts, id, title)
-                for j in jobs_scan:
+                for j in jobs_sample:
                     if cancel_checker and cancel_checker():
                         raise RuntimeError("Job cancelled by user")
                     jid = j.get("id")
@@ -653,10 +659,15 @@ class SolarDataProcessor:
             self.logger.warning("final list_jobs poll failed err=%s", repr(e))
             return None
 
-        for j in jobs_iter:
+        for idx, j in enumerate(jobs_iter):
             if j.get("title") == title and j.get("id"):
                 jid = j["id"]
-                self.logger.warning("Recovered job id on final poll id=%s", jid)
+                self.logger.warning(
+                    "Recovered job id on final poll id=%s idx=%d total_jobs=%d",
+                    jid,
+                    idx,
+                    len(jobs_iter),
+                )
                 return jid
 
         return None
@@ -1439,96 +1450,160 @@ class SolarDataProcessor:
         if not chunks:
             raise RuntimeError("Could not derive monthly chunks for requested range")
   
-        max_waves = 3
-        base_wave_delay_s = 8.0
-  
-        pending = chunks.copy()
+        max_attempts = 3
+        base_retry_delay_s = 8.0
+        max_parallel_months = max(1, int(os.getenv("OPENEO_MONTHLY_MAX_PARALLEL", "3")))
+        launch_lag_s = max(0.0, float(os.getenv("OPENEO_MONTHLY_LAUNCH_LAG_S", "2")))
+
         results_by_month: Dict[str, float] = {}
         last_errors: Dict[str, str] = {}
-  
-        for wave in range(1, max_waves + 1):
-            if not pending:
-                break
-  
-            if wave > 1:
-                if cancel_checker and cancel_checker():
-                    raise RuntimeError("Job cancelled by user")
-                sleep_s = min(60.0, base_wave_delay_s * (2 ** (wave - 2))) + random.random() * 2.0
-                self.logger.warning(
-                    "Monthly irradiation retry wave=%d pending=%d sleep=%.1fs",
-                    wave,
-                    len(pending),
-                    sleep_s,
+ 
+        def _raise_if_cancelled() -> None:
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
+
+        def _process_month_once(item: Dict[str, Any], attempt: int) -> tuple[str, float]:
+            _raise_if_cancelled()
+
+            month_key = item["month_key"]
+            chunk_start = item["chunk_start"]
+            chunk_end = item["chunk_end"]
+            days_in_chunk = int(item["days_in_chunk"])
+
+            self.logger.info(
+                "Monthly irradiation start month=%s attempt=%d range=%s..%s",
+                month_key,
+                attempt,
+                chunk_start,
+                chunk_end,
+            )
+
+            radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
+                bbox=bbox_fetch_4326,
+                start_date=chunk_start,
+                end_date=chunk_end,
+                cancel_checker=cancel_checker,
+            )
+
+            _raise_if_cancelled()
+
+            valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
+            mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
+            h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
+            return month_key, h_month_kwh_m2
+
+        pending_heap: list[tuple[float, int, int, Dict[str, Any]]] = []
+        base_ready_at = time.monotonic()
+        for index, item in enumerate(chunks):
+            ready_at = base_ready_at + (index * launch_lag_s)
+            heapq.heappush(pending_heap, (ready_at, index, 1, item))
+
+        self.logger.info(
+            "Monthly irradiation scheduler configured chunks=%d max_parallel=%d launch_lag_s=%.1f max_attempts=%d",
+            len(chunks),
+            max_parallel_months,
+            launch_lag_s,
+            max_attempts,
+        )
+
+        running: dict[concurrent.futures.Future, tuple[int, int, Dict[str, Any]]] = {}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel_months) as executor:
+            while pending_heap or running:
+                _raise_if_cancelled()
+                now_monotonic = time.monotonic()
+
+                while (
+                    pending_heap
+                    and len(running) < max_parallel_months
+                    and pending_heap[0][0] <= now_monotonic
+                ):
+                    _, order_index, attempt, item = heapq.heappop(pending_heap)
+                    future = executor.submit(_process_month_once, item, attempt)
+                    running[future] = (order_index, attempt, item)
+
+                if not running:
+                    if pending_heap:
+                        wait_s = max(0.0, pending_heap[0][0] - time.monotonic())
+                        if wait_s > 0:
+                            _raise_if_cancelled()
+                            time.sleep(min(wait_s, 1.0))
+                            _raise_if_cancelled()
+
+                    continue
+
+                wait_timeout = None
+                if pending_heap and len(running) < max_parallel_months:
+                    wait_timeout = max(0.0, pending_heap[0][0] - time.monotonic())
+
+                done, _ = concurrent.futures.wait(
+                    running.keys(),
+                    timeout=wait_timeout,
+                    return_when=concurrent.futures.FIRST_COMPLETED,
                 )
-                time.sleep(sleep_s)
-                if cancel_checker and cancel_checker():
-                    raise RuntimeError("Job cancelled by user")
+                if not done:
+                    continue
 
-            next_pending: list[Dict[str, Any]] = []
-  
-            for item in pending:
-                if cancel_checker and cancel_checker():
-                    raise RuntimeError("Job cancelled by user")
-                month_key = item["month_key"]
-                chunk_start = item["chunk_start"]
-                chunk_end = item["chunk_end"]
-                days_in_chunk = int(item["days_in_chunk"])
-  
-                try:
-                    radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
-                        bbox=bbox_fetch_4326,
-                        start_date=chunk_start,
-                        end_date=chunk_end,
-                        cancel_checker=cancel_checker,
-                    )
-  
-                    valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
-                    mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
-                    h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
-  
-                    results_by_month[month_key] = h_month_kwh_m2
-                    if month_key in last_errors:
-                        del last_errors[month_key]
-  
-                except RuntimeError as e:
-                    if str(e) == "Job cancelled by user":
-                        raise
-                    last_errors[month_key] = f"{type(e).__name__}: {e}"
-                    if wave < max_waves and _is_retriable(e):
-                        next_pending.append(item)
-                        self.logger.warning(
-                            "Monthly chunk failed (retriable) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
-                        )
-                    else:
-                        self.logger.error(
-                            "Monthly chunk failed (final) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
-                        )
-                except Exception as e:
-                    last_errors[month_key] = f"{type(e).__name__}: {e}"
-                    if wave < max_waves and _is_retriable(e):
-                        next_pending.append(item)
-                        self.logger.warning(
-                            "Monthly chunk failed (retriable) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
-                        )
-                    else:
-                        self.logger.error(
-                            "Monthly chunk failed (final) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
-                        )
+                for future in done:
+                    order_index, attempt, item = running.pop(future)
+                    month_key = item["month_key"]
 
-            pending = next_pending
-  
+                    try:
+                        result_month_key, h_month_kwh_m2 = future.result()
+                        results_by_month[result_month_key] = h_month_kwh_m2
+                        last_errors.pop(result_month_key, None)
+                        self.logger.info(
+                            "Monthly chunk finished month=%s attempt=%d h_kwh_m2=%.3f",
+                            result_month_key,
+                            attempt,
+                            h_month_kwh_m2,
+                        )
+                    except RuntimeError as e:
+                        if str(e) == "Job cancelled by user":
+                            raise
+                        last_errors[month_key] = f"{type(e).__name__}: {e}"
+                        if attempt < max_attempts and _is_retriable(e):
+                            retry_delay_s = min(60.0, base_retry_delay_s * (2 ** (attempt - 1))) + random.random() * 2.0
+                            ready_at = time.monotonic() + retry_delay_s
+                            heapq.heappush(pending_heap, (ready_at, order_index, attempt + 1, item))
+                            self.logger.warning(
+                                "Monthly chunk failed (retriable) month=%s attempt=%d next_attempt=%d retry_in=%.1fs err=%s",
+                                month_key,
+                                attempt,
+                                attempt + 1,
+                                retry_delay_s,
+                                last_errors[month_key],
+                            )
+                        else:
+                            self.logger.error(
+                                "Monthly chunk failed (final) month=%s attempt=%d err=%s",
+                                month_key,
+                                attempt,
+                                last_errors[month_key],
+                            )
+                    except Exception as e:
+                        last_errors[month_key] = f"{type(e).__name__}: {e}"
+                        if attempt < max_attempts and _is_retriable(e):
+                            retry_delay_s = min(60.0, base_retry_delay_s * (2 ** (attempt - 1))) + random.random() * 2.0
+                            ready_at = time.monotonic() + retry_delay_s
+                            heapq.heappush(pending_heap, (ready_at, order_index, attempt + 1, item))
+                            self.logger.warning(
+                                "Monthly chunk failed (retriable) month=%s attempt=%d next_attempt=%d retry_in=%.1fs err=%s",
+                                month_key,
+                                attempt,
+                                attempt + 1,
+                                retry_delay_s,
+                                last_errors[month_key],
+                            )
+                        else:
+                            self.logger.error(
+                                "Monthly chunk failed (final) month=%s attempt=%d err=%s",
+                                month_key,
+                                attempt,
+                                last_errors[month_key],
+                            )
+
+
         failed_months = [m["month_key"] for m in chunks if m["month_key"] not in results_by_month]
         success_count = len(results_by_month)
         failed_count = len(failed_months)
