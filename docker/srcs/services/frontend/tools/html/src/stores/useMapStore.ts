@@ -11,6 +11,7 @@ interface MapState {
   selectedAreaHectares: number | null;
   jobId: string | null;
   jobStatus: string | null;
+  isSafeMode: boolean;
   downloadUrl: string | null;
   overlayUrls: { local: string | null; absolute: string | null } | null;
   overlayBBox: { west: number; south: number; east: number; north: number } | null;
@@ -31,6 +32,7 @@ interface MapState {
   resetStore: () => void;
   setJobId: (jobId: string | null) => void;
   setJobStatus: (jobStatus: string | null) => void;
+  setIsSafeMode: (isSafeMode: boolean) => void;
   setDownloadUrl: (downloadUrl: string | null) => void;
   setOverlayUrls: (overlayUrls: { local: string | null; absolute: string | null } | null) => void;
   setOverlayBBox: (
@@ -64,6 +66,7 @@ const initialState = {
   selectedPolygon: null,
   selectedAreaHectares: null,
   jobId: null,
+  isSafeMode: false,
   downloadUrl: null,
   overlayUrls: null,
   jobStatus: null,
@@ -84,6 +87,7 @@ export const useMapStore = create<MapState>((set) => ({
  
   setJobId: (jobId) => set({ jobId }),
   setJobStatus: (jobStatus) => set({ jobStatus }),
+  setIsSafeMode: (isSafeMode) => set({ isSafeMode }),
   setDownloadUrl: (downloadUrl) => set({ downloadUrl }),
   setOverlayUrls: (overlayUrls) => set({ overlayUrls }),
   setOverlayBBox: (overlayBBox) => set({ overlayBBox }),
