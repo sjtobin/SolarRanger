@@ -412,13 +412,20 @@ secrets-cdse:
 
 .PHONY: secrets-cdse-zipper
 secrets-cdse-zipper:
-	@if [ ! -s "$(CDSE_ZIPPER_SECRET)" ]; then \
-		echo "Missing or empty: $(CDSE_ZIPPER_SECRET)"; \
-		exit 1; \
+	# Use the environment variable if set; otherwise read from file
+	@: ${CDSE_ZIPPER_SECRET:=$(shell cat ./secrets/zipper.txt 2>/dev/null)}
+	@if [ -z "$(CDSE_ZIPPER_SECRET)" ]; then \
+           echo "Error: CDSE_ZIPPER_SECRET is not set and ./secrets/zipper.txt is missing or empty"; \
+           exit 1; \
+        fi
+	# Only create the secret if Docker Swarm is active
+	@if docker info 2>/dev/null | grep -q 'Swarm: active'; then \
+	    docker secret rm openeo_cdse_refresh_token_zipper >/dev/null 2>&1 || true; \
+	    docker secret create openeo_cdse_refresh_token_zipper "$$CDSE_ZIPPER_SECRET" >/dev/null; \
+	    echo "Swarm secret upserted: openeo_cdse_refresh_token_zipper"; \
+	else \
+	    echo "Docker Swarm not active — skipping secret creation (use ./secrets/zipper.txt in Compose)"; \
 	fi
-	@docker secret rm openeo_cdse_refresh_token_zipper >/dev/null 2>&1 || true
-	@docker secret create openeo_cdse_refresh_token_zipper "$(CDSE_ZIPPER_SECRET)" >/dev/null
-	@echo "Swarm secret upserted: openeo_cdse_refresh_token_zipper"
 
 .PHONY: check-env
 check-env:
