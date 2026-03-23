@@ -304,10 +304,10 @@ stack-bootstrap-cdse: check-env init build-fast
 	$(MAKE) secrets-cdse
 
 .PHONY: bootstrap-eo4eu
-bootstrap-eo4eu: stack-bootstrap-eo4eu
+bootstrap-eo4eu: compose-bootstrap-eo4eu
 
 .PHONY: bootstrap-cdse
-bootstrap-cdse: stack-bootstrap-cdse
+bootstrap-cdse: compose-bootstrap-cdse
 
 .PHONY: bootstrap
 bootstrap: bootstrap-eo4eu bootstrap-cdse
