@@ -14,10 +14,7 @@
     "search": "Rechercher",
     "logout": "Déconnexion",
     "backToMap": "Retour à la carte",
-    "loadingAnalytics": "Chargement de l'analyse...",
-    "saveMode": "Mode Sauvegarde",
-    "analyze": "Analyser",
-    "analyzing": "Analyse en cours..."
+    "loadingAnalytics": "Chargement de l'analyse..."
   },
   "nav": {
     "map": "Carte",

@@ -6,7 +6,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, MapPin, Square, Activity, AlertCircle, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { generateMockStats } from './mockData';
 
 /**
  * AreaInfoPanel Component
@@ -18,7 +17,7 @@ export function AreaInfoPanel() {
   const t = useTranslations('map');
   const tCommon = useTranslations('common');
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
-    jobId, jobStatus, setJobId, setJobStatus, isSafeMode, setIsSafeMode,
+    jobId, jobStatus, setJobId, setJobStatus,
     setDownloadUrl, setOverlayUrls, setOverlayBBox, setLegend, setJobStats } = useMapStore();
 
   const handleClear = () => {
@@ -40,33 +39,26 @@ export function AreaInfoPanel() {
     setLegend(null);
   };
 
-  const runAnalysis = async (safeMode = false) => {
+  const runAnalysis = async () => {
     if (!selectedPolygon) return;
 
-    setIsSafeMode(safeMode);
     setJobStatus("QUEUED");
     setDownloadUrl(null);
     setOverlayUrls(null);
     setOverlayBBox(null);
     setLegend(null);
 
-    try {
-      const res = await fetch("/api/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          polygon: selectedPolygon, // include polygon
-        }),
-      });
+    const res = await fetch("/api/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        polygon: selectedPolygon, // include polygon
+      }),
+    });
 
-      const data = await res.json();
-      setJobId(data.job_id);
-      setJobStatus(data.status);
-    } catch (e) {
-      if (safeMode) {
-        setJobStatus("FAILED");
-      }
-    }
+    const data = await res.json();
+    setJobId(data.job_id);
+    setJobStatus(data.status);
   };
 
   const handleCancel = async () => {
@@ -115,15 +107,6 @@ export function AreaInfoPanel() {
           if (legendPayload) setLegend(legendPayload);
           // Store real stats for Dashboard
           if (rd.stats) setJobStats(rd.stats);
-        } else if (data.status === "FAILED" && isSafeMode) {
-          // Generate mock data based on area
-          const area = selectedAreaHectares || 10;
-          const mockStats = generateMockStats(area);
-
-          setJobStats(mockStats);
-
-          // Also set dummy legend and bbox if needed, but dashboard might only need jobStats
-          setJobStatus("SUCCEEDED"); // Pretend it succeeded so UI routes to dashboard
         }
       }
     }, 5000);
@@ -178,10 +161,11 @@ export function AreaInfoPanel() {
             ({areaAcres.toFixed(2)} {t('acres')})
           </p>
           {jobStatus && (
-            <p className={`text-xs mt-1 font-medium ${jobStatus === 'SUCCEEDED' ? 'text-primary' :
+            <p className={`text-xs mt-1 font-medium ${
+              jobStatus === 'SUCCEEDED' ? 'text-primary' :
               jobStatus === 'FAILED' ? 'text-destructive' :
-                'text-muted-foreground'
-              }`}>
+              'text-muted-foreground'
+            }`}>
               {t('jobStatus', { status: jobStatus })}
             </p>
           )}
@@ -194,7 +178,7 @@ export function AreaInfoPanel() {
               <AlertCircle className="w-4 h-4 shrink-0" />
               <p className="text-xs font-medium">{t('analysisFailed')}</p>
             </div>
-            <Button variant="outline" size="sm" className="w-full" onClick={() => runAnalysis(false)}>
+            <Button variant="outline" size="sm" className="w-full" onClick={runAnalysis}>
               <RefreshCw className="mr-2 h-4 w-4" />
               {t('retry')}
             </Button>
@@ -213,28 +197,18 @@ export function AreaInfoPanel() {
         </div>
 
         {/* Analyze Button */}
-        <div className="flex gap-2 mt-1">
-          <Button
-            className="flex-1"
-            variant="default"
-            size="sm"
-            onClick={() => runAnalysis(false)}
-            disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
-          >
-            <Activity className="mr-2 h-4 w-4" />
-            {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? tCommon('analyzing') : tCommon('analyze')}
-          </Button>
-          <Button
-            className="flex-1"
-            variant="secondary"
-            size="sm"
-            onClick={() => runAnalysis(true)}
-            disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
-          >
-            <Activity className="mr-2 h-4 w-4" />
-            {tCommon('saveMode')}
-          </Button>
-        </div>
+        <Button
+          className="w-full mt-1"
+          variant="default"
+          size="sm"
+          onClick={runAnalysis}
+          disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
+        >
+          <Activity className="mr-2 h-4 w-4" />
+          {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? t('analyzing') : t('analyzeSolarPotential')}
+        </Button>
+
+        {/* Cancel Button */}
         {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (
           <Button
             className="w-full mt-2"
