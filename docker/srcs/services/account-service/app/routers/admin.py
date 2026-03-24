@@ -53,12 +53,9 @@ def delete_user(user_id: UUID, db: Session = Depends(get_db), admin: User = Depe
 
     if user.id == admin.id:
         admin_count = db.query(User).filter(User.role == "admin").count()
-        if admin_count <= 1:
+        user_count = db.query(User).count()
+        if admin_count <= 1 and user_count > 1:
             raise create_error(AppError.LAST_ADMIN_DELETE)
-        raise create_error(
-            AppError.ADMIN_SELF_DELETE,
-            details={"field": "id"}
-        )
 
     if user.avatarUrl:
         try:
