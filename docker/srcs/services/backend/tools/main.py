@@ -4,6 +4,7 @@ from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+import resend
 import httpx
 import os
 import json
@@ -97,6 +98,8 @@ def _result_stream_poller():
 # ---------------------------------------------------------------------------
 # GDPR JOBS
 # ---------------------------------------------------------------------------
+# TODO: clean up imports to head of file
+
 
 def _gdpr_delete_poller():
     while True:
@@ -109,10 +112,24 @@ def _gdpr_delete_poller():
                 remaining = int(remaining_bytes)
 
                 if remaining <= 0:
+                    entries = r.xrange(GDPR_DELETE_STREAM, entry_id, entry_id)
+                    email = entries[0][1]["email"] if entries else None
+                    name = entries[0][1]["name"] if entries else None
                     r.hdel(GDPR_DELETE_STATUS_HASH, entry_id)
                     r.xdel(GDPR_DELETE_STREAM, entry_id)
                     logger.info(f"GDPR deletion completed:job {entry_id}")
                     # TODO: inform frontend job done
+                    gdpr_del_msg = f"Hello {name}, your data has been deleted"
+
+                    resend.api_key = "re_c9ipfLbx_2JW1KEoGGV3vjVdPugsMoEZN"
+
+                    res = resend.Emails.send({
+                        "from": "onboarding@resend.dev",
+                        "to": email,
+                        "subject": "Hello World",
+                        "html": f"<p>{gdpr_del_msg}</p>"
+                    })
+                    logger.info("Del confirm email id: %s", res["id"])
 
         except Exception as exp:
             logger.exception("_gdpr_delete_poller error: %s", exp)
@@ -123,7 +140,7 @@ def _gdpr_delete_poller():
 # GET USER ID
 # ---------------------------------------------------------------------------
 
-def get_user_id(request: Request) -> str:
+def get_user_creds(request: Request) -> str:
     logger.info(
         "Incoming request: method=%s url=%s headers=%s cookies=%s",
         request.method,
@@ -147,8 +164,10 @@ def get_user_id(request: Request) -> str:
                 json.dumps(data, indent=2)
             )
             id = data["id"]
+            email = data["email"]
+            name = data["fullName"]
             logger.info("User id: %s <-------", id)
-            return str(id)
+            return [str(id), str(email), str(name)]
     except httpx.HTTPStatusError as e:
         logger.error("Auth service returned error %s: %s", e.response.status_code, e.response.text)
     except httpx.RequestError as e:
@@ -231,7 +250,8 @@ def start_gdpr_delete_poller():
 # create a job for openeo-worker
 @app.post("/jobs")
 def create_job(req: JobRequestIn, request: Request):
-    user_id = get_user_id(request)
+    creds = get_user_creds(request)
+    user_id = creds[0]
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     job_id = str(uuid.uuid4())
@@ -298,13 +318,13 @@ def create_job(req: JobRequestIn, request: Request):
 # frontend polls for status of job
 @app.get("/jobs/{job_id}")
 def get_job_status(job_id: str, request: Request):
-    user_id = get_user_id(request)
+    creds = get_user_creds(request)
+    user_id = creds[0]
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")    
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
-    user_id = get_user_id(request)
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
@@ -327,7 +347,8 @@ def get_job_results(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
-    user_id = get_user_id(request)
+    creds = get_user_creds(request)
+    user_id = creds[0]
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
@@ -405,7 +426,8 @@ def get_job_artifact(job_id: str, artifact_id: int, request: Request):
         raise HTTPException(status_code=500, detail="Malformed artifact")
 
     # Ownership check
-    user_id = get_user_id(request)
+    creds = get_user_creds(request)
+    user_id = creds[0]
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     job_user = data.get("user_id") or result.get("user_id")
@@ -426,7 +448,8 @@ def cancel_job(job_id: str, request: Request):
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
-    user_id = get_user_id(request)
+    creds = get_user_creds(request)
+    user_id = creds[0]
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
@@ -487,10 +510,10 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     logger.info("Received DELETE /me request. delete_request:\n%s:", delete_request)
 
     # add deletion job to stream
-    id = get_user_id(request)
+    creds = get_user_creds(request)
     # TODO: check id request successful
     # TODO: deal with errors
-    entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": id})
+    entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": creds[0], "email": creds[1], "name": creds[2]})
     
     # create status counter for all services to track delete completion
     # we use the stream entry id generated by xadd as the key for the hash
@@ -536,7 +559,7 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
             detail = e.response.text
         raise HTTPException(status_code=e.response.status_code, detail=detail)
     
-    # forward job to chat-bot service
+    # forward job to chat-bot service (######chat bot should rather be using redis queue to poll del jobs)
 
     try:
         with httpx.Client() as client:
