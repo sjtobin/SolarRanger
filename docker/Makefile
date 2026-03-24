@@ -47,6 +47,7 @@ help:
 	@echo "  make certs-all                    Regenerate all service certs"
 	@echo "  make init                         Initialize Docker swarm if needed"
 	@echo "  make ensure-stack-networks        Create required overlay networks"
+	@echo "  make credentials                  Create credentials for cdse token refresh"
 	@echo ""
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
@@ -110,9 +111,11 @@ build-fast:
 .PHONY: credentials
 credentials:
 	@echo "openeo_cdse_zipper_username: "
+	@mkdir -p ./srcs/.secrets && touch ./srcs/.secrets/openeo_cdse_zipper_username
 	@read USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_username
 	@echo "openeo_cdse_zipper_password: "
+	@touch ./srcs/.secrets/openeo_cdse_zipper_password
 	@read USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
 
