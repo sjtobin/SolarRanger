@@ -489,7 +489,7 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 |                                  | `role`            | `String`   | default `user`                       |
 |                                  | `status`          | `String`   | default `pending`                    |
 
-# Relationships
+##### Relationships
   - User (1) → (Many) Assessment
   - Assessment.user_id → User.id
   - Cascade delete enabled (ondelete="CASCADE")
