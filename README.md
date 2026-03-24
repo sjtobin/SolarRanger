@@ -26,7 +26,6 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Rendering of local/global radiation heatmap with legend
 - Chat assistant (LLM interface)
 - User management with teams and admins
-- (TBD): Fully compliant with the WCAG accessibility standard ???
 - Available in English, French and German
 
 ### MAJOR MODULES
@@ -131,6 +130,22 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why major?
   - It involves a highly complex pipeline connecting FastAPI, LlamaIndex, Pinecone, and Prisma for relational data. Managing dynamic embeddings alongside asynchronous streaming requires substantial architectural depth.
 
+#### Solar (openEO) Data Processing Engine (major: 2 points)
+- Why chosen?
+  - Conceptually, it is the central component of data acquisition and analysis for the entire project. This module requests, obtains and analyzes the data, storing it in a data volume for access by the frontend.
+- Technical challenges:
+  - Reliably connecting to and obtaining openEO data
+  - Providing usable results, even in cases where not all data was available
+  - Storing results in a location and format accessible to the frontend
+- Added value:
+  - Connects users to a reputable and trustworthy provider of geospatial data
+  - Simplifies API access, calling multiple APIs / obtaining data from multiple data sets at once
+  - Constitutes the core of the data acquisition and processing
+- Why major?
+  - Development of this module required substantial piloting and testing of the heatmap creation and statistic calculation
+  - Following piloting, it was necessary to perform major refactors of the code to allow automated calling of the functionality from the frontend via the backend manager / redis
+  - The reliability of the openEO API has been variable over the course of development, with multi-day outages and thoroughgoing rewrites of the API structure taking place during development (openEO server load variation can still affect the speed / probability of of job completion/success)
+
 
 #### Minor Modules Template
 - Why you chose this module.
@@ -169,18 +184,6 @@ The purpose of the project is to enable technical and non-technical stakeholders
   - 2FA improves security but is not required for normal usage of SolarScout.
   - Implementation touches only authentication flows, so it’s smaller in scope than major modules like full RBAC or user management.
 
-#### User activity analytics and insights dashboard (minor: 1 point) ????? Maybe not....
-- Why chosen?
-  - a
-- Technical challenges:
-  - b
-  - c
-- Added value:
-  - c
-  - d
-- Why minor?
-  - e
-
 #### Server-Side Rendering (minor: 1 point) -- Thanakorn
 - Why chosen?
   - Initial response is with SSR for speed and responsiveness of the site.
@@ -211,10 +214,10 @@ The purpose of the project is to enable technical and non-technical stakeholders
   - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
 - Technical challenges:
   - Resolving browser differences and browser-specific error/warnings
-  - c
+  - Ensuring that WebGL and related settings are enabled and remain enabled for succesful rendering of MapBox
 - Added value:
   - Increases potential user base
-  - d
+  - Ensures that service will remain accessible in case of security breaches / obsolescence of one particular browser
 - Why minor?
   - It required adjustments to the code base but no major rewrites.
 
@@ -222,13 +225,12 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Why chosen?
   - It is an essential part of any online service to be provided in the EU
 - Technical challenges:
-  - b
-  - c
+  - Maintaining user sovereignty over their remotely stored data
 - Added value:
-  - c
-  - d
+  - Greater user trust in the platform
+  - Legal compliance in the EU and associated jurisdictions
 - Why minor?
-  - e
+  - The requirement is to implement specific compliance features. Were the requirement for comprehensive compliance with all aspects of GDPR, we would propose that this module be recognized as major.
 
 #### Use an ORM for DB (minor: 1 point) -- Joschka, Ivan
 - Why chosen?
@@ -267,7 +269,7 @@ The purpose of the project is to enable technical and non-technical stakeholders
 - Minimum hardware: 
     - 4 virtual processors, 
     - 12GB of RAM, 
-    - 100GB of diskspace, 
+    - 128GB of diskspace, 
 - Modern Linux Host (e.g., Ubuntu Server 22.04)
 - Up to date software packages (e.g., via `apt`): 
     - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
@@ -515,10 +517,10 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 - https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
 
 ### How AI was used:
-ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used for...
+ChatGPT and Claude Code were used for...
 - debugging
 - drafting code fixes and documentation 
 - drafting resolutions for complex merge-conflicts 
-- N.B. All suggestions were reviewed and tested before being committed to the repo 
+- N.B. All suggestions were reviewed and tested before being committed to the repo's master branch 
 
 
