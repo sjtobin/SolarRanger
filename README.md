@@ -445,6 +445,54 @@ Given that we all regularly use Slack, we opted to use a Slack group chat for ou
 | | `content` | `String` | Message content |
 | | `created_at` | `DateTime` | `@default(now())` |
 
+#### Account Service (SQLAlchemy / PostgresSQL)
+
+
+| Model / Table                    | Field             | Type       | Modifiers / Notes                    |
+| :------------------------------- | :---------------- | :--------- | :----------------------------------- |
+| **`User`** (`users`)             | `id`              | `UUID`     | `@id`, default `uuid4()`             |
+|                                  | `email`           | `String`   | `@unique`, not null                  |
+|                                  | `fullName`        | `String`   | not null                             |
+|                                  | `role`            | `Enum`     | `admin \| user`, default `user`      |
+|                                  | `avatarUrl`       | `String`   | nullable                             |
+|                                  | `locale`          | `Enum`     | `en \| de \| fr`, default `en`       |
+|                                  | `oauthProvider`   | `String`   | nullable                             |
+|                                  | `totpEnabled`     | `Boolean`  | default `false`                      |
+|                                  | `isActive`        | `Boolean`  | default `true`                       |
+|                                  | `isVerified`      | `Boolean`  | default `false`                      |
+|                                  | `isOnline`        | `Boolean`  | default `false`                      |
+|                                  | `lastSeen`        | `DateTime` | nullable                             |
+|                                  | `createdAt`       | `DateTime` | `@default(now())`                    |
+|                                  | `updatedAt`       | `DateTime` | auto-updated                         |
+|                                  | `hashedPassword`  | `String`   | nullable                             |
+|                                  | `backupCodes`     | `JSON`     | nullable                             |
+|                                  | `totpSecret`      | `String`   | nullable                             |
+| **`Assessment`** (`assessments`) | `id`              | `UUID`     | `@id`, default `uuid4()`             |
+|                                  | `user_id`         | `UUID`     | FK → `users.id`, `onDelete: CASCADE` |
+|                                  | `name`            | `String`   | not null                             |
+|                                  | `areaHectares`    | `Float`    | not null                             |
+|                                  | `centerLat`       | `Float`    | not null                             |
+|                                  | `centerLng`       | `Float`    | not null                             |
+|                                  | `systemSizeKW`    | `Float`    | not null                             |
+|                                  | `annualEnergyMWh` | `Float`    | not null                             |
+|                                  | `annualRevenue`   | `Float`    | not null                             |
+|                                  | `paybackYears`    | `Float`    | not null                             |
+|                                  | `co2SavingsTons`  | `Float`    | not null                             |
+|                                  | `createdAt`       | `DateTime` | `@default(now())`                    |
+|                                  | `updatedAt`       | `DateTime` | auto-updated                         |
+|                                  | `monthlyData`     | `JSON`     | nullable                             |
+|                                  | `polygon`         | `JSON`     | nullable                             |
+|                                  | `overlayUrls`     | `JSON`     | nullable                             |
+|                                  | `overlayBBox`     | `JSON`     | nullable                             |
+|                                  | `legend`          | `JSON`     | nullable                             |
+| **`Invite`** (`invites`)         | `email`           | `String`   | `@id`, `@unique`                     |
+|                                  | `role`            | `String`   | default `user`                       |
+|                                  | `status`          | `String`   | default `pending`                    |
+
+# Relationships
+  - User (1) → (Many) Assessment
+  - Assessment.user_id → User.id
+  - Cascade delete enabled (ondelete="CASCADE")
 
 
 ## Individual Contributions:
