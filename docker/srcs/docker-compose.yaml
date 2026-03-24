@@ -288,7 +288,15 @@ services:
     depends_on:
       account-db:
         condition: service_healthy
+    command: > # overrides cmd in docker file for hot reload
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --ssl-keyfile /certs/tls.key
+      --ssl-certfile /certs/tls.crt
     environment:
+      WATCHFILES_FORCE_POLLING: "true" # forcing docker to watch code changes in hot reload mode
       HTTP_PROXY: http://squid:3128
       HTTPS_PROXY: http://squid:3128
       NO_PROXY: localhost,127.0.0.1,backend,account-db,redis,nginx,squid
@@ -298,7 +306,7 @@ services:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@account-db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
     volumes:
-      # - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerfile
+      - ./services/account-service/app:/app/app  # mounted app code for hot reload # already made in Dockerfile
       - media_data:/app/media # avatar volume nginx needs also access
       - ./certs/account-service:/certs:ro
     networks:
