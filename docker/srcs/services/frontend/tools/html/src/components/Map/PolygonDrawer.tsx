@@ -120,14 +120,14 @@ export function PolygonDrawer({
 }: PolygonDrawerProps) {
   const t = useTranslations('map');
   const drawRef = useRef<MapboxDraw | null>(null);
-  
+
   // Use refs to hold the latest callback values without causing re-renders
   const onPolygonCompleteRef = useRef(onPolygonComplete);
   const onPolygonUpdateRef = useRef(onPolygonUpdate);
   const onPolygonDeleteRef = useRef(onPolygonDelete);
   const maxAreaHectaresRef = useRef(maxAreaHectares);
   const minAreaHectaresRef = useRef(minAreaHectares);
-  
+
   // Keep refs up to date
   useEffect(() => {
     onPolygonCompleteRef.current = onPolygonComplete;
@@ -153,7 +153,7 @@ export function PolygonDrawer({
 
     // Create draw control with custom modes to disable dragging
     const modes = MapboxDraw.modes;
-    
+
     // Disable dragging the entire feature in simple_select
     const customSimpleSelect = {
       ...modes.simple_select,
@@ -215,20 +215,20 @@ export function PolygonDrawer({
       const restorePolygon = () => {
         // Check if draw control is still valid
         if (!draw) return;
-        
+
         try {
           const featureIds = draw.add(feature);
-          
+
           // Auto-select the restored polygon (so trash button works like newly drawn)
           if (featureIds && featureIds.length > 0) {
             draw.changeMode('simple_select', { featureIds });
           }
-          
+
           // Fly to the polygon location
           const coords = selectedPolygon.coordinates[0];
           const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
           const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
-          
+
           map.flyTo({
             center: [centerLng, centerLat],
             zoom: 16,
@@ -258,7 +258,7 @@ export function PolygonDrawer({
           draw.delete(f.id as string);
         }
       });
-      
+
       // Validate polygon
       if (!booleanValid(feature)) {
         if (drawRef.current && feature.id) {
@@ -267,12 +267,12 @@ export function PolygonDrawer({
         toast.error(t('invalidPolygon'), { description: t('invalidPolygonDesc') });
         return;
       }
-      
+
       if (areaHectares > maxAreaHectaresRef.current) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error(t('areaTooLarge'), { 
+        toast.error(t('areaTooLarge'), {
           description: t('areaTooLargeDesc', { max: maxAreaHectaresRef.current, current: areaHectares.toFixed(2) })
         });
         return;
@@ -330,7 +330,7 @@ export function PolygonDrawer({
           duration: 10000,
         });
       }
-      
+
       const bounds = MAP_CONFIG.maxBounds;
       const coords = feature.geometry.coordinates[0];
       const isWithinBounds = coords.every(
@@ -340,7 +340,7 @@ export function PolygonDrawer({
           coord[1] >= bounds[0][1] &&
           coord[1] <= bounds[1][1]
       );
-      
+
       if (!isWithinBounds) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
@@ -349,8 +349,9 @@ export function PolygonDrawer({
         return;
       }
 
-      // Update store - use getState to avoid dependency on hook
-      useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
+    // Update store - use getState to avoid dependency on hook
+    useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
+    useMapStore.getState().setJobStatus(null);
 
       // Call callback using ref
       onPolygonCompleteRef.current?.(feature.geometry, areaHectares);
@@ -362,7 +363,7 @@ export function PolygonDrawer({
       if (!feature || feature.geometry.type !== 'Polygon') return;
 
       const areaHectares = calculateAreaHectares(feature);
-      
+
       // Basic validation
       if (!booleanValid(feature)) {
         console.warn('Updated polygon is invalid');
@@ -403,7 +404,7 @@ export function PolygonDrawer({
       map.off('draw.create', handleDrawCreate);
       map.off('draw.update', handleDrawUpdate);
       map.off('draw.delete', handleDrawDelete);
-      
+
       if (drawRef.current) {
         try {
           map.removeControl(drawRef.current);

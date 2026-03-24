@@ -194,7 +194,7 @@ export function AreaInfoPanel() {
               <AlertCircle className="w-4 h-4 shrink-0" />
               <p className="text-xs font-medium">{t('analysisFailed')}</p>
             </div>
-            <Button variant="outline" size="sm" className="w-full" onClick={() => runAnalysis(false)}>
+            <Button variant="outline" size="sm" className="w-full" onClick={() => runAnalysis(true)}>
               <RefreshCw className="mr-2 h-4 w-4" />
               {t('retry')}
             </Button>
