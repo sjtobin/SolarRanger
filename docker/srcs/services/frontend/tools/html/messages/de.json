@@ -14,7 +14,10 @@
     "search": "Suchen",
     "logout": "Abmelden",
     "backToMap": "Zurück zur Karte",
-    "loadingAnalytics": "Analysen laden..."
+    "loadingAnalytics": "Analysen laden...",
+    "saveMode": "Sichermodus",
+    "analyze": "Analysieren",
+    "analyzing": "Analysieren..."
   },
   "nav": {
     "map": "Karte",
