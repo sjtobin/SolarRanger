@@ -18,8 +18,9 @@ export function AreaInfoPanel() {
   const t = useTranslations('map');
   const tCommon = useTranslations('common');
   const { selectedPolygon, selectedAreaHectares, setSelectedPolygon, map,
-    jobId, jobStatus, setJobId, setJobStatus, isSafeMode, setIsSafeMode,
-    setDownloadUrl, setOverlayUrls, setOverlayBBox, setLegend, setJobStats } = useMapStore();
+    jobId, jobStatus, jobErrorMessage, setJobId, setJobStatus,
+    setJobErrorMessage, isSafeMode, setIsSafeMode, setDownloadUrl,
+    setOverlayUrls, setOverlayBBox, setLegend, setJobStats } = useMapStore();
 
   const handleClear = () => {
     // Clear from MapboxDraw if exists
@@ -38,6 +39,7 @@ export function AreaInfoPanel() {
     setSelectedPolygon(null);
     setOverlayBBox(null);
     setLegend(null);
+    setJobErrorMessage(null);
   };
 
   const runAnalysis = async (safeMode = false) => {
@@ -45,6 +47,7 @@ export function AreaInfoPanel() {
 
     setIsSafeMode(safeMode);
     setJobStatus("QUEUED");
+    setJobErrorMessage(null);
     setDownloadUrl(null);
     setOverlayUrls(null);
     setOverlayBBox(null);
@@ -80,6 +83,7 @@ export function AreaInfoPanel() {
     }
     setJobId(null);
     setJobStatus(null);
+    setJobErrorMessage(null);
     // Also clear any partial results from map
     setOverlayUrls(null);
     setDownloadUrl(null);
@@ -95,11 +99,13 @@ export function AreaInfoPanel() {
       const res = await fetch(`/api/jobs/${jobId}`);
       const data = await res.json();
       setJobStatus(data.status);
+      setJobErrorMessage(data.error_message ?? null);
 
       if (["SUCCEEDED", "FAILED", "CANCELLED"].includes(data.status)) {
         clearInterval(id);
 
         if (data.status === "SUCCEEDED") {
+	  setJobErrorMessage(null);
           const r = await fetch(`/api/jobs/${jobId}/results`);
           const rd = await r.json();
           const overlayLocal = rd.artifacts?.find((a: any) => a.name === "overlay_local.png");
@@ -194,6 +200,11 @@ export function AreaInfoPanel() {
               <AlertCircle className="w-4 h-4 shrink-0" />
               <p className="text-xs font-medium">{t('analysisFailed')}</p>
             </div>
+	    {jobErrorMessage && (
+              <p className="text-xs text-destructive/90 leading-relaxed">
+                {jobErrorMessage}
+              </p>
+            )}
             <Button variant="outline" size="sm" className="w-full" onClick={() => runAnalysis(true)}>
               <RefreshCw className="mr-2 h-4 w-4" />
               {t('retry')}
