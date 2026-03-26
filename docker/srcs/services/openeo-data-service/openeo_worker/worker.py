@@ -159,6 +159,10 @@ def main():
 
         except Exception as e:
             msg = str(e)
+            logger.error("Job failed with user-facing message job_id=%s message=%s",
+                         job_id,
+                         msg[:2000]
+            )
 
             # If user cancelled while job was running, keep CANCELLED state and do not overwrite to FAILED.
             current_status = r.hget(f"job:{job_id}", "status")
