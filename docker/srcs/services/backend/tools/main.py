@@ -591,7 +591,7 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
 
 # TODO: order by category, e.g. schema, routes, etc, or by service
 # current code organisation is inconsistent 
-CHATBOT_URL = os.getenv("CHATBOT_URL", "http://chat-bot:3232")
+CHATBOT_URL = os.getenv("CHATBOT_URL", "https://chat-bot:3232")
 _chatbot_client: httpx.AsyncClient | None = None
 
 
