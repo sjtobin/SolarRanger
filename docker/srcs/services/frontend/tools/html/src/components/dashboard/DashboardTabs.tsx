@@ -64,8 +64,10 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
         centerLng: lng,
         systemSizeKW: data.solar.systemSizeKW,
         annualEnergyMWh: data.solar.totalAnnualEnergy / 1000,
+        investmentCost: data.financial.investmentCost,
         annualRevenue: data.financial.annualRevenue,
         paybackYears: data.financial.paybackPeriod,
+        roiPercent: data.financial.roi,
         co2SavingsTons: data.financial.co2Savings,
         monthlyData: data.solar.monthly,
         polygon: selectedPolygon || undefined,
@@ -131,25 +133,42 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
 
   const selectAllMonths = () => setSelectedMonths(Array.from({ length: 12 }, (_, i) => i + 1));
   const clearAllMonths = () => setSelectedMonths([]);
+  const monthKeys = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
   // Calculate filtered data
   const filteredMonthlyData = data.solar.monthly.filter(m => {
-    const monthNum = parseInt(m.month.split('-')[1], 10);
-    return selectedMonths.includes(monthNum);
+    const monthMatch = m.month.match(/^(?:\d{4}-)?(\d{1,2})$/);
+    if (monthMatch) {
+      return selectedMonths.includes(parseInt(monthMatch[1], 10));
+    }
+
+    const shortMonth = m.month.slice(0, 3).toLowerCase();
+    const monthFromName = monthKeys.findIndex((k) => k === shortMonth) + 1;
+    return monthFromName > 0 && selectedMonths.includes(monthFromName);
   });
 
   const filteredTotalEnergy = filteredMonthlyData.reduce((sum, m) => sum + m.energy, 0);
   
   // Recalculate financial based on ratio of energy (simplified but effective for UI filtering)
   const energyRatio = data.solar.totalAnnualEnergy > 0 ? filteredTotalEnergy / data.solar.totalAnnualEnergy : 0;
+  const filteredRevenue = Math.round(data.financial.annualRevenue * energyRatio);
+  const filteredCo2Savings = data.financial.co2Savings * energyRatio;
+
+  const filteredPayback = filteredRevenue > 0
+    ? parseFloat((data.financial.investmentCost / filteredRevenue).toFixed(1))
+    : 0;
+  const filteredRoi = data.financial.investmentCost > 0
+    ? parseFloat(((filteredRevenue / data.financial.investmentCost) * 100).toFixed(1))
+    : 0;
   
   const filteredFinancialData = {
     ...data.financial,
-    annualRevenue: Math.round(data.financial.annualRevenue * energyRatio),
-    co2Savings: data.financial.co2Savings * energyRatio,
+    annualRevenue: filteredRevenue,
+    paybackPeriod: filteredPayback,
+    roi: filteredRoi,
+    co2Savings: filteredCo2Savings,
   };
 
-  const monthKeys = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const monthNames = monthKeys.map(k => t(`months.${k}`));
 
   return (

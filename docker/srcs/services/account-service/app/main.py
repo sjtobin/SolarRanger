@@ -8,6 +8,26 @@ from sqlalchemy import text
 
 Base.metadata.create_all(bind=engine)
 
+
+def ensure_assessment_columns() -> None:
+    if engine.dialect.name != "postgresql":
+        return
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                'ALTER TABLE assessments ADD COLUMN IF NOT EXISTS "investmentCost" DOUBLE PRECISION NOT NULL DEFAULT 0.0'
+            )
+        )
+        conn.execute(
+            text(
+                'ALTER TABLE assessments ADD COLUMN IF NOT EXISTS "roiPercent" DOUBLE PRECISION NOT NULL DEFAULT 0.0'
+            )
+        )
+
+
+ensure_assessment_columns()
+
 app = FastAPI(title="account-service")
 
 # catch Pydantic validation errors

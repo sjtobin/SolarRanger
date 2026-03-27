@@ -68,8 +68,10 @@ class AssessmentCreate(BaseModel):
 	centerLng: float
 	systemSizeKW: float
 	annualEnergyMWh: float
+	investmentCost: float
 	annualRevenue: float
 	paybackYears: float
+	roiPercent: float
 	co2SavingsTons: float
 	monthlyData: Optional[List[dict]] = None
 	polygon: Optional[dict] = None
@@ -86,8 +88,10 @@ class AssessmentResponse(BaseModel):
 	centerLng: float
 	systemSizeKW: float
 	annualEnergyMWh: float
+	investmentCost: float
 	annualRevenue: float
 	paybackYears: float
+	roiPercent: float
 	co2SavingsTons: float
 	createdAt: datetime
 	updatedAt: Optional[datetime]

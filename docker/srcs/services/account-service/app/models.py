@@ -34,7 +34,6 @@ class User(Base):
 class Assessment(Base):
 	__tablename__ = "assessments"
 	__table_args__ = {"extend_existing": True}
-	__table_args__ = {"keep_existing": True}
 	id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 	user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
 	name = Column(String, nullable=False)
@@ -44,8 +43,10 @@ class Assessment(Base):
 	
 	systemSizeKW = Column(Float, nullable=False)
 	annualEnergyMWh = Column(Float, nullable=False)
+	investmentCost = Column(Float, nullable=False, default=0.0)
 	annualRevenue = Column(Float, nullable=False)
 	paybackYears = Column(Float, nullable=False)
+	roiPercent = Column(Float, nullable=False, default=0.0)
 	co2SavingsTons = Column(Float, nullable=False)
 	
 	createdAt = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
@@ -59,7 +60,7 @@ class Assessment(Base):
 	user = relationship("User", back_populates="assessments")
 
 
-class	Invite(Base):
+class Invite(Base):
 	__tablename__ = "invites"
 	__table_args__ = {'extend_existing': True}
 

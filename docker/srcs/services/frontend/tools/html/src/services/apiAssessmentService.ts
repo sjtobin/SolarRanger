@@ -24,8 +24,10 @@ class ApiAssessmentService implements IAssessmentService {
       
       systemSizeKW: input.systemSizeKW ?? 0,
       annualEnergyMWh: input.annualEnergyMWh ?? 0,
+      investmentCost: input.investmentCost ?? 0,
       annualRevenue: input.annualRevenue ?? 0,
       paybackYears: input.paybackYears ?? 0,
+      roiPercent: input.roiPercent ?? 0,
       co2SavingsTons: input.co2SavingsTons ?? 0,
       monthlyData: input.monthlyData ?? [],
       polygon: input.polygon,
