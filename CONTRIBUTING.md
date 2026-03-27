@@ -21,15 +21,14 @@ All types of contributions are encouraged and valued. See the [Table of Contents
 This project and everyone participating in it is governed by the
 [SolarScout Code of Conduct](https://github.com/HeartThanakorn/SolarScout/blob/master/CONDUCT.md).
 By participating, you are expected to uphold this code. Please report unacceptable behavior
-to [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com),
-!!!!! PLEASE ADD YOUR GITHUB FORWARDING EMAIL ADDRESSES HERE !!!!!.
+to [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com).
 
 
 ## I Have a Question
 
-> If you want to ask a question, we assume that you have read the available [Documentation](http://example.com/).
+> If you want to ask a question, we assume that you have read the available [Documentation](../README.md).
 
-Before you ask a question, it is best to search for existing [Issues](https://github.com/HeartThanakorn/SolarScout/issues) !!!TBD!!! that might help you. In case you have found a suitable issue and still need clarification, you can write your question in this issue. It is also advisable to search the internet for answers first.
+Before you ask a question, it is best to search for existing [Issues](https://github.com/HeartThanakorn/SolarScout/issues) that might help you. In case you have found a suitable issue and still need clarification, you can write your question in this issue. It is also advisable to search the internet for answers first.
 
 If you then still feel the need to ask a question and need clarification, we recommend the following:
 
@@ -56,15 +55,14 @@ A good bug report shouldn't leave others needing to chase you up for more inform
 - Also make sure to search the internet to see if users outside of the GitHub community have discussed the issue.
 - Collect information about the bug:
   - Stack trace (Traceback)
-  - OS, Platform and Version (Windows, Linux, macOS)
+  - OS, Platform and Version (Windows, Linux, MacOS)
   - Version of the interpreter, compiler, SDK, runtime environment, package manager, depending on what seems relevant.
   - Possibly your input and the output
   - Can you reliably reproduce the issue? And can you also reproduce it with older versions?
 
 #### How Do I Submit a Good Bug Report?
 
-> You must never report security related issues, vulnerabilities or bugs including sensitive information to the issue tracker, or elsewhere in public. Instead sensitive bugs must be sent by email to [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com),
-!!!!! PLEASE ADD YOUR GITHUB FORWARDING EMAIL ADDRESSES HERE !!!!!.
+- You must never report security related issues, vulnerabilities or bugs including sensitive information to the issue tracker, or elsewhere in public. Instead sensitive bugs must be sent by email to [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com).
 
 
 We use GitHub issues to track bugs and errors. If you run into an issue with the project:
@@ -127,12 +125,6 @@ Our documentation is structured as follows:
 
 - **README.md**: Provides an overview of the project, installation instructions, and basic usage examples.
 - **CONTRIBUTING.md**: Guidelines for contributing to the project.
-- **docs/**: Contains detailed guides, requirements, and additional resources.
-<!--
-  - **getting_started.md**: [Guide](docs/getting_started.md) for new users to get started with the project.
--->
-  - **project_description.txt**: Brief overview about the project and its analyses.
-  - **requirements.md**: All requirements for running this repository's code.
 
 Please follow the existing structure and format of the documentation files. Consistency helps in maintaining a clean and professional look.
 
@@ -142,8 +134,7 @@ All documentation improvements will be reviewed by a maintainer. If any changes 
 
 
 ## Contact The Project Team
-In case of doubts, feel free to contact the project team: [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com),
-!!!!! PLEASE ADD YOUR GITHUB FORWARDING EMAIL ADDRESSES HERE !!!!!. 
+In case of doubts, feel free to contact the project team: [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com).
 
 ## Attribution
 This guide is based on the **contributing-gen**. [Contributing.md generator](https://github.com/bttger/contributing-gen)!
