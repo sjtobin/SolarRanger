@@ -18,6 +18,8 @@ import calendar
 import random
 import requests
 import contextily as ctx
+import heapq
+import concurrent.futures
 
 from PIL import Image
 from pathlib import Path
@@ -150,11 +152,13 @@ class SolarDataProcessor:
 
         return quality
 
-    def _download_with_retry(self, result_cube, target_path: str, *, retries: int = 3, base_delay: float = 2.0) -> None:
+    def _download_with_retry(self, result_cube, target_path: str, *, retries: int = 3, base_delay: float = 2.0, cancel_checker=None) -> None:
         """
         Download with retry for transient openEO backend errors.
         """
         for attempt in range(1, retries + 1):
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             try:
                 result_cube.download(target_path)
                 return
@@ -162,19 +166,27 @@ class SolarDataProcessor:
                 msg = str(e)
                 if "SparkContext was shut down" in msg or "[500]" in msg:
                     if attempt < retries:
-                        time.sleep(base_delay * attempt)
+                        if cancel_checker and cancel_checker():
+                            raise RuntimeError("Job cancelled by user")
+                        self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                         continue
                 raise
 
-    def _sleep_backoff(self, attempt: int, base_delay: float) -> None:
+    def _sleep_backoff(self, attempt: int, base_delay: float, cancel_checker=None) -> None:
+        if cancel_checker and cancel_checker():
+            raise RuntimeError("Job cancelled by user")
         time.sleep(base_delay * attempt + random.random())
+        if cancel_checker and cancel_checker():
+            raise RuntimeError("Job cancelled by user")
 
-    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, **kwargs):
+    def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, cancel_checker=None, **kwargs):
         """
         Retry wrapper for openEO calls (connect/load/post/get).
         Retries on transient server/network errors only.
         """
         for attempt in range(1, retries + 1):
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             try:
                 return fn(*args, **kwargs)
             except OpenEoApiError as e:
@@ -182,34 +194,37 @@ class SolarDataProcessor:
                 if ("SparkContext was shut down" in msg or "LoadStacFailure" in msg or "[500]" in msg or "[502]" in msg or
                     "[503]" in msg or "[504]" in msg):
                     if attempt < retries:
-                        self._sleep_backoff(attempt, base_delay)
+                        self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                         continue
                 raise
             except RequestException as e:
                 # network timeouts / DNS / connection resets
                 if attempt < retries:
-                    self._sleep_backoff(attempt, base_delay)
+                    self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                     continue
                 raise
 
-    def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, **kwargs):
+    def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, cancel_checker=None, **kwargs):
         """
         Retry wrapper for raw HTTP downloads (STAC links, assets).
         """
         for attempt in range(1, retries + 1):
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             try:
                 r = requests.get(url, **kwargs)
                 r.raise_for_status()
                 return r
             except RequestException:
                 if attempt < retries:
-                    self._sleep_backoff(attempt, base_delay)
+                    self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                     continue
                 raise
 
     def get_terrain_factor_raw(
         self,
-        bbox: Tuple[float, float, float, float]
+        bbox: Tuple[float, float, float, float],
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict, Any, Any]:
         """
         Fetch raw DEM data (to be reprojected later)
@@ -231,7 +246,8 @@ class SolarDataProcessor:
                     "east": bbox[2],
                     "north": bbox[3],
                     "crs": "EPSG:4326"
-                }
+                },
+                cancel_checker=cancel_checker
             )
             print(f"  ✓ Found DEM collection: COPERNICUS_30")
         except Exception as e:
@@ -245,7 +261,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0, cancel_checker=cancel_checker)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -278,7 +294,8 @@ class SolarDataProcessor:
         bbox: Tuple[float, float, float, float],
         target_shape: Tuple[int, int],
         target_transform,
-        target_crs
+        target_crs,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
         Calculate terrain factor (slope/aspect bonus) from Copernicus DEM
@@ -311,7 +328,8 @@ class SolarDataProcessor:
                         "north": bbox[3],
                         "crs": "EPSG:4326"
                     },
-                    bands=["DEM"]  # or ["elevation"] depending on collection
+                    bands=["DEM"],  # or ["elevation"] depending on collection
+                    cancel_checker=cancel_checker
                 )
                 print(f"  ✓ Found DEM collection: {collection_name}")
                 break
@@ -332,7 +350,7 @@ class SolarDataProcessor:
         
         with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
             try:
-                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0)
+                self._download_with_retry(result_cube, tmp.name, retries=11, base_delay=2.0, cancel_checker=cancel_checker)
             except Exception as e:
                 print(f"  ⚠ DEM download failed after retries: {e}")
                 print("  Using flat terrain assumption")
@@ -482,7 +500,8 @@ class SolarDataProcessor:
         title: str,
         timeout_s: int = 120,
         poll_s: int = 2,
-        max_scan: int = 1000
+        max_scan: int = 250,
+        cancel_checker=None,
     ) -> Optional[str]:
         """
         Workaround for broken POST /jobs responses (201 without Location/OpenEO-Identifier).
@@ -511,6 +530,15 @@ class SolarDataProcessor:
         while time.time() - t0 < timeout_s:
             attempt += 1
             elapsed = time.time() - t0
+            cancelled_now = bool(cancel_checker and cancel_checker())
+            self.logger.info(
+                "recover-by-title cancel-check attempt=%d cancelled=%s title=%r",
+                attempt,
+                cancelled_now,
+                title,
+            )
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
 
             try:
                 jobs = self.era5_conn.list_jobs()
@@ -528,21 +556,25 @@ class SolarDataProcessor:
                 )
 
             total = len(jobs_iter)
-            scanned = min(total, max_scan)
-            jobs_scan = jobs_iter[:scanned]
-          
+            sampled = min(total, max_scan)
+            jobs_sample = jobs_iter[:sampled]
+            jobs_exact_scan = jobs_iter
+  
             self.logger.info(
-                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d scanned=%d title=%r",
+                "list_jobs poll attempt=%d elapsed=%.1fs total_jobs=%d sample=%d exact_scan=%d title=%r",
                 attempt,
                 elapsed,
                 total,
-                scanned,
+                sampled,
+                len(jobs_exact_scan),
                 title,
             )
           
             # Keep noisy sampling at DEBUG level only.
             if self.logger.isEnabledFor(logging.DEBUG):
-                for idx, j in enumerate(jobs_scan[:3]):
+                for idx, j in enumerate(jobs_sample[:3]):
+                    if cancel_checker and cancel_checker():
+                        raise RuntimeError("Job cancelled by user")
                     self.logger.debug(
                         "list_jobs sample attempt=%d idx=%d id=%r title=%r created=%r status=%r",
                         attempt,
@@ -554,15 +586,19 @@ class SolarDataProcessor:
                     )
           
             # Pass 1: exact-title match over full scan
-            for j in jobs_scan:
+            for idx, j in enumerate(jobs_exact_scan):
+                if cancel_checker and cancel_checker():
+                    raise RuntimeError("Job cancelled by user")
                 jid = j.get("id")
                 jtitle = j.get("title")
                 if jtitle == title and jid:
                     self.logger.info(
-                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s",
+                        "Recovered job id by exact title attempt=%d elapsed=%.1fs id=%s idx=%d total_jobs=%d",
                         attempt,
                         elapsed,
                         jid,
+                        idx,
+                        total,
                     )
                     print("  Recovered job id from list_jobs():", jid)
                     return jid
@@ -571,7 +607,9 @@ class SolarDataProcessor:
             allow_prefix_fallback = os.getenv("OPENEO_LIST_JOBS_PREFIX_FALLBACK", "0").strip().lower() in {"1", "true", "yes"}
             if allow_prefix_fallback:
                 fallback_candidates: list[tuple[float, str, str]] = []  # (created_ts, id, title)
-                for j in jobs_scan:
+                for j in jobs_sample:
+                    if cancel_checker and cancel_checker():
+                        raise RuntimeError("Job cancelled by user")
                     jid = j.get("id")
                     jtitle = j.get("title")
                     if isinstance(jtitle, str) and isinstance(jid, str) and jtitle.startswith(title_prefix):
@@ -597,7 +635,11 @@ class SolarDataProcessor:
 
             # Backoff polling cadence: 2s,2s,4s,4s,8s... capped at 10s
             sleep_s = min(10.0, float(poll_s) * (2 ** ((attempt - 1) // 2)))
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
             time.sleep(sleep_s)
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
 
         self.logger.warning(
             "list_jobs recovery timeout after %.1fs polls=%d title=%r; doing final one-shot list_jobs()",
@@ -605,6 +647,9 @@ class SolarDataProcessor:
             attempt,
             title,
         )
+
+        if cancel_checker and cancel_checker():
+            raise RuntimeError("Job cancelled by user")
 
         # Final one-shot poll before giving up
         try:
@@ -614,10 +659,15 @@ class SolarDataProcessor:
             self.logger.warning("final list_jobs poll failed err=%s", repr(e))
             return None
 
-        for j in jobs_iter:
+        for idx, j in enumerate(jobs_iter):
             if j.get("title") == title and j.get("id"):
                 jid = j["id"]
-                self.logger.warning("Recovered job id on final poll id=%s", jid)
+                self.logger.warning(
+                    "Recovered job id on final poll id=%s idx=%d total_jobs=%d",
+                    jid,
+                    idx,
+                    len(jobs_iter),
+                )
                 return jid
 
         return None
@@ -674,7 +724,7 @@ class SolarDataProcessor:
         cancel_checker: Callable[[], bool] | None = None,
     ) -> Tuple[np.ndarray, Dict]:
         """
-        Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m²/day).
+        Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m2/day).
         """
 
         import os
@@ -697,7 +747,9 @@ class SolarDataProcessor:
                 "north": bbox[3]
             },
             temporal_extent=[start_date, end_date],
-            bands=[band]
+            bands=[band],
+            fetch_metadata=False,
+            cancel_checker=cancel_checker
         )
 
         ssrd = cube.band(band)
@@ -723,15 +775,7 @@ class SolarDataProcessor:
 
             unique_title = f"ERA5-Land SSRD {start_date} to {end_date} [{uuid.uuid4()}]"
             
-## Manually create job via REST API (EO4EU returns non-standard response)
-#            job_data = {
-#                "process": {
-#                    "process_graph": process_graph
-#                },
-#                "title": unique_title,
-#                "description": "Solar radiation data"
-#            }
-
+            ## Manually create job via REST API (EO4EU returns non-standard response)
             def _create_and_recover_job_id(title_value: str) -> str | None:
                 # Create job
                 response_local = self.era5_conn.post(
@@ -765,7 +809,7 @@ class SolarDataProcessor:
                 # Fallback by title via list_jobs
                 if not jid:
                     print("  No job id in create response. Recovering via list_jobs()...")
-                    jid = self._recover_job_id_by_title(title_value, timeout_s=120, poll_s=2)
+                    jid = self._recover_job_id_by_title(title_value, timeout_s=120, poll_s=2, cancel_checker=cancel_checker)
 
                 return jid
 
@@ -819,6 +863,7 @@ class SolarDataProcessor:
                     f"get:/jobs/{job_id}",
                     self.era5_conn.get,
                     f"/jobs/{job_id}",
+                    cancel_checker=cancel_checker,
                 )
                 status_data = status_resp.json()
                 status = status_data.get('status')
@@ -847,6 +892,7 @@ class SolarDataProcessor:
                 f"get:/jobs/{job_id}/results",
                 self.era5_conn.get,
                 f"/jobs/{job_id}/results",
+                cancel_checker=cancel_checker,
             )
             results = results_resp.json()
 
@@ -906,8 +952,6 @@ class SolarDataProcessor:
             
             # Download the file
             print(f"  Downloading from: {download_url}")
-#            r = requests.get(download_url, stream=True, allow_redirects=True, timeout=300)
-#            r.raise_for_status()
             r = self._http_get_with_retry(
                 download_url,
                 retries=11,
@@ -915,6 +959,7 @@ class SolarDataProcessor:
                 stream=True,
                 allow_redirects=True,
                 timeout=300,
+                cancel_checker=cancel_checker
             )
 
 
@@ -945,8 +990,6 @@ class SolarDataProcessor:
 
                 if href2:
                     print("  JSON STAC detected; downloading asset:", href2)
-#                    r = requests.get(href2, stream=True, allow_redirects=True, timeout=300)
-#                    r.raise_for_status()
                     r = self._http_get_with_retry(
                         href2,
                         retries=11,
@@ -954,6 +997,7 @@ class SolarDataProcessor:
                         stream=True,
                         allow_redirects=True,
                         timeout=300,
+                        cancel_checker=cancel_checker
                     )
                     with open(tmp_path, "wb") as f:
                         for chunk in r.iter_content(chunk_size=8192):
@@ -1001,13 +1045,6 @@ class SolarDataProcessor:
                     arr = dst_arr
                     arr = self._nan_box_blur(arr, k=31)
                     arr = self._nan_box_blur(arr, k=31)
-                    # --- NaN-safe blur to hide ERA5 blockiness ---
-                    # nanmask = np.isnan(arr)
-                    # arr_filled = arr.copy()
-                    # arr_filled[nanmask] = np.nanmean(arr)  # or 0.0 if you prefer
-                    # arr_blur = self._box_blur(arr_filled, k=11)
-                    # arr_blur[nanmask] = np.nan
-                    # arr = arr_blur
                 else:
                     arr = src_arr
 
@@ -1023,11 +1060,11 @@ class SolarDataProcessor:
                 except OSError:
                     pass
 
-        # Optional sanity clip (kWh/m²/day)
+        # Optional sanity clip (kWh/m2/day)
         if np.any(~np.isnan(arr)):
             arr = np.clip(arr, 0, 10)
 
-        quality = self._analyze_data_quality(arr, "ERA5-Land SSRD (kWh/m²/day)")
+        quality = self._analyze_data_quality(arr, "ERA5-Land SSRD (kWh/m2/day)")
         return arr, quality, src_transform, src_crs
 
     def _nan_gaussian_blur(self, arr: np.ndarray, sigma: float) -> np.ndarray:
@@ -1103,6 +1140,7 @@ class SolarDataProcessor:
             },
             temporal_extent=[start_date, end_date],
             bands=["SCL"],
+            cancel_checker=cancel_checker,
         )
         if force_target_grid and target_crs:
             s2_cube = self._resample_spatial_compat(
@@ -1166,7 +1204,7 @@ class SolarDataProcessor:
 
             if not jid:
                 # CDSE usually returns proper id/location, but keep a defensive fallback.
-                jobs = self._openeo_call_with_retry("list_jobs", self.s2_conn.list_jobs)
+                jobs = self._openeo_call_with_retry("list_jobs", self.s2_conn.list_jobs, cancel_checker=cancel_checker)
                 jobs_iter = jobs.get("jobs", []) if isinstance(jobs, dict) else (jobs or [])
                 for j in jobs_iter:
                     if j.get("title") == title_value and j.get("id"):
@@ -1185,6 +1223,7 @@ class SolarDataProcessor:
                     f"get:/jobs/{job_id}/logs",
                     self.s2_conn.get,
                     f"/jobs/{job_id}/logs",
+                    cancel_checker=cancel_checker
                 )
                 payload = logs_resp.json()
                 if isinstance(payload, list):
@@ -1208,7 +1247,7 @@ class SolarDataProcessor:
             if not job_id:
                 last_error = RuntimeError("Could not recover CDSE job id for cloud coverage batch job")
                 if cloud_attempt < max_cloud_attempts:
-                    self._sleep_backoff(cloud_attempt, 2.0)
+                    self._sleep_backoff(cloud_attempt, 2.0, cancel_checker=cancel_checker)
                     continue
                 raise last_error
 
@@ -1218,6 +1257,7 @@ class SolarDataProcessor:
                 f"/jobs/{job_id}/results",
                 json={},
                 expected_status=[201, 202, 204],
+                cancel_checker=cancel_checker
             )
 
             max_wait = 3600
@@ -1240,6 +1280,7 @@ class SolarDataProcessor:
                     f"get:/jobs/{job_id}",
                     self.s2_conn.get,
                     f"/jobs/{job_id}",
+                    cancel_checker=cancel_checker
                 )
                 status_data = status_resp.json()
                 status = status_data.get("status")
@@ -1254,7 +1295,7 @@ class SolarDataProcessor:
                     # retry only on error (not canceled), if attempts remain
                     if status == "error" and cloud_attempt < max_cloud_attempts:
                         self.logger.warning("%s. Retrying cloud batch...", msg)
-                        self._sleep_backoff(cloud_attempt, 3.0)
+                        self._sleep_backoff(cloud_attempt, 3.0, cancel_checker=cancel_checker)
                         break
                   
                     raise last_error
@@ -1268,7 +1309,7 @@ class SolarDataProcessor:
                 )
                 if cloud_attempt < max_cloud_attempts:
                     self.logger.warning("%s. Retrying cloud batch...", last_error)
-                    self._sleep_backoff(cloud_attempt, 3.0)
+                    self._sleep_backoff(cloud_attempt, 3.0, cancel_checker=cancel_checker)
                     continue
 
             if status != "finished":
@@ -1317,6 +1358,7 @@ class SolarDataProcessor:
                 stream=True,
                 allow_redirects=True,
                 timeout=300,
+                cancel_checker=cancel_checker
             )
             with open(tmp.name, "wb") as f:
                 for chunk in r.iter_content(chunk_size=8192):
@@ -1346,9 +1388,10 @@ class SolarDataProcessor:
         bbox_fetch_4326: Tuple[float, float, float, float],
         start_date: str,
         end_date: str,
+        cancel_checker: Callable[[], bool] | None = None,
     ) -> list[Dict[str, Any]]:
         """
-        Return monthly irradiation H_month for the given range in kWh/m².
+        Return monthly irradiation H_month for the given range in kWh/m2.
         Uses EO4EU radiation monthly chunks with retry waves to reduce transient failures.
   
         Output rows:
@@ -1407,70 +1450,160 @@ class SolarDataProcessor:
         if not chunks:
             raise RuntimeError("Could not derive monthly chunks for requested range")
   
-        max_waves = 3
-        base_wave_delay_s = 8.0
-  
-        pending = chunks.copy()
+        max_attempts = 3
+        base_retry_delay_s = 8.0
+        max_parallel_months = max(1, int(os.getenv("OPENEO_MONTHLY_MAX_PARALLEL", "3")))
+        launch_lag_s = max(0.0, float(os.getenv("OPENEO_MONTHLY_LAUNCH_LAG_S", "2")))
+
         results_by_month: Dict[str, float] = {}
         last_errors: Dict[str, str] = {}
-  
-        for wave in range(1, max_waves + 1):
-            if not pending:
-                break
-  
-            if wave > 1:
-                sleep_s = min(60.0, base_wave_delay_s * (2 ** (wave - 2))) + random.random() * 2.0
-                self.logger.warning(
-                    "Monthly irradiation retry wave=%d pending=%d sleep=%.1fs",
-                    wave,
-                    len(pending),
-                    sleep_s,
+ 
+        def _raise_if_cancelled() -> None:
+            if cancel_checker and cancel_checker():
+                raise RuntimeError("Job cancelled by user")
+
+        def _process_month_once(item: Dict[str, Any], attempt: int) -> tuple[str, float]:
+            _raise_if_cancelled()
+
+            month_key = item["month_key"]
+            chunk_start = item["chunk_start"]
+            chunk_end = item["chunk_end"]
+            days_in_chunk = int(item["days_in_chunk"])
+
+            self.logger.info(
+                "Monthly irradiation start month=%s attempt=%d range=%s..%s",
+                month_key,
+                attempt,
+                chunk_start,
+                chunk_end,
+            )
+
+            radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
+                bbox=bbox_fetch_4326,
+                start_date=chunk_start,
+                end_date=chunk_end,
+                cancel_checker=cancel_checker,
+            )
+
+            _raise_if_cancelled()
+
+            valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
+            mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
+            h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
+            return month_key, h_month_kwh_m2
+
+        pending_heap: list[tuple[float, int, int, Dict[str, Any]]] = []
+        base_ready_at = time.monotonic()
+        for index, item in enumerate(chunks):
+            ready_at = base_ready_at + (index * launch_lag_s)
+            heapq.heappush(pending_heap, (ready_at, index, 1, item))
+
+        self.logger.info(
+            "Monthly irradiation scheduler configured chunks=%d max_parallel=%d launch_lag_s=%.1f max_attempts=%d",
+            len(chunks),
+            max_parallel_months,
+            launch_lag_s,
+            max_attempts,
+        )
+
+        running: dict[concurrent.futures.Future, tuple[int, int, Dict[str, Any]]] = {}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_parallel_months) as executor:
+            while pending_heap or running:
+                _raise_if_cancelled()
+                now_monotonic = time.monotonic()
+
+                while (
+                    pending_heap
+                    and len(running) < max_parallel_months
+                    and pending_heap[0][0] <= now_monotonic
+                ):
+                    _, order_index, attempt, item = heapq.heappop(pending_heap)
+                    future = executor.submit(_process_month_once, item, attempt)
+                    running[future] = (order_index, attempt, item)
+
+                if not running:
+                    if pending_heap:
+                        wait_s = max(0.0, pending_heap[0][0] - time.monotonic())
+                        if wait_s > 0:
+                            _raise_if_cancelled()
+                            time.sleep(min(wait_s, 1.0))
+                            _raise_if_cancelled()
+
+                    continue
+
+                wait_timeout = None
+                if pending_heap and len(running) < max_parallel_months:
+                    wait_timeout = max(0.0, pending_heap[0][0] - time.monotonic())
+
+                done, _ = concurrent.futures.wait(
+                    running.keys(),
+                    timeout=wait_timeout,
+                    return_when=concurrent.futures.FIRST_COMPLETED,
                 )
-                time.sleep(sleep_s)
-  
-            next_pending: list[Dict[str, Any]] = []
-  
-            for item in pending:
-                month_key = item["month_key"]
-                chunk_start = item["chunk_start"]
-                chunk_end = item["chunk_end"]
-                days_in_chunk = int(item["days_in_chunk"])
-  
-                try:
-                    radiation_grid_kwh_day, _quality, _src_transform, _src_crs = self.get_solar_radiation_grid(
-                        bbox=bbox_fetch_4326,
-                        start_date=chunk_start,
-                        end_date=chunk_end,
-                    )
-  
-                    valid = radiation_grid_kwh_day[~np.isnan(radiation_grid_kwh_day)]
-                    mean_daily_kwh_m2 = float(np.mean(valid)) if valid.size else 0.0
-                    h_month_kwh_m2 = max(mean_daily_kwh_m2, 0.0) * float(days_in_chunk)
-  
-                    results_by_month[month_key] = h_month_kwh_m2
-                    if month_key in last_errors:
-                        del last_errors[month_key]
-  
-                except Exception as e:
-                    last_errors[month_key] = f"{type(e).__name__}: {e}"
-                    if wave < max_waves and _is_retriable(e):
-                        next_pending.append(item)
-                        self.logger.warning(
-                            "Monthly chunk failed (retriable) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
+                if not done:
+                    continue
+
+                for future in done:
+                    order_index, attempt, item = running.pop(future)
+                    month_key = item["month_key"]
+
+                    try:
+                        result_month_key, h_month_kwh_m2 = future.result()
+                        results_by_month[result_month_key] = h_month_kwh_m2
+                        last_errors.pop(result_month_key, None)
+                        self.logger.info(
+                            "Monthly chunk finished month=%s attempt=%d h_kwh_m2=%.3f",
+                            result_month_key,
+                            attempt,
+                            h_month_kwh_m2,
                         )
-                    else:
-                        self.logger.error(
-                            "Monthly chunk failed (final) month=%s wave=%d err=%s",
-                            month_key,
-                            wave,
-                            last_errors[month_key],
-                        )
-  
-            pending = next_pending
-  
+                    except RuntimeError as e:
+                        if str(e) == "Job cancelled by user":
+                            raise
+                        last_errors[month_key] = f"{type(e).__name__}: {e}"
+                        if attempt < max_attempts and _is_retriable(e):
+                            retry_delay_s = min(60.0, base_retry_delay_s * (2 ** (attempt - 1))) + random.random() * 2.0
+                            ready_at = time.monotonic() + retry_delay_s
+                            heapq.heappush(pending_heap, (ready_at, order_index, attempt + 1, item))
+                            self.logger.warning(
+                                "Monthly chunk failed (retriable) month=%s attempt=%d next_attempt=%d retry_in=%.1fs err=%s",
+                                month_key,
+                                attempt,
+                                attempt + 1,
+                                retry_delay_s,
+                                last_errors[month_key],
+                            )
+                        else:
+                            self.logger.error(
+                                "Monthly chunk failed (final) month=%s attempt=%d err=%s",
+                                month_key,
+                                attempt,
+                                last_errors[month_key],
+                            )
+                    except Exception as e:
+                        last_errors[month_key] = f"{type(e).__name__}: {e}"
+                        if attempt < max_attempts and _is_retriable(e):
+                            retry_delay_s = min(60.0, base_retry_delay_s * (2 ** (attempt - 1))) + random.random() * 2.0
+                            ready_at = time.monotonic() + retry_delay_s
+                            heapq.heappush(pending_heap, (ready_at, order_index, attempt + 1, item))
+                            self.logger.warning(
+                                "Monthly chunk failed (retriable) month=%s attempt=%d next_attempt=%d retry_in=%.1fs err=%s",
+                                month_key,
+                                attempt,
+                                attempt + 1,
+                                retry_delay_s,
+                                last_errors[month_key],
+                            )
+                        else:
+                            self.logger.error(
+                                "Monthly chunk failed (final) month=%s attempt=%d err=%s",
+                                month_key,
+                                attempt,
+                                last_errors[month_key],
+                            )
+
+
         failed_months = [m["month_key"] for m in chunks if m["month_key"] not in results_by_month]
         success_count = len(results_by_month)
         failed_count = len(failed_months)
@@ -1509,7 +1642,7 @@ class SolarDataProcessor:
 
     def calculate_solar_potential_index(
         self,
-        radiation_proxy: np.ndarray,   # kWh/m²/day from ERA5-Land
+        radiation_proxy: np.ndarray,   # kWh/m2/day from ERA5-Land
         clear_sky_grid: np.ndarray,    # 0-100 % clear from S2
         terrain_factor: np.ndarray     # 0.7-1.2 terrain bonus
     ) -> Tuple[np.ndarray, Dict]:
@@ -1535,7 +1668,7 @@ class SolarDataProcessor:
         solar_potential = np.full_like(radiation_proxy, np.nan, dtype=np.float32)
         
         if not np.any(valid_mask):
-            quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m²/day")
+            quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m2/day")
             return solar_potential, quality
         
         print("  Applying multi-scale blurring...")
@@ -1556,34 +1689,8 @@ class SolarDataProcessor:
         terrain_smooth = self._nan_gaussian_blur(terrain_factor, sigma=2.0)
         print(f"    Terrain blur: sigma=2 (20m)")
         
-##        # ========================================
-##        # Normalize layers to 0-1
-##        # ========================================
-##        
-##        # Radiation: percentile normalization (handles outliers)
-##        valid_rad = rad_smooth[valid_mask]
-##        rad_p2, rad_p98 = np.percentile(valid_rad, [2, 98])
-##        rad_norm = np.clip((rad_smooth - rad_p2) / (rad_p98 - rad_p2 + 1e-9), 0, 1)
-##        
-##        # Clear sky: simple 0-100 to 0-1
-##        clr_norm = np.clip(clr_smooth / 100.0, 0, 1)
-##        
-##        # Terrain: already 0.7-1.2, normalize to 0-1
-##        terrain_norm = np.clip((terrain_smooth - 0.7) / 0.5, 0, 1)
-##        
-##        # ========================================
-##        # Geometric mean combination
-##        # ========================================
-##        
-##        print("  Combining layers with geometric mean...")
-##        solar_potential[valid_mask] = (
-##            rad_norm[valid_mask] ** 0.50 *      # 50%: Smooth radiation
-##            clr_norm[valid_mask] ** 0.30 *      # 30%: Cloud detail
-##            terrain_norm[valid_mask] ** 0.20    # 20%: Terrain sharp
-##        ) * 100.0
-
         # ========================================
-        # Combine layers in kWh/m²/day space
+        # Combine layers in kWh/m2/day space
         # ========================================
 
         # Normalize clear sky to 0–1
@@ -1606,8 +1713,7 @@ class SolarDataProcessor:
         
         solar_potential = self._nan_gaussian_blur(solar_potential, sigma=2.0)
         
-#        quality = self._analyze_data_quality(solar_potential, "Solar Potential Index (3-layer)")
-        quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m²/day (3-layer)")
+        quality = self._analyze_data_quality(solar_potential, "Solar Potential kWh/m2/day (3-layer)")
         
         return solar_potential, quality
 
@@ -1629,10 +1735,10 @@ class SolarDataProcessor:
         Returns:
             dict with energy estimates
         """
-        # Input is already kWh/m²/day
+        # Input is already kWh/m2/day
         avg_daily_radiation_kwh_m2 = max(float(solar_potential_index), 0.0)
 
-        # Annual radiation (kWh/m²/year)
+        # Annual radiation (kWh/m2/year)
         annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365.0
 
         # Energy production with panel efficiency and system losses
@@ -1662,46 +1768,6 @@ class SolarDataProcessor:
                 "electricity_price_eur_kwh": electricity_price_eur_kwh
             }
         }
-##        # Estimate average daily solar radiation based on index
-##        # Index of 100 ≈ 5.5 kWh/m²/day (excellent location)
-##        # Index of 0 ≈ 2.0 kWh/m²/day (poor location)
-##        avg_daily_radiation_kwh_m2 = 2.0 + (solar_potential_index / 100) * 3.5
-##
-##        # Annual radiation (kWh/m²/year)
-##        annual_radiation_kwh_m2 = avg_daily_radiation_kwh_m2 * 365
-##
-##        # Energy production with panel efficiency and system losses
-##        annual_production_kwh = (
-##            annual_radiation_kwh_m2 *
-##            panel_area_m2 *
-##            self.PANEL_EFFICIENCY *
-##            self.SYSTEM_LOSSES
-##        )
-##
-##        # Cost estimates (typical residential electricity)
-##        electricity_price_eur_kwh = 0.30  # €0.30/kWh (EU average)
-##        annual_value_eur = annual_production_kwh * electricity_price_eur_kwh
-##
-##        # CO2 savings (EU grid average: 0.3 kg CO2/kWh)
-##        co2_savings_kg = annual_production_kwh * 0.3
-##
-##        return {
-##            "panel_area_m2": panel_area_m2,
-##            "solar_potential_index": solar_potential_index,
-##            "avg_daily_radiation_kwh_m2": round(avg_daily_radiation_kwh_m2, 2),
-##            "annual_radiation_kwh_m2": round(annual_radiation_kwh_m2, 1),
-##            "annual_production_kwh": round(annual_production_kwh, 1),
-##            "daily_production_kwh": round(annual_production_kwh / 365, 2),
-##            "monthly_production_kwh": round(annual_production_kwh / 12, 1),
-##            "annual_value_eur": round(annual_value_eur, 2),
-##            "monthly_value_eur": round(annual_value_eur / 12, 2),
-##            "co2_savings_kg_year": round(co2_savings_kg, 1),
-##            "assumptions": {
-##                "panel_efficiency": f"{self.PANEL_EFFICIENCY*100:.0f}%",
-##                "system_efficiency": f"{self.SYSTEM_LOSSES*100:.0f}%",
-##                "electricity_price_eur_kwh": electricity_price_eur_kwh
-##            }
-##        }
 
     def create_colormap(self):
         """Fixed colormap for solar potential"""
@@ -1752,7 +1818,7 @@ class SolarDataProcessor:
         cmap.set_bad(color="gray", alpha=0.0)
 
         ABS_KWH_MIN = 0.0
-        ABS_KWH_MAX = 8.0  # kWh/m²/day upper bound (very high, clear-sky)
+        ABS_KWH_MAX = 8.0  # kWh/m2/day upper bound (very high, clear-sky)
 
         dst_crs = "EPSG:3857"
 
@@ -1827,7 +1893,6 @@ class SolarDataProcessor:
 
         # Otherwise the cropped data gets stretched to the full grid size.
         if not include_basemap:
-            # dst_transform = transform_from_bounds(bx0, by0, bx1, by1, out_w, out_h)
             out_h, out_w = arr_utm.shape
         # ------------------------------------------------------------
         # (D) Color scale
@@ -1838,12 +1903,9 @@ class SolarDataProcessor:
             if (vmax - vmin) < 5:
                 vmin, vmax = float(valid_src.min()), float(valid_src.max())
             scale_type = f"Local Scale: {vmin:.1f}-{vmax:.1f}"
-#        else:
-#            vmin, vmax = 0, 100
-#            scale_type = "Absolute Scale: 0-100"
         else:
             vmin, vmax = ABS_KWH_MIN, ABS_KWH_MAX
-            scale_type = f"Absolute Scale: {vmin}-{vmax} kWh/m²/day"
+            scale_type = f"Absolute Scale: {vmin}-{vmax} kWh/m2/day"
 
         # ------------------------------------------------------------
         # (E) Warp heatmap into EXACT basemap pixel grid + extent
@@ -1932,14 +1994,14 @@ class SolarDataProcessor:
 
         if include_colorbar:
             cbar = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, shrink=0.8)
-            cbar.set_label("Solar Potential kWh/m²/day", rotation=270, labelpad=25, fontsize=13, weight="bold")
+            cbar.set_label("Solar Potential kWh/m2/day", rotation=270, labelpad=25, fontsize=13, weight="bold")
 
         mean_potential = float(np.nanmean(valid_src))
         energy = self.estimate_energy_production(mean_potential)
         if include_title:
             title_text = (
                 f"Solar Energy Production Potential Heat Map\n"
-                f'Estimated Annual Output: {energy["annual_production_kwh"]:.0f} kWh per m² of solar panels '
+                f'Estimated Annual Output: {energy["annual_production_kwh"]:.0f} kWh per m2 of solar panels '
                 f'(≈ €{energy["annual_value_eur"]:.0f}/year)\n'
                 f"{scale_type} | Sentinel-2"
             )
@@ -2050,7 +2112,7 @@ class SolarDataProcessor:
         ) as dst:
             dst.write(solar_potential_grid.astype(rasterio.float32), 1)
             dst.update_tags(
-                description='Solar Potential (kWh/m²/day) - Sentinel-2 + ERA5',
+                description='Solar Potential (kWh/m2/day) - Sentinel-2 + ERA5',
                 units='kwh_m2_day',
                 data_source='ERA5 + Sentinel-2 + DEM'
             )
@@ -2092,7 +2154,7 @@ class SolarDataProcessor:
             "total_pixels": int(solar_potential_grid.size),
             "coverage_percent": float((total_valid / solar_potential_grid.size) * 100),
             "area_distribution": {
-                # kWh/m²/day bands aligned with the absolute legend range (0..8)
+                # kWh/m2/day bands aligned with the absolute legend range (0..8)
                 "excellent_percent": float(np.sum(valid_data >= 6.0) / total_valid * 100),
                 "good_percent": float(np.sum((valid_data >= 4.0) & (valid_data < 6.0)) / total_valid * 100),
                 "moderate_percent": float(np.sum((valid_data >= 2.0) & (valid_data < 4.0)) / total_valid * 100),
@@ -2100,37 +2162,3 @@ class SolarDataProcessor:
             }
         }
 
-    def generate_recommendation(self, stats: dict, mean_daily_kwh_m2: float) -> str:
-        """Generate recommendation based on stats + physical irradiation."""
-        if stats["mean"] is None:
-            return "Insufficient data - no valid observations in this area/time period"
-
-        mean_index = stats["mean"]
-        coverage = stats["coverage_percent"]
-
-        # Energy estimate from real irradiation
-        energy = self.estimate_energy_production(mean_daily_kwh_m2, panel_area_m2=1.0)
-
-        recommendation = (
-            f"Mean irradiation: {mean_daily_kwh_m2:.2f} kWh/m²/day. "
-            f"Estimated annual production: {energy['annual_production_kwh']:.1f} kWh per m² of solar panels "
-            f"(~€{energy['annual_value_eur']:.0f}/year at €0.30/kWh). "
-        )
-
-        # Keep your index-based qualitative label
-        if mean_index >= 75:
-            recommendation += "Excellent location for solar installation."
-        elif mean_index >= 60:
-            recommendation += "Good location for solar installation."
-        elif mean_index >= 45:
-            recommendation += "Moderate location - feasible with proper planning."
-        else:
-            recommendation += "Below-average location - consider other factors before installing."
-
-        # Confidence note
-        if coverage < 30:
-            recommendation += f" (Low confidence: only {coverage:.0f}% data coverage)"
-        elif coverage < 60:
-            recommendation += f" (Moderate confidence: {coverage:.0f}% data coverage)"
-
-        return recommendation

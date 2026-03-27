@@ -19,10 +19,27 @@ export function SettingsSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const locale = useLocale();
-  const { user, logout } = useAppStore();
+  const { user, logout, resetStore: resetAppStore } = useAppStore();
 
   const handleLogout = async () => {
+    // 1. Kill active jobs if any
+    const currentJobId = (await import('@/stores/useMapStore')).useMapStore.getState().jobId;
+    if (currentJobId) {
+      try {
+        await fetch(`/api/jobs/${currentJobId}`, { method: 'DELETE' });
+      } catch (err) {
+        console.error('Failed to cancel job during logout:', err);
+      }
+    }
+
+    // 2. Perform API logout
     await logout();
+
+    // 3. Reset all stores
+    (await import('@/stores/useMapStore')).useMapStore.getState().resetStore();
+    resetAppStore();
+
+    // 4. Redirect
     router.push(`/${locale}/auth/login`);
   };
   const isActive = (href: string) => {

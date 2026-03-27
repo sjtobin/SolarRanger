@@ -29,7 +29,6 @@ from solar_processor_hm_slope import SolarDataProcessor
 logger = logging.getLogger(__name__)
 
 
-## Mirror incorporation: provider switches
 PROVIDER_S2 = os.getenv("PROVIDER_S2", "cdse").strip().lower()
 PROVIDER_DEM = os.getenv("PROVIDER_DEM", "cdse").strip().lower()
 PROVIDER_RAD = os.getenv("PROVIDER_RAD", "eo4eu").strip().lower()
@@ -59,7 +58,8 @@ def _build_cancel_checker(job_id: str):
 
     def _is_cancelled() -> bool:
         try:
-            return r.hget(f"job:{job_id}", "status") == "CANCELLED"
+            status = r.hget(f"job:{job_id}", "status")
+            return status in {"CANCELLING", "CANCELLED"}
         except Exception as exc:
             logger.warning("Cancel check failed for job_id=%s: %s", job_id, exc)
             return False
@@ -97,7 +97,6 @@ def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
         total,
     )
 
-## Mirrors: alternative source edits
 def _fetch_cloud(
     *,
     processor: SolarDataProcessor,
@@ -132,9 +131,13 @@ def _fetch_terrain(
     *,
     processor: SolarDataProcessor,
     bbox_fetch_4326: Tuple[float, float, float, float],
+    is_cancelled,
 ):
     if PROVIDER_DEM == "cdse":
-        return processor.get_terrain_factor_raw(bbox_fetch_4326)
+        return processor.get_terrain_factor_raw(
+            bbox_fetch_4326,
+            cancel_checker=is_cancelled,
+        )
     if PROVIDER_DEM == "earthsearch":
         return fetch_terrain_factor_raw_earthsearch(
             processor=processor,
@@ -156,7 +159,6 @@ def run_solar_potential_job(
     write_geotiff = bool(options.get("write_geotiff", False))
     is_cancelled = _build_cancel_checker(job_id)
 
-    ## mirror incorporation 
     logger.info(
         "Provider selection job_id=%s s2=%s dem=%s rad=%s",
         job_id, PROVIDER_S2, PROVIDER_DEM, PROVIDER_RAD
@@ -205,10 +207,20 @@ def run_solar_potential_job(
             cancel_checker=is_cancelled,
         )
 
+    def fetch_terrain():
+        if provider_delay_seconds > 0 and PROVIDER_S2 in {"cdse", "cdse_stac"} and PROVIDER_DEM == "cdse":
+            time.sleep(provider_delay_seconds)
+        return _fetch_terrain(
+            processor=processor,
+            bbox_fetch_4326=bbox_fetch_4326,
+            is_cancelled=is_cancelled,
+        )
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=fetch_concurrency) as ex:
         futs = {
             ex.submit(fetch_cloud): "cloud",
             ex.submit(fetch_radiation): "radiation",
+            ex.submit(fetch_terrain): "terrain",
         }
         results: Dict[str, Any] = {}
         for fut in concurrent.futures.as_completed(futs):
@@ -216,6 +228,7 @@ def run_solar_potential_job(
 
     clear_sky, quality1, s2_transform, s2_crs = results["cloud"]
     radiation_raw, quality2, rad_transform, rad_crs = results["radiation"]
+    terrain_raw, quality_terrain, terrain_transform, terrain_crs = results["terrain"]
     _log_array_dims("cloud_clear_sky", clear_sky, job_id=job_id)
     _log_array_dims("radiation_raw", radiation_raw, job_id=job_id)
     logger.info(
@@ -262,13 +275,6 @@ def run_solar_potential_job(
         resampling=Resampling.bilinear,
     )
 
-    if provider_delay_seconds > 0:
-        time.sleep(provider_delay_seconds)
-## mirror alternative
-    terrain_raw, quality3, terrain_transform, terrain_crs = _fetch_terrain(
-        processor=processor,
-        bbox_fetch_4326=bbox_fetch_4326,
-    )
     _log_array_dims("terrain_raw", terrain_raw, job_id=job_id)
     logger.info(
         "Provider metadata job_id=%s terrain_crs=%s terrain_transform=%s",
@@ -315,7 +321,7 @@ def run_solar_potential_job(
         clear_sky = np.where(mask, clear_sky, np.nan)
 
     def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
-        # pixel area from affine (projected CRS meters -> m2)
+        # pixel area from affine (projected CoordRefSystem: meters -> m2)
         px_area = abs(float(transform.a) * float(transform.e))
         return float(np.count_nonzero(mask_arr) * px_area)
 
@@ -331,7 +337,7 @@ def run_solar_potential_job(
     else:
         area_m2 = _bbox_area_m2_approx(bbox_display_4326)
 
-    # Debug: log crop window stats for display bbox to explain empty heatmaps.
+    # Log crop window stats for display bbox to explain empty heatmaps.
     def _log_bbox_window(label: str, bbox_4326: Tuple[float, float, float, float]) -> None:
         west_m, south_m, east_m, north_m = transform_bounds(
             "EPSG:4326",
@@ -363,7 +369,7 @@ def run_solar_potential_job(
     if verbose:
         _log_bbox_window("bbox_display_4326", bbox_display_4326)
 
-    # Absolute scale (0-100)
+    # Absolute scale (0-8kWh)
     heatmap_abs_bytes = processor.generate_heatmap_png(
         solar_potential, radiation_kwh,
         bbox_display_4326=bbox_display_4326,
@@ -464,7 +470,7 @@ def run_solar_potential_job(
         "effective_cloud_factor": float(np.nanmean(cloud_factor)) if np.isfinite(cloud_factor).any() else None,
     }
 
-    # Economic/energy assumptions (details from meeting with TT)
+    # Economic/energy assumptions
     gcr = float(options.get("gcr", 0.6))
     m2_per_kwp = float(options.get("m2_per_kwp", 8.0))
     pr = float(options.get("performance_ratio", 0.82))
@@ -476,11 +482,12 @@ def run_solar_potential_job(
     system_size_kwp = (area_m2 * gcr / m2_per_kwp) if m2_per_kwp > 0 else 0.0
     system_size_kwp = max(system_size_kwp, 0.0)
 
-    # Monthly H (kWh/m2) from processor helper (to be added in file 2)
+    # Monthly H (kWh/m2) from processor helper
     monthly_h = processor.get_monthly_irradiation_kwh_m2_range(
         bbox_fetch_4326=bbox_fetch_4326,
         start_date=start_date,
         end_date=end_date,
+        cancel_checker=is_cancelled,
     )  # expected: List[{"month":"YYYY-MM","h_kwh_m2":...}]
 
     monthly_rows: List[Dict[str, Any]] = []
@@ -566,7 +573,6 @@ def run_solar_potential_job(
             "scale_factor": scale,
         },
         "annual": {
-            # Backward-compatible fields now represent estimated full-year values.
             "h_kwh_m2": annual_estimated_h_kwh_m2,
             "energy_kwh": annual_estimated_energy_kwh,
             "cost_eur": total_cost_eur,
@@ -608,7 +614,6 @@ def run_solar_potential_job(
             "provider_delay_seconds": provider_delay_seconds,
             "write_geotiff": write_geotiff,
         },
-        # mirror alternative
         "providers": {
             "cloud": PROVIDER_S2,
             "dem": PROVIDER_DEM,

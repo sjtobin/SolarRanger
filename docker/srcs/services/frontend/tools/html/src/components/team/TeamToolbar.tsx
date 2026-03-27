@@ -69,7 +69,7 @@ export function TeamToolbar({
             onStatusFilterChange(statuses[nextIndex]);
           }}
         >
-          {t('status')}: {statusFilter === 'all' ? 'All' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
+          {t('statusHeader')}: {statusFilter === 'all' ? 'All' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
         </Button>
       </div>
     </div>

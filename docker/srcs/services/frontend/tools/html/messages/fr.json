@@ -14,7 +14,10 @@
     "search": "Rechercher",
     "logout": "Déconnexion",
     "backToMap": "Retour à la carte",
-    "loadingAnalytics": "Chargement de l'analyse..."
+    "loadingAnalytics": "Chargement de l'analyse...",
+    "saveMode": "Mode Sauvegarde",
+    "analyze": "Analyser",
+    "analyzing": "Analyse en cours..."
   },
   "nav": {
     "map": "Carte",
@@ -33,7 +36,6 @@
     "register": "S'inscrire",
     "email": "E-mail",
     "password": "Mot de passe",
-    "forgotPassword": "Mot de passe oublié?",
     "rememberMe": "Se souvenir de moi",
     "continueWithGoogle": "Continuer avec Google",
     "noAccount": "Pas encore de compte?",
@@ -47,7 +49,15 @@
     "fullNamePlaceholder": "Entrez votre nom complet",
     "emailPlaceholder": "nom@entreprise.com",
     "passwordPlaceholder": "Créer un mot de passe",
-    "confirmPasswordPlaceholder": "Confirmer le mot de passe"
+    "confirmPasswordPlaceholder": "Confirmer le mot de passe",
+    "continueWithEmail": "Ou continuer avec l'e-mail",
+    "copyright": "© {year} SolarScout Inc. Tous droits réservés.",
+    "createAccountTitle": "Créer un compte",
+    "enterInfo": "Entrez vos informations pour commencer.",
+    "fullName": "Nom complet",
+    "confirmPassword": "Confirmer le mot de passe",
+    "createAccountBtn": "Créer un compte",
+    "creatingAccount": "Création du compte..."
   },
   "locale": {
     "en": "English",
@@ -67,7 +77,33 @@
     "low": "Faible",
     "moderate": "Modéré",
     "high": "Élevé",
-    "loadingMap": "Chargement de la carte..."
+    "loadingMap": "Chargement de la carte...",
+    "selectedArea": "Zone sélectionnée",
+    "areaSize": "Taille de la zone",
+    "hectares": "hectares",
+    "acres": "acres",
+    "jobStatus": "Statut de la tâche: {status}",
+    "analysisFailed": "L'analyse a échoué. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "pts": "pts",
+    "analyzing": "Analyse en cours...",
+    "analyzeSolarPotential": "Analyser le potentiel solaire",
+    "assessmentAreaCreated": "Zone d'évaluation créée",
+    "hectaresSelected": "{area} hectares sélectionnés.",
+    "assessmentAreaRemoved": "Zone d'évaluation supprimée",
+    "invalidPolygon": "Polygone invalide",
+    "invalidPolygonDesc": "Le polygone se croise lui-même. Veuillez dessiner une forme simple.",
+    "areaTooLarge": "Zone trop grande",
+    "areaTooLargeDesc": "La surface maximale est de {max} hectares (actuel: {current} ha)",
+    "areaTooNarrow": "Forme de la zone trop étroite",
+    "areaTooNarrowDesc": "Le côté minimal est de {minSide} m (actuel: {width} m × {height} m)",
+    "areaTooSmall": "Zone trop petite",
+    "areaTooSmallDesc": "La surface minimale est de {min} ha (actuel: {current})",
+    "smallAreaDetected": "Petite zone détectée",
+    "smallAreaDetectedDesc": "La précision des données peut être plus faible pour les zones inférieures à 0.09 ha en raison des limites de résolution. (Actuel: {current})",
+    "invalidArea": "Zone invalide",
+    "invalidAreaBoundsDesc": "Le polygone doit se trouver dans les limites de l'Allemagne",
+    "searchCity": "Rechercher une ville..."
   },
   "dashboard": {
     "title": "Tableau de bord d'analyse",
@@ -122,7 +158,21 @@
     "clear": "Effacer",
     "close": "Fermer",
     "all": "Tous",
-    "estGenerationSelected": "Production estimée pour la période sélectionnée"
+    "estGenerationSelected": "Production estimée pour la période sélectionnée",
+    "months": {
+      "jan": "Janv",
+      "feb": "Févr",
+      "mar": "Mars",
+      "apr": "Avril",
+      "may": "Mai",
+      "jun": "Juin",
+      "jul": "Juill",
+      "aug": "Août",
+      "sep": "Sept",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Déc"
+    }
   },
   "team": {
     "title": "Gestion d'équipe",
@@ -135,7 +185,11 @@
     "member": "Membre",
     "role": "Rôle",
     "lastActive": "Dernière activité",
-    "status": "Statut",
+    "status": {
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "away": "Absent"
+    },
     "actions": "Actions",
     "online": "En ligne",
     "offline": "Hors ligne",
@@ -148,6 +202,39 @@
       "placeholder": "DELETE",
       "confirm": "Supprimer",
       "cancel": "Annuler"
+    },
+    "pagination": {
+      "showing": "Affichage {start} à {end} sur {total} résultats",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "roles": {
+      "admin": "Admin",
+      "user": "Utilisateur"
+    },
+    "statusHeader": "Statut",
+    "loadingMembers": "Chargement des membres de l'équipe...",
+    "editUser": {
+      "editUserTitle": "Modifier le membre de l'équipe",
+      "fullName": "Nom complet",
+      "nameManagedHint": "Le nom est géré par l'utilisateur dans ses paramètres.",
+      "email": "E-mail",
+      "role": "Rôle",
+      "cancel": "Annuler",
+      "saveChanges": "Enregistrer les modifications",
+      "saving": "Enregistrement..."
+    },
+    "inviteModal": {
+      "inviteDescription": "Envoyez une invitation pour rejoindre votre équipe. La personne recevra un e-mail avec des instructions.",
+      "emailAddress": "Adresse e-mail",
+      "selectRole": "Sélectionnez un rôle",
+      "cancel": "Annuler",
+      "sendInvitation": "Envoyer l'invitation",
+      "sending": "Envoi en cours...",
+      "errors": {
+        "invalidEmail": "Veuillez saisir une adresse e-mail valide",
+        "failedToSend": "L'envoi de l'invitation a échoué"
+      }
     }
   },
   "settings": {

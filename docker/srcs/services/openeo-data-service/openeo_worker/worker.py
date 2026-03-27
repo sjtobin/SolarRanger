@@ -54,8 +54,24 @@ def main():
     db = JobDB(DB_PATH)
 
     logger.info(f"Worker starting. stream={REQUEST_STREAM} group={REQUEST_GROUP} consumer={CONSUMER_NAME} data_root={DATA_ROOT}")
-
+    
+    last_id = "0"
     while True:
+        # --------------------------------------------------------------
+        # testing job deletion
+        # --------------------------------------------------------------
+        del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
+        if not del_msgs:
+         pass
+        else:
+            for _stream, entries in del_msgs:
+                for entry_id, fields in entries:
+                    user_id = fields.get("user_id")
+                    #deletion logic
+                    r.hincrby("gdpr:delete:status", entry_id, -1)
+                    last_id = entry_id
+        # --------------------------------------------------------------
+        
         item = read_one(r, REQUEST_STREAM, REQUEST_GROUP, CONSUMER_NAME, block_ms=5000)
         if not item:
             continue
@@ -77,7 +93,7 @@ def main():
 
         job_id = req.job_id
         current_status = r.hget(f"job:{job_id}", "status")
-        if current_status == "CANCELLED":
+        if current_status in {"CANCELLING", "CANCELLED"}:
             logger.info(f"Skipping cancelled job_id={job_id} msg_id={msg_id}")
             ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
             continue
@@ -146,7 +162,7 @@ def main():
 
             # If user cancelled while job was running, keep CANCELLED state and do not overwrite to FAILED.
             current_status = r.hget(f"job:{job_id}", "status")
-            if current_status == "CANCELLED":
+            if current_status in {"CANCELLING", "CANCELLED"}:
                 logger.info(f"Job cancelled during processing job_id={job_id} msg_id={msg_id}")
                 ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
                 continue

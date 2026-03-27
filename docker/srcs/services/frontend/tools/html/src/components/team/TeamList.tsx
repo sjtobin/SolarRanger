@@ -49,7 +49,7 @@ export function TeamList({
   if (isLoading) {
     return (
       <div className="bg-surface-dark border border-surface-border rounded-xl p-8 text-center">
-        <p className="text-muted-foreground">Loading team members...</p>
+        <p className="text-muted-foreground">{t('loadingMembers')}</p>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function TeamList({
                 {t('lastActive')}
               </th>
               <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {t('status')}
+                {t('statusHeader')}
               </th>
               <th className="px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right">
                 {t('actions')}
@@ -111,7 +111,7 @@ export function TeamList({
                       roleColors[member.role]
                     )}
                   >
-                    {roleLabels[member.role]}
+                    {t(`roles.${member.role}`)}
                   </span>
                 </td>
 
@@ -161,17 +161,11 @@ export function TeamList({
       {/* Pagination */}
       <div className="px-6 py-4 flex items-center justify-between border-t border-surface-border bg-muted/30">
         <div className="text-sm text-muted-foreground">
-          Showing{' '}
-          <span className="font-medium text-foreground">
-            {totalMembers === 0 ? 0 : (currentPage - 1) * 5 + 1}
-          </span>{' '}
-          to{' '}
-          <span className="font-medium text-foreground">
-            {Math.min(currentPage * 5, totalMembers)}
-          </span>{' '}
-          of{' '}
-          <span className="font-medium text-foreground">{totalMembers}</span>{' '}
-          results
+          {t('pagination.showing', {
+            start: totalMembers === 0 ? 0 : (currentPage - 1) * 5 + 1,
+            end: Math.min(currentPage * 5, totalMembers),
+            total: totalMembers,
+          })}
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -180,7 +174,7 @@ export function TeamList({
             onClick={() => onPageChange(currentPage - 1)}
             disabled={currentPage <= 1}
           >
-            Previous
+            {t('pagination.previous')}
           </Button>
           {/* Page number buttons */}
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
@@ -200,7 +194,7 @@ export function TeamList({
             onClick={() => onPageChange(currentPage + 1)}
             disabled={currentPage >= totalPages}
           >
-            Next
+            {t('pagination.next')}
           </Button>
         </div>
       </div>

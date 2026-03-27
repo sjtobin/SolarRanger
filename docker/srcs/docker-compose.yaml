@@ -4,8 +4,8 @@ services:
     image: srcs-nginx:0.7.0
     container_name: nginx
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
+      - "8443:443"
     depends_on:
       - frontend
       - backend
@@ -29,7 +29,6 @@ services:
       REDIS_SSL: "${REDIS_SSL:-true}"
       REDIS_CA_CERT: "/certs/ca.crt"
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
-      DEFAULT_USER_ID: "${DEFAULT_USER_ID:-dev-user}"
       CHATBOT_URL: "http://chat-bot:3232"
     volumes:
       - ./certs/backend:/certs:ro
@@ -43,7 +42,7 @@ services:
   openeo-worker:
     build: ./services/openeo-data-service
     image: openeo-data-service:0.7.0
-    container_name: openeo-worker
+#    container_name: openeo-worker # no name if to be scaled up
     user: "0:0"
     working_dir: /app
     environment:
@@ -93,7 +92,7 @@ services:
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
-    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force" ]
     environment:
@@ -121,7 +120,7 @@ services:
   openeo-bootstrap-cdse:
     image: openeo-data-service:0.7.0
     container_name: openeo-bootstrap-cdse
-    user: "${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force" ]
     environment:
@@ -262,23 +261,24 @@ services:
       retries: 5
       start_period: 15s
 
-  postgresdb:
-    image: mirror.gcr.io/library/postgres:16
-    container_name: postgresdb
+  account-db:
+    image: postgres:16-alpine
+    container_name: account-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - account_data:/var/lib/postgresql/data
     networks:
       - pubnet
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d postgres" ]
-      interval: 2s
-      timeout: 2s
-      retries: 10
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   account-service:
     build: ./services/account-service
@@ -286,13 +286,16 @@ services:
     container_name: account-service
     restart: unless-stopped
     depends_on:
-      postgresdb:
+      account-db:
         condition: service_healthy
     environment:
+      HTTP_PROXY: http://squid:3128
+      HTTPS_PROXY: http://squid:3128
+      NO_PROXY: localhost,127.0.0.1,backend,account-db,redis,nginx,squid
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@account-db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
     volumes:
       # - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerfile
@@ -317,5 +320,5 @@ networks:
 volumes:
   openeo_data:
   chatbot_data:
-  postgres_data:
+  account_data:
   media_data:

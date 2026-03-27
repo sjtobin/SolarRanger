@@ -7,6 +7,7 @@ import booleanValid from '@turf/boolean-valid';
 import { useMapStore, MAP_CONFIG } from '@/stores/useMapStore';
 import type { Polygon, Feature } from 'geojson';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 
 export interface PolygonDrawerProps {
   map: mapboxgl.Map;
@@ -117,15 +118,16 @@ export function PolygonDrawer({
   minAreaHectares = 0.01,
   enabled = true,
 }: PolygonDrawerProps) {
+  const t = useTranslations('map');
   const drawRef = useRef<MapboxDraw | null>(null);
-  
+
   // Use refs to hold the latest callback values without causing re-renders
   const onPolygonCompleteRef = useRef(onPolygonComplete);
   const onPolygonUpdateRef = useRef(onPolygonUpdate);
   const onPolygonDeleteRef = useRef(onPolygonDelete);
   const maxAreaHectaresRef = useRef(maxAreaHectares);
   const minAreaHectaresRef = useRef(minAreaHectares);
-  
+
   // Keep refs up to date
   useEffect(() => {
     onPolygonCompleteRef.current = onPolygonComplete;
@@ -151,7 +153,7 @@ export function PolygonDrawer({
 
     // Create draw control with custom modes to disable dragging
     const modes = MapboxDraw.modes;
-    
+
     // Disable dragging the entire feature in simple_select
     const customSimpleSelect = {
       ...modes.simple_select,
@@ -213,20 +215,20 @@ export function PolygonDrawer({
       const restorePolygon = () => {
         // Check if draw control is still valid
         if (!draw) return;
-        
+
         try {
           const featureIds = draw.add(feature);
-          
+
           // Auto-select the restored polygon (so trash button works like newly drawn)
           if (featureIds && featureIds.length > 0) {
             draw.changeMode('simple_select', { featureIds });
           }
-          
+
           // Fly to the polygon location
           const coords = selectedPolygon.coordinates[0];
           const centerLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
           const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
-          
+
           map.flyTo({
             center: [centerLng, centerLat],
             zoom: 16,
@@ -256,22 +258,22 @@ export function PolygonDrawer({
           draw.delete(f.id as string);
         }
       });
-      
+
       // Validate polygon
       if (!booleanValid(feature)) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Invalid Polygon', { description: 'The polygon intersects with itself. Please draw a simple shape.' });
+        toast.error(t('invalidPolygon'), { description: t('invalidPolygonDesc') });
         return;
       }
-      
+
       if (areaHectares > maxAreaHectaresRef.current) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area too large', { 
-          description: `Maximum area is ${maxAreaHectaresRef.current} hectares (current: ${areaHectares.toFixed(2)} ha)` 
+        toast.error(t('areaTooLarge'), {
+          description: t('areaTooLargeDesc', { max: maxAreaHectaresRef.current, current: areaHectares.toFixed(2) })
         });
         return;
       }
@@ -303,8 +305,8 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area shape too narrow', {
-          description: `Minimum side is 5 m (current: ${(widthKm * 1000).toFixed(1)} m × ${(heightKm * 1000).toFixed(1)} m)`,
+        toast.error(t('areaTooNarrow'), {
+          description: t('areaTooNarrowDesc', { minSide: 5, width: (widthKm * 1000).toFixed(1), height: (heightKm * 1000).toFixed(1) }),
         });
         return;
       }
@@ -313,8 +315,8 @@ export function PolygonDrawer({
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Area too small', {
-          description: `Minimum area is ${minAreaHectaresRef.current} ha (current: ${formatArea(areaHectares)})`,
+        toast.error(t('areaTooSmall'), {
+          description: t('areaTooSmallDesc', { min: minAreaHectaresRef.current, current: formatArea(areaHectares) }),
         });
         return;
       }
@@ -323,12 +325,12 @@ export function PolygonDrawer({
       // Warning for small areas (0.01 - 0.09 ha) where data might be less accurate
       const warningThreshold = 0.09;
       if (areaHectares >= minAreaHectaresRef.current && areaHectares < warningThreshold) {
-        toast.warning('Small area detected', {
-          description: `Data accuracy may be lower for areas under 0.09 ha due to resolution limits. (Current: ${formatArea(areaHectares)})`,
+        toast.warning(t('smallAreaDetected'), {
+          description: t('smallAreaDetectedDesc', { current: formatArea(areaHectares) }),
           duration: 10000,
         });
       }
-      
+
       const bounds = MAP_CONFIG.maxBounds;
       const coords = feature.geometry.coordinates[0];
       const isWithinBounds = coords.every(
@@ -338,17 +340,18 @@ export function PolygonDrawer({
           coord[1] >= bounds[0][1] &&
           coord[1] <= bounds[1][1]
       );
-      
+
       if (!isWithinBounds) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error('Invalid Area', { description: 'Polygon must be within Germany bounds' });
+        toast.error(t('invalidArea'), { description: t('invalidAreaBoundsDesc') });
         return;
       }
 
-      // Update store - use getState to avoid dependency on hook
-      useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
+    // Update store - use getState to avoid dependency on hook
+    useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
+    useMapStore.getState().setJobStatus(null);
 
       // Call callback using ref
       onPolygonCompleteRef.current?.(feature.geometry, areaHectares);
@@ -360,7 +363,7 @@ export function PolygonDrawer({
       if (!feature || feature.geometry.type !== 'Polygon') return;
 
       const areaHectares = calculateAreaHectares(feature);
-      
+
       // Basic validation
       if (!booleanValid(feature)) {
         console.warn('Updated polygon is invalid');
@@ -377,7 +380,15 @@ export function PolygonDrawer({
     // Handle draw.delete event
     const handleDrawDelete = () => {
       // Clear from store
-      useMapStore.getState().setSelectedPolygon(null);
+      const store = useMapStore.getState();
+      store.setSelectedPolygon(null);
+      store.setOverlayBBox(null);
+      store.setLegend(null);
+      store.setOverlayUrls(null);
+      store.setDownloadUrl(null);
+      store.setJobId(null);
+      store.setJobStatus(null);
+      store.setJobStats(null);
 
       // Call callback using ref
       onPolygonDeleteRef.current?.();
@@ -393,7 +404,7 @@ export function PolygonDrawer({
       map.off('draw.create', handleDrawCreate);
       map.off('draw.update', handleDrawUpdate);
       map.off('draw.delete', handleDrawDelete);
-      
+
       if (drawRef.current) {
         try {
           map.removeControl(drawRef.current);

@@ -21,6 +21,7 @@ interface AppState {
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
+  resetStore: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -90,5 +91,14 @@ export const useAppStore = create<AppState>((set) => ({
       set({ user: null, isAuthenticated: false, isLoading: false, error: null });
     }
   },
+
+  resetStore: () => set({
+    user: null,
+    isAuthenticated: false,
+    isLoading: false,
+    error: null,
+    sidebarOpen: true,
+    isChatOpen: false,
+  }),
 }));
 

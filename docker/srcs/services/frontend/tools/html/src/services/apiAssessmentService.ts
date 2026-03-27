@@ -28,6 +28,10 @@ class ApiAssessmentService implements IAssessmentService {
       paybackYears: input.paybackYears ?? 0,
       co2SavingsTons: input.co2SavingsTons ?? 0,
       monthlyData: input.monthlyData ?? [],
+      polygon: input.polygon,
+      overlayUrls: input.overlayUrls,
+      overlayBBox: input.overlayBBox,
+      legend: input.legend,
     };
 
     const res = await fetch(API_BASE, {

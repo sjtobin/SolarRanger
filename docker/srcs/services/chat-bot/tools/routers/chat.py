@@ -181,3 +181,16 @@ async def upload_files(files: List[UploadFile] = File(...)):
         message += f". Errors: {'; '.join(errors)}"
 
     return IngestResponse(success=True, message=message, files_processed=processed_count)
+
+
+@router.delete("/chat/history/user/{user_id}")
+async def delete_user_chat_history(user_id: str):
+    """Delete all chat history for a user."""
+    logger.info("DELETE /api/chat/history/user/%s", user_id)
+    try:
+        await chat_history_service.delete_user_sessions(user_id)
+        return {"success": True, "message": "Deleted chat history for user"}
+    except Exception as e:
+        logger.error("Error deleting chat history for user %s: %s", user_id, e)
+        raise HTTPException(status_code=500, detail=f"Failed to delete chat history: {str(e)}")
+

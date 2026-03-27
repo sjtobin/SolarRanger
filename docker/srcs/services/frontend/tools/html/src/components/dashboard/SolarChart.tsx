@@ -37,8 +37,14 @@ export function SolarChart({ data, className }: SolarChartProps) {
     if (typeof value === 'string' && value.includes('-')) {
       const parts = value.split('-');
       const month = parseInt(parts[1], 10);
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return months[month - 1] || value;
+      const monthsKey = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+      const monthIndex = month - 1;
+      
+      // Safety check just in case
+      if (monthIndex >= 0 && monthIndex < 12) {
+        return t(`months.${monthsKey[monthIndex]}`);
+      }
+      return value;
     }
     return value;
   };

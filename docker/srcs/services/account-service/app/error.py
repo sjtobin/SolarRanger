@@ -92,6 +92,12 @@ class AppError(Enum):
         "status_code": 400
     }
 
+    INVALID_PW = {
+        "error_key": "admin.invalid_password",
+        "message": "Password must have at least 8 characters",
+        "status_code": 400
+    }
+
 
 def validation_exception_handler(request: Request, exc: RequestValidationError):
     # convert Pydantic validation errors into contract errors.

@@ -14,7 +14,10 @@
     "search": "Search",
     "logout": "Sign Out",
     "backToMap": "Back to Map",
-    "loadingAnalytics": "Loading analytics..."
+    "loadingAnalytics": "Loading analytics...",
+    "saveMode": "Save Mode",
+    "analyze": "Analyze",
+    "analyzing": "Analyzing..."
   },
   "nav": {
     "map": "Map",
@@ -33,7 +36,6 @@
     "register": "Sign Up",
     "email": "Email",
     "password": "Password",
-    "forgotPassword": "Forgot password?",
     "rememberMe": "Remember me",
     "continueWithGoogle": "Continue with Google",
     "noAccount": "Don't have an account?",
@@ -47,7 +49,15 @@
     "fullNamePlaceholder": "Enter your full name",
     "emailPlaceholder": "name@company.com",
     "passwordPlaceholder": "Create a password",
-    "confirmPasswordPlaceholder": "Confirm your password"
+    "confirmPasswordPlaceholder": "Confirm your password",
+    "continueWithEmail": "Or continue with email",
+    "copyright": "© {year} SolarScout Inc. All rights reserved.",
+    "createAccountTitle": "Create an account",
+    "enterInfo": "Enter your information to get started.",
+    "fullName": "Full Name",
+    "confirmPassword": "Confirm Password",
+    "createAccountBtn": "Create Account",
+    "creatingAccount": "Creating account..."
   },
   "locale": {
     "en": "English",
@@ -67,7 +77,33 @@
     "low": "Low",
     "moderate": "Moderate",
     "high": "High",
-    "loadingMap": "Loading Map..."
+    "loadingMap": "Loading Map...",
+    "selectedArea": "Selected Area",
+    "areaSize": "Area Size",
+    "hectares": "hectares",
+    "acres": "acres",
+    "jobStatus": "Job status: {status}",
+    "analysisFailed": "Analysis failed. Please try again.",
+    "retry": "Retry",
+    "pts": "pts",
+    "analyzing": "Analyzing...",
+    "analyzeSolarPotential": "Analyze Solar Potential",
+    "assessmentAreaCreated": "Assessment Area Created",
+    "hectaresSelected": "{area} hectares selected.",
+    "assessmentAreaRemoved": "Assessment Area Removed",
+    "invalidPolygon": "Invalid Polygon",
+    "invalidPolygonDesc": "The polygon intersects with itself. Please draw a simple shape.",
+    "areaTooLarge": "Area too large",
+    "areaTooLargeDesc": "Maximum area is {max} hectares (current: {current} ha)",
+    "areaTooNarrow": "Area shape too narrow",
+    "areaTooNarrowDesc": "Minimum side is {minSide} m (current: {width} m × {height} m)",
+    "areaTooSmall": "Area too small",
+    "areaTooSmallDesc": "Minimum area is {min} ha (current: {current})",
+    "smallAreaDetected": "Small area detected",
+    "smallAreaDetectedDesc": "Data accuracy may be lower for areas under 0.09 ha due to resolution limits. (Current: {current})",
+    "invalidArea": "Invalid Area",
+    "invalidAreaBoundsDesc": "Polygon must be within Germany bounds",
+    "searchCity": "Search city..."
   },
   "dashboard": {
     "title": "Analysis Dashboard",
@@ -122,7 +158,21 @@
     "clear": "Clear",
     "close": "Close",
     "all": "All",
-    "estGenerationSelected": "Estimated generation for selected period"
+    "estGenerationSelected": "Estimated generation for selected period",
+    "months": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
+    }
   },
   "team": {
     "title": "Team Management",
@@ -135,7 +185,11 @@
     "member": "Member",
     "role": "Role",
     "lastActive": "Last Active",
-    "status": "Status",
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "away": "Away"
+    },
     "actions": "Actions",
     "online": "Online",
     "offline": "Offline",
@@ -148,6 +202,39 @@
       "placeholder": "DELETE",
       "confirm": "Delete",
       "cancel": "Cancel"
+    },
+    "pagination": {
+      "showing": "Showing {start} to {end} of {total} results",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "roles": {
+      "admin": "Admin",
+      "user": "User"
+    },
+    "statusHeader": "Status",
+    "loadingMembers": "Loading team members...",
+    "editUser": {
+      "editUserTitle": "Edit Team Member",
+      "fullName": "Full Name",
+      "nameManagedHint": "Name is managed by the user in their settings.",
+      "email": "Email",
+      "role": "Role",
+      "cancel": "Cancel",
+      "saveChanges": "Save Changes",
+      "saving": "Saving..."
+    },
+    "inviteModal": {
+      "inviteDescription": "Send an invitation to join your team. They will receive an email with instructions.",
+      "emailAddress": "Email Address",
+      "selectRole": "Select a role",
+      "cancel": "Cancel",
+      "sendInvitation": "Send Invitation",
+      "sending": "Sending...",
+      "errors": {
+        "invalidEmail": "Please enter a valid email address",
+        "failedToSend": "Failed to send invitation"
+      }
     }
   },
   "settings": {

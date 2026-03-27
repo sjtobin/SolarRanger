@@ -70,10 +70,10 @@ export function RegisterForm() {
     <div className="w-full max-w-[420px] mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground tracking-tight mb-2">
-          Create an account
+          {t('createAccountTitle')}
         </h1>
         <p className="text-muted-foreground">
-          Enter your information to get started.
+          {t('enterInfo')}
         </p>
       </div>
 
@@ -87,7 +87,7 @@ export function RegisterForm() {
         </div>
         <div className="relative flex justify-center text-sm">
           <span className="px-4 bg-background text-muted-foreground">
-            Or continue with email
+            {t('continueWithEmail')}
           </span>
         </div>
       </div>
@@ -96,7 +96,7 @@ export function RegisterForm() {
         
         <div className="flex flex-col gap-2">
             <Label htmlFor="fullName" className="text-sm font-medium text-foreground">
-                Full Name
+                {t('fullName')}
             </Label>
             <div className="relative">
                 <Input
@@ -165,7 +165,7 @@ export function RegisterForm() {
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">
-            Confirm Password
+            {t('confirmPassword')}
           </Label>
           <div className="relative">
             <Input
@@ -217,14 +217,14 @@ export function RegisterForm() {
           className="mt-2 w-full h-12 text-base font-bold shadow-[0_0_15px_rgba(16,179,74,0.2)]"
           disabled={isLoading}
         >
-          {isLoading ? 'Creating account...' : 'Create Account'}
+          {isLoading ? t('creatingAccount') : t('createAccountBtn')}
         </Button>
       </form>
 
       <div className="mt-8 text-center">
         <p className="text-sm text-muted-foreground">
           {t('hasAccount')}{' '}
-          <Link href="/auth/login" className="font-semibold text-primary hover:underline">
+          <Link href={`/${locale}/auth/login`} className="font-semibold text-primary hover:underline">
             {t('login')}
           </Link>
         </p>

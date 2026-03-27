@@ -14,7 +14,10 @@
     "search": "Suchen",
     "logout": "Abmelden",
     "backToMap": "Zurück zur Karte",
-    "loadingAnalytics": "Analysen laden..."
+    "loadingAnalytics": "Analysen laden...",
+    "saveMode": "Sichermodus",
+    "analyze": "Analysieren",
+    "analyzing": "Analysieren..."
   },
   "nav": {
     "map": "Karte",
@@ -33,7 +36,6 @@
     "register": "Registrieren",
     "email": "E-Mail",
     "password": "Passwort",
-    "forgotPassword": "Passwort vergessen?",
     "rememberMe": "Angemeldet bleiben",
     "continueWithGoogle": "Mit Google fortfahren",
     "noAccount": "Noch kein Konto?",
@@ -47,7 +49,15 @@
     "fullNamePlaceholder": "Vollständigen Namen eingeben",
     "emailPlaceholder": "name@firma.de",
     "passwordPlaceholder": "Passwort erstellen",
-    "confirmPasswordPlaceholder": "Passwort bestätigen"
+    "confirmPasswordPlaceholder": "Passwort bestätigen",
+    "continueWithEmail": "Oder weiter mit E-Mail",
+    "copyright": "© {year} SolarScout Inc. Alle Rechte vorbehalten.",
+    "createAccountTitle": "Konto erstellen",
+    "enterInfo": "Geben Sie Ihre Informationen ein, um zu beginnen.",
+    "fullName": "Vollständiger Name",
+    "confirmPassword": "Passwort bestätigen",
+    "createAccountBtn": "Konto erstellen",
+    "creatingAccount": "Konto wird erstellt..."
   },
   "locale": {
     "en": "English",
@@ -67,7 +77,33 @@
     "low": "Niedrig",
     "moderate": "Mittel",
     "high": "Hoch",
-    "loadingMap": "Karte wird geladen..."
+    "loadingMap": "Karte wird geladen...",
+    "selectedArea": "Ausgewählter Bereich",
+    "areaSize": "Flächengröße",
+    "hectares": "Hektar",
+    "acres": "Morgen",
+    "jobStatus": "Job-Status: {status}",
+    "analysisFailed": "Analyse fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "retry": "Wiederholen",
+    "pts": "Pkt",
+    "analyzing": "Analysieren...",
+    "analyzeSolarPotential": "Solarpotenzial analysieren",
+    "assessmentAreaCreated": "Bewertungsbereich erstellt",
+    "hectaresSelected": "{area} Hektar ausgewählt.",
+    "assessmentAreaRemoved": "Bewertungsbereich entfernt",
+    "invalidPolygon": "Ungültiges Polygon",
+    "invalidPolygonDesc": "Das Polygon überschneidet sich selbst. Bitte zeichnen Sie eine einfache Form.",
+    "areaTooLarge": "Fläche zu groß",
+    "areaTooLargeDesc": "Die maximale Fläche beträgt {max} Hektar (aktuell: {current} ha)",
+    "areaTooNarrow": "Flächenform zu schmal",
+    "areaTooNarrowDesc": "Die minimale Seitenlänge beträgt {minSide} m (aktuell: {width} m × {height} m)",
+    "areaTooSmall": "Fläche zu klein",
+    "areaTooSmallDesc": "Die minimale Fläche beträgt {min} ha (aktuell: {current})",
+    "smallAreaDetected": "Kleine Fläche erkannt",
+    "smallAreaDetectedDesc": "Die Datengenauigkeit kann für Flächen unter 0.09 ha aufgrund von Auflösungsgrenzen geringer sein. (Aktuell: {current})",
+    "invalidArea": "Ungültige Fläche",
+    "invalidAreaBoundsDesc": "Das Polygon muss innerhalb der Grenzen Deutschlands liegen",
+    "searchCity": "Stadt suchen..."
   },
   "dashboard": {
     "title": "Analyse-Dashboard",
@@ -122,7 +158,21 @@
     "clear": "Löschen",
     "close": "Schließen",
     "all": "Alle",
-    "estGenerationSelected": "Geschätzte Erzeugung für den ausgewählten Zeitraum"
+    "estGenerationSelected": "Geschätzte Erzeugung für den ausgewählten Zeitraum",
+    "months": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mär",
+      "apr": "Apr",
+      "may": "Mai",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Okt",
+      "nov": "Nov",
+      "dec": "Dez"
+    }
   },
   "team": {
     "title": "Teamverwaltung",
@@ -135,7 +185,11 @@
     "member": "Mitglied",
     "role": "Rolle",
     "lastActive": "Zuletzt aktiv",
-    "status": "Status",
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "away": "Abwesend"
+    },
     "actions": "Aktionen",
     "online": "Online",
     "offline": "Offline",
@@ -148,6 +202,39 @@
       "placeholder": "DELETE",
       "confirm": "Löschen",
       "cancel": "Abbrechen"
+    },
+    "pagination": {
+      "showing": "Zeige {start} bis {end} von {total} Ergebnissen",
+      "previous": "Vorherige",
+      "next": "Nächste"
+    },
+    "roles": {
+      "admin": "Admin",
+      "user": "Benutzer"
+    },
+    "statusHeader": "Status",
+    "loadingMembers": "Teammitglieder werden geladen...",
+    "editUser": {
+      "editUserTitle": "Teammitglied bearbeiten",
+      "fullName": "Vollständiger Name",
+      "nameManagedHint": "Der Name wird vom Benutzer in seinen Einstellungen verwaltet.",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "cancel": "Abbrechen",
+      "saveChanges": "Änderungen speichern",
+      "saving": "Speichern..."
+    },
+    "inviteModal": {
+      "inviteDescription": "Senden Sie eine Einladung an ein Teammitglied. Die Person erhält eine E-Mail mit weiteren Anweisungen.",
+      "emailAddress": "E-Mail-Adresse",
+      "selectRole": "Rolle auswählen",
+      "cancel": "Abbrechen",
+      "sendInvitation": "Einladung senden",
+      "sending": "Senden...",
+      "errors": {
+        "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+        "failedToSend": "Einladung konnte nicht gesendet werden"
+      }
     }
   },
   "settings": {
