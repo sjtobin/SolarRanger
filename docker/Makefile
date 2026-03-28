@@ -24,7 +24,7 @@ COMPOSE_WORKERS ?= 2
 
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
-TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service
+TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service chat-bot
 
 .DEFAULT_GOAL := help
 

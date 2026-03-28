@@ -240,6 +240,10 @@ services:
       HTTP_PROXY: http://squid:3128
       HTTPS_PROXY: http://squid:3128
       NO_PROXY: localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid
+      REDIS_URL: "${REDIS_URL:-rediss://redis:6379/0}"
+      REDIS_CA_CERT: "/certs/ca.crt"
+    volumes:
+      - ./certs/chat-bot:/certs:ro
     depends_on:
       backend:
         condition: service_started

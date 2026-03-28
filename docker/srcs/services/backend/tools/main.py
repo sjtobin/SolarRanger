@@ -19,7 +19,7 @@ import ssl
 # INIT REDIS
 # ---------------------------------------------------------------------------
 
-GDPR_SERVICES = os.getenv("GDPR_SERVICES")
+# GDPR_SERVICES = os.getenv("GDPR_SERVICES")
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
 REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
@@ -28,7 +28,8 @@ RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 GDPR_DELETE_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
 GDPR_DELETE_STATUS_HASH = "gdpr:delete:status"
 ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
-SERVICE_NAMES = [s.strip() for s in os.getenv("GDPR_SERVICES", "").split(",") if s.strip()]
+SERVICE_NAMES = [s.strip() for s in os.getenv("SERVICE_NAMES", "").split(",") if s.strip()]
+RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
 redis_kwargs = {
     "host": REDIS_HOST,
@@ -120,11 +121,11 @@ def _gdpr_delete_poller():
                     logger.info(f"GDPR deletion completed:job {entry_id}")
                     # TODO: inform frontend job done
                     gdpr_del_msg = f"Hello {name}, your data has been deleted"
-
-                    resend.api_key = "re_c9ipfLbx_2JW1KEoGGV3vjVdPugsMoEZN"
+                    
+                    resend.api_key = RESEND_API_KEY
 
                     res = resend.Emails.send({
-                        "from": "onboarding@resend.dev",
+                        "from": "noreply@crisppackettriangle.de",
                         "to": email,
                         "subject": "Hello World",
                         "html": f"<p>{gdpr_del_msg}</p>"
@@ -531,10 +532,7 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
                 cookies={"auth_token": request.cookies.get("auth_token")},
             )
             response.raise_for_status()
-            logger.info(
-                    "Forwarded DELETE /me to account-service successfully. Response:\n%s",
-                response
-            )
+            logger.info("Forwarded DELETE /me to account-service successfully. Response:\n%s", response)
     except httpx.HTTPStatusError as e:
         logger.error(
             "HTTP error when forwarding to account-service: %s %s",
@@ -561,20 +559,20 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     
     # forward job to chat-bot service (######chat bot should rather be using redis queue to poll del jobs)
 
-    try:
-        with httpx.Client() as client:
-            chatbot_delete_url = f"{CHATBOT_URL}/api/chat/history/user/{id}"
-            logger.info("Forwarding DELETE /me to chat-bot service: %s", chatbot_delete_url)
-            response = client.delete(chatbot_delete_url)
-            response.raise_for_status()
-            logger.info("Forwarded DELETE /me to chat-bot service successfully. Response: %s", response.text)
-    except httpx.HTTPStatusError as e:
-        logger.error(
-            "HTTP error when forwarding to chat-bot service: %s %s",
-            e.response.status_code, e.response.text
-        )
-    except Exception as e:
-        logger.error("Unexpected error when forwarding to chat-bot service: %s", e)
+#    try:
+#        with httpx.Client() as client:
+#            chatbot_delete_url = f"{CHATBOT_URL}/api/chat/history/user/{id}"
+#            logger.info("Forwarding DELETE /me to chat-bot service: %s", chatbot_delete_url)
+#            response = client.delete(chatbot_delete_url)
+#            response.raise_for_status()
+#            logger.info("Forwarded DELETE /me to chat-bot service successfully. Response: %s", response.text)
+#    except httpx.HTTPStatusError as e:
+#        logger.error(
+#            "HTTP error when forwarding to chat-bot service: %s %s",
+#            e.response.status_code, e.response.text
+#        )
+#    except Exception as e:
+#        logger.error("Unexpected error when forwarding to chat-bot service: %s", e)
 
     
     return {"detail": "Deleting all user data..."}

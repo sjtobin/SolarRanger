@@ -1,6 +1,11 @@
 import logging
 import uuid
 import json
+import redis
+import os
+import shutil
+import threading
+import asyncio
 from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -14,6 +19,14 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
+# TODO: add env vars to .yaml
+REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
+REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "")
+r = redis.Redis.from_url(
+    REDIS_URL,
+    decode_resposes=True,
+    ssl_ca_certs=REDIS_CA_CERT,
+)
 
 # ── Request / Response models ────────────────────────────────────────────
 
@@ -34,6 +47,40 @@ class IngestResponse(BaseModel):
     message: str
     files_processed: Optional[int] = None
 
+
+# ── GDPR deletion redis poller ────────────────────────────────────────────────────
+
+async def _gdpr_delete_poller():
+    last_id = "0"
+    while True:
+        del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
+        if not del_msgs:
+            pass
+        else:
+            for _stream, entries in del_msgs:
+                for entry_id, fields in entries:
+                    user_id = fields.get("user_id")
+                    # deletion logic
+                    # shutil safer than f"rm -rf data/users/{user_id}"
+                    # as a shell command through os.system
+                    if (user_id):
+                        shutil.rmtree(f"/data/users/{user_id}")
+                    # consider if deletion fails (detailed error handling
+                    # here perhaps out of scope for mvp)
+                    r.hincrby("gdpr:delete:status", entry_id, -1)
+                    last_id = entry_id
+                    """Delete all chat history for a user."""
+                    logger.info("DELETE /api/chat/history/user/%s", user_id)
+                    try:
+                        asyncio.run(chat_history_service.delete_user_sessions(user_id))
+                    except Exception as e:
+                        logger.error("Error deleting chat history for user %s: %s", user_id, e)
+
+
+@router.on_event("startup")
+def start_gdpr_delete_poller():
+    t = threading.Thread(target=_gdpr_delete_poller, daemon=True)
+    t.start()
 
 # ── SSE stream helper ────────────────────────────────────────────────────
 
