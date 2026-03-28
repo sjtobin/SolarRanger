@@ -15,6 +15,10 @@ export function SavedAssessmentsList() {
   const params = useParams();
   const locale = (params?.locale as string) || 'en';
   const t = useTranslations('dashboard');
+  const savedAtFormatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 
   const [assessments, setAssessments] = useState<SavedAssessment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +99,7 @@ export function SavedAssessmentsList() {
                 <div>
                   <h3 className="font-semibold truncate max-w-[220px]" title={assessment.name}>{assessment.name}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(assessment.createdAt).toLocaleDateString()}
+                    {savedAtFormatter.format(new Date(assessment.createdAt))}
                   </p>
                 </div>
               </div>

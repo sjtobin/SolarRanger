@@ -24,10 +24,12 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 # The chat-bot service listens on port 3232
 EXPOSE 3232
 
+# HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+#   CMD python3 -c "import urllib.request; urllib.request.urlopen('https://127.0.0.1:3232/health', timeout=5)"
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3232/health', timeout=5)"
+    CMD python3 -c "import ssl, urllib.request; ctx=ssl.create_default_context(cafile='/certs/ca.crt'); urllib.request.urlopen('https://127.0.0.1:3232/health', timeout=5, context=ctx)"
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
-CMD ["python3", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "3232"]
+CMD ["python3", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "3232", "--ssl-keyfile", "/certs/tls.key", "--ssl-certfile", "/certs/tls.crt"]
 

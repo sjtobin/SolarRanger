@@ -142,11 +142,23 @@ export function TeamPageClient() {
 
   // Handle Delete User
   const handleDeleteUser = async (userId: string) => {
+    const isSelf = user?.id === userId;
     try {
       await teamService.removeMember(userId);
       setDeletingUser(null);
-      await refreshData();
-      toast.success(t('memberRemoved') || 'Member removed successfully');
+
+      if (isSelf) {
+        // Admin deleted themselves — log out and redirect to login
+        const { useMapStore } = await import('@/stores/useMapStore');
+        const { useAppStore: appStore } = await import('@/stores/useAppStore');
+        await appStore.getState().logout();
+        useMapStore.getState().resetStore();
+        appStore.getState().resetStore();
+        router.replace(`/${locale}/auth/login`);
+      } else {
+        await refreshData();
+        toast.success(t('memberRemoved') || 'Member removed successfully');
+      }
     } catch (error: any) {
       console.error('Failed to remove member:', error);
       toast.error(error.message || 'Failed to remove member');
