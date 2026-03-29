@@ -285,8 +285,7 @@ than major modules like full RBAC or user management.
 
 #### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
-  - Users may have strong preferences regarding browsers. This should not impact
-their likelihood / willingness to access SolarScout. 
+  - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
 - Technical challenges:
   - Resolving browser differences and browser-specific error/warnings
   - Ensuring that WebGL and related settings are enabled and remain enabled for succesful rendering of MapBox
@@ -533,13 +532,13 @@ modules.
 
 ### Project management tools
 For ease and convenience, since our repo is stored on GitHub, we opted to use a
-*Kanban board connected to GitHub Issues* to manage tasks and worfklow. This
+*Kanban board connected to GitHub Issues* to manage tasks and workflow. This
 kept all of our work and workflow accessible behind a single login.
 
 ### Communication channel
 Given that we all regularly use Slack, we opted to use a Slack group chat for
-our communication. As a back-up communication channel we used [email?
-Telegram?? WhatsApp???]
+our communication. As a back-up communication channel we remained available via 
+our 42 Berlin email-forwarding accounts.
 
 
 
@@ -547,15 +546,15 @@ Telegram?? WhatsApp???]
 - Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state),
 Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
-- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot histore storage)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot history storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
 - Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
-- LLM inegration: Llamaindex and Pinecone vectore database (chat-bot knowledge base)
+- LLM integration: Llamaindex and Pinecone vector database (chat-bot knowledge base)
 - Particular justifications:
-  - relevant library availability (python)
+  - relevant library availability (e.g., python for openEO)
   - established reputation for security/usability (nginx)
-  - ...
-  - ...
+  - routing, SSR and i18n support (Next.js)
+  - easy coordination of asynchronous job submission (redis)
 
 
 
@@ -575,7 +574,7 @@ Mapbox, Turf (map selection)
 | | `content` | `String` | Message content |
 | | `created_at` | `DateTime` | `@default(now())` |
 
-#### Account Service (SQLAlchemy / PostgresSQL)
+#### Account Service (SQLAlchemy / PostgreSQL)
 
 
 | Model / Table                    | Field             | Type       | Modifiers / Notes                    |
@@ -623,12 +622,6 @@ Mapbox, Turf (map selection)
   - User (1) → (Many) Assessment
   - Assessment.user_id → User.id
   - Cascade delete enabled (ondelete="CASCADE")
-
-
-## Individual Contributions:
-- Detailed breakdown of what each team member contributed.
-- Specific features, modules, or components implemented by each person.
-- Any challenges faced and how they were overcome.
 
 
 
