@@ -41,7 +41,6 @@ workflow planning
 - Rendering of local/global radiation heatmap with legend
 - Chat assistant (LLM interface)
 - User management with teams and admins
-- (TBD): Fully compliant with the WCAG accessibility standard ???
 - Available in English, French and German
 
 ### MAJOR MODULES
@@ -186,6 +185,22 @@ specific context is found in the vector store.
 Pinecone, and Prisma for relational data. Managing dynamic embeddings alongside
 asynchronous streaming requires substantial architectural depth.
 
+#### Solar (openEO) Data Processing Engine (major: 2 points)
+- Why chosen?
+  - Conceptually, it is the central component of data acquisition and analysis for the entire project. This module requests, obtains and analyzes the data, storing it in a data volume for access by the frontend.
+- Technical challenges:
+  - Reliably connecting to and obtaining openEO data
+  - Providing usable results, even in cases where not all data was available
+  - Storing results in a location and format accessible to the frontend
+- Added value:
+  - Connects users to a reputable and trustworthy provider of geospatial data
+  - Simplifies API access, calling multiple APIs / obtaining data from multiple data sets at once
+  - Constitutes the core of the data acquisition and processing
+- Why major?
+  - Development of this module required substantial piloting and testing of the heatmap creation and statistic calculation
+  - Following piloting, it was necessary to perform major refactors of the code to allow automated calling of the functionality from the frontend via the backend manager / redis
+  - The reliability of the openEO API has been variable over the course of development, with multi-day outages and thoroughgoing rewrites of the API structure taking place during development (openEO server load variation can still affect the speed / probability of of job completion/success)
+
 
 #### Minor Modules Template
 - Why you chose this module.
@@ -243,19 +258,6 @@ sessions, keeping the system robust and professional.
   - Implementation touches only authentication flows, so it’s smaller in scope
 than major modules like full RBAC or user management.
 
-#### User activity analytics and insights dashboard (minor: 1 point) ????? Maybe
-not....
-- Why chosen?
-  - a
-- Technical challenges:
-  - b
-  - c
-- Added value:
-  - c
-  - d
-- Why minor?
-  - e
-
 #### Server-Side Rendering (minor: 1 point) -- Thanakorn
 - Why chosen?
   - Initial response is with SSR for speed and responsiveness of the site.
@@ -271,7 +273,7 @@ not....
 
 #### Support for Multiple Languages (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - Platform stakeholders are likely not all from Germany. English, German and French covers some of the most likely used languages among stakeholders in a European enterprise.
+  - SolarScout serves a diverse European market where cross-border stakeholders require localized regulatory and technical data.
 - Technical challenges:
   - Implementing an `i18n` system (via `next-intl`) that handles dynamic routing and localized metadata without performance regressions.
   - Maintaining consistency across English, German, and French translations for complex geospatial terminology.
@@ -279,7 +281,7 @@ not....
   - Full support for EN, DE, and FR with a seamless language switcher.
   - All user-facing text, including chart legends and help tooltips, is fully translatable.
 - Why minor?
-  - It is an important part of the UI but did not require substantial reworking of the architecture.
+  - It is a critical accessibility feature but utilizes established library patterns rather than building a custom core service.
 
 #### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
@@ -287,10 +289,10 @@ not....
 their likelihood / willingness to access SolarScout. 
 - Technical challenges:
   - Resolving browser differences and browser-specific error/warnings
-  - c
+  - Ensuring that WebGL and related settings are enabled and remain enabled for succesful rendering of MapBox
 - Added value:
   - Increases potential user base
-  - d
+  - Ensures that service will remain accessible in case of security breaches / obsolescence of one particular browser
 - Why minor?
   - It required adjustments to the code base but no major rewrites.
 
@@ -298,13 +300,12 @@ their likelihood / willingness to access SolarScout.
 - Why chosen?
   - It is an essential part of any online service to be provided in the EU
 - Technical challenges:
-  - b
-  - c
+  - Maintaining user sovereignty over their remotely stored data
 - Added value:
-  - c
-  - d
+  - Greater user trust in the platform
+  - Legal compliance in the EU and associated jurisdictions
 - Why minor?
-  - e
+  - The requirement is to implement specific compliance features. Were the requirement for comprehensive compliance with all aspects of GDPR, we would propose that this module be recognized as major.
 
 #### Use an ORM for DB (minor: 1 point) -- Joschka, Ivan
 - Why chosen?
@@ -354,7 +355,7 @@ rather than a major architectural feature.
 - Minimum hardware: 
     - 4 virtual processors, 
     - 12GB of RAM, 
-    - 100GB of diskspace, 
+    - 128GB of diskspace, 
 - Modern Linux Host (e.g., Ubuntu Server 22.04)
 - Up to date software packages (e.g., via `apt`): 
     - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
@@ -462,8 +463,10 @@ in the analysis tab
 
 ## Team Information
 - Ivan Vernihora [GitHub](https://github.com/VernihoraIvan)
-  Assigned role(s): PO, PM, Tech Lead, Developers, etc.
-  Brief description of responsibilities
+  - Developer
+    - Implemented RAG-LLM chatbot
+    - Integrated chat history storage using Postgres and Prisma ORM
+    - Added cookies consent management
 
 - Joschka Beck [GitHub](https://github.com/beXxou)
   - Developer
@@ -474,8 +477,7 @@ in the analysis tab
 platform
 
 - Leon Worden [GitHub](https://github.com/crispPacketTriangle)
-  PO, Developer
-  - Project Owner
+  - Product Owner
     - Deciding features
     - Tracking backlog
     - Reviewing code quality
@@ -489,16 +491,19 @@ platform
 [LinkedIn](https://www.linkedin.com/in/stephen-tobin-4b18404/)
 [ORCiD](https://orcid.org/0000-0002-8229-289X)
   - Project Manager
-    - Scheduling and Organizing team meetings
-    - Tracking progress and deadlines
-    - Ensuring team communication
+    - Organized and facilitated team meetings, ensuring actionable outcomes
+    - Maintained project timeline and communicated milestones
+    - Established communication channels and maintained team communication
   - Developer
-    - Building interface with openEO's APIs
-    - Implementing analyses in collaboration with Thanakorn
-    - Integrating services in collaboration with Leon and all team members 
+    - Built interface with openEO's APIs, including token acquisition and refresh workflows
+    - Implemented financial and environmental analyses and extraction of statistics in discussion with with Thanakorn
+    - Integrated cross-service infrastructure including Nginx routing, internal networking, secrets/cert handling in collaboration with Leon and all team members
+    - Built and maintained Docker-based operational workflows across `docker-compose` (development) and Docker Swarm stack deployments (production-style deployment)
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
-- Developer
+  - Technical Lead
+    - Advised team on a good selection of tech stack and software tools
+  - Developer
     - Developed the end-to-end SolarScout frontend using Next.js, TypeScript, and Tailwind CSS.
     - Architected the Advanced Analytics Dashboard with interactive Recharts visualizations and real-time job polling.
     - Implemented the Internationalization (i18n) system for multi-language support (EN, DE, FR).
@@ -542,10 +547,10 @@ Telegram?? WhatsApp???]
 - Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state),
 Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
-- Datastores: Redis (job queues/coordination), PostgreSQL (user management,
-chatbot storage)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot histore storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
 - Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- LLM inegration: Llamaindex and Pinecone vectore database (chat-bot knowledge base)
 - Particular justifications:
   - relevant library availability (python)
   - established reputation for security/usability (nginx)
@@ -555,10 +560,69 @@ chatbot storage)
 
 
 ## Database Schema (Ivan, Joschka, Leon):
-- Visual representation or description of the database structure.
-- Tables/collections and their relationships.
-- Key fields and data types.
+#### Chat Bot Service (Prisma / PostgreSQL)
 
+
+| Model / Table | Field | Type | Modifiers / Notes |
+| :--- | :--- | :--- | :--- |
+| **`ChatSession`** (`chat_sessions`) | `id` | `String` | `@id`, `default(uuid())` |
+| | `session_id` | `String` | `@unique` |
+| | `user_id` | `String` | Owner ID (passed from Auth module) |
+| | `created_at` | `DateTime` | `@default(now())` |
+| **`ChatMessage`** (`chat_messages`) | `id` | `String` | `@id`, `default(uuid())` |
+| | `session_id` | `String` | Relation to `ChatSession.id` |
+| | `role` | `String` | Message role (sender) |
+| | `content` | `String` | Message content |
+| | `created_at` | `DateTime` | `@default(now())` |
+
+#### Account Service (SQLAlchemy / PostgresSQL)
+
+
+| Model / Table                    | Field             | Type       | Modifiers / Notes                    |
+| :------------------------------- | :---------------- | :--------- | :----------------------------------- |
+| **`User`** (`users`)             | `id`              | `UUID`     | `@id`, default `uuid4()`             |
+|                                  | `email`           | `String`   | `@unique`, not null                  |
+|                                  | `fullName`        | `String`   | not null                             |
+|                                  | `role`            | `Enum`     | `admin \| user`, default `user`      |
+|                                  | `avatarUrl`       | `String`   | nullable                             |
+|                                  | `locale`          | `Enum`     | `en \| de \| fr`, default `en`       |
+|                                  | `oauthProvider`   | `String`   | nullable                             |
+|                                  | `totpEnabled`     | `Boolean`  | default `false`                      |
+|                                  | `isActive`        | `Boolean`  | default `true`                       |
+|                                  | `isVerified`      | `Boolean`  | default `false`                      |
+|                                  | `isOnline`        | `Boolean`  | default `false`                      |
+|                                  | `lastSeen`        | `DateTime` | nullable                             |
+|                                  | `createdAt`       | `DateTime` | `@default(now())`                    |
+|                                  | `updatedAt`       | `DateTime` | auto-updated                         |
+|                                  | `hashedPassword`  | `String`   | nullable                             |
+|                                  | `backupCodes`     | `JSON`     | nullable                             |
+|                                  | `totpSecret`      | `String`   | nullable                             |
+| **`Assessment`** (`assessments`) | `id`              | `UUID`     | `@id`, default `uuid4()`             |
+|                                  | `user_id`         | `UUID`     | FK → `users.id`, `onDelete: CASCADE` |
+|                                  | `name`            | `String`   | not null                             |
+|                                  | `areaHectares`    | `Float`    | not null                             |
+|                                  | `centerLat`       | `Float`    | not null                             |
+|                                  | `centerLng`       | `Float`    | not null                             |
+|                                  | `systemSizeKW`    | `Float`    | not null                             |
+|                                  | `annualEnergyMWh` | `Float`    | not null                             |
+|                                  | `annualRevenue`   | `Float`    | not null                             |
+|                                  | `paybackYears`    | `Float`    | not null                             |
+|                                  | `co2SavingsTons`  | `Float`    | not null                             |
+|                                  | `createdAt`       | `DateTime` | `@default(now())`                    |
+|                                  | `updatedAt`       | `DateTime` | auto-updated                         |
+|                                  | `monthlyData`     | `JSON`     | nullable                             |
+|                                  | `polygon`         | `JSON`     | nullable                             |
+|                                  | `overlayUrls`     | `JSON`     | nullable                             |
+|                                  | `overlayBBox`     | `JSON`     | nullable                             |
+|                                  | `legend`          | `JSON`     | nullable                             |
+| **`Invite`** (`invites`)         | `email`           | `String`   | `@id`, `@unique`                     |
+|                                  | `role`            | `String`   | default `user`                       |
+|                                  | `status`          | `String`   | default `pending`                    |
+
+##### Relationships
+  - User (1) → (Many) Assessment
+  - Assessment.user_id → User.id
+  - Cascade delete enabled (ondelete="CASCADE")
 
 
 ## Individual Contributions:
@@ -581,11 +645,10 @@ chatbot storage)
 - https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
 
 ### How AI was used:
-ChatGPT 5.2/5.3 and Claude Code 2.1.50 were used for...
+ChatGPT and Claude Code were used for...
 - debugging
 - drafting code fixes and documentation 
 - drafting resolutions for complex merge-conflicts 
-- N.B. All suggestions were reviewed and tested before being committed to the
-repo 
+- N.B. All suggestions were reviewed and tested before being committed to the repo's master branch 
 
 

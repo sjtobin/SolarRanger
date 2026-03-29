@@ -20,7 +20,7 @@ BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
 BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
 BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
-COMPOSE_WORKERS ?= 2
+COMPOSE_WORKERS ?= 10 
 
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
@@ -280,39 +280,44 @@ ensure-stack-networks:
 		docker network create --driver overlay --attachable --internal $(STACK_NAME)_squidnet >/dev/null; \
 	fi
 
-
-.PHONY: stack-bootstrap-proxy-up
-stack-bootstrap-proxy-up: ensure-stack-networks
-	@docker rm -f $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
-	@docker run -d --name $(STACK_NAME)-bootstrap-squid \
-		--network $(STACK_NAME)_skynet \
-		--network-alias squid \
-		-p 127.0.0.1:3128:3128 \
-		-v "$$(pwd)/srcs/services/squid/squid.conf:/etc/squid/squid.conf:ro" \
-		srcs-squid:7.3 >/dev/null
-	@docker network connect $(STACK_NAME)_pubnet $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
-	@sleep 1
-
-.PHONY: stack-bootstrap-proxy-down
-stack-bootstrap-proxy-down:
-	@docker rm -f $(STACK_NAME)-bootstrap-squid >/dev/null 2>&1 || true
-
 .PHONY: stack-bootstrap-eo4eu
-stack-bootstrap-eo4eu: check-env init build-fast
+stack-bootstrap-eo4eu: check-env init ensure-stack-networks build-fast
 	@set -e; \
-	$(MAKE) stack-bootstrap-proxy-up; \
-	cleanup() { $(MAKE) stack-bootstrap-proxy-down; }; \
-	trap cleanup EXIT; \
-	$(MAKE) bootstrap-eo4eu-token; \
+	$(MAKE) swarm-deploy; \
+	docker service scale $(STACK_NAME)_openeo-bootstrap-eo4eu=1 >/dev/null; \
+	echo "EO4EU stack bootstrap started."; \
+	echo "Follow logs with: make stack-logs SERVICE=openeo-bootstrap-eo4eu"; \
+	for i in $$(seq 1 300); do \
+		if [ -s "$(EO4EU_SECRET)" ]; then \
+			break; \
+		fi; \
+		sleep 2; \
+	done; \
+	docker service scale $(STACK_NAME)_openeo-bootstrap-eo4eu=0 >/dev/null || true; \
+	if [ ! -s "$(EO4EU_SECRET)" ]; then \
+		echo "EO4EU bootstrap did not produce $(EO4EU_SECRET)"; \
+		exit 1; \
+	fi; \
 	$(MAKE) secrets-eo4eu
 
 .PHONY: stack-bootstrap-cdse
-stack-bootstrap-cdse: check-env init build-fast
+stack-bootstrap-cdse: check-env init ensure-stack-networks build-fast
 	@set -e; \
-	$(MAKE) stack-bootstrap-proxy-up; \
-	cleanup() { $(MAKE) stack-bootstrap-proxy-down; }; \
-	trap cleanup EXIT; \
-	$(MAKE) bootstrap-cdse-token; \
+	$(MAKE) swarm-deploy; \
+	docker service scale $(STACK_NAME)_openeo-bootstrap-cdse=1 >/dev/null; \
+	echo "CDSE stack bootstrap started."; \
+	echo "Follow logs with: make stack-logs SERVICE=openeo-bootstrap-cdse"; \
+	for i in $$(seq 1 300); do \
+		if [ -s "$(CDSE_SECRET)" ]; then \
+			break; \
+		fi; \
+		sleep 2; \
+	done; \
+	docker service scale $(STACK_NAME)_openeo-bootstrap-cdse=0 >/dev/null || true; \
+	if [ ! -s "$(CDSE_SECRET)" ]; then \
+		echo "CDSE bootstrap did not produce $(CDSE_SECRET)"; \
+		exit 1; \
+	fi; \
 	$(MAKE) secrets-cdse
 
 .PHONY: bootstrap-eo4eu

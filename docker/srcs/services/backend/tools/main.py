@@ -167,6 +167,8 @@ def get_user_creds(request: Request) -> str:
             id = data["id"]
             email = data["email"]
             name = data["fullName"]
+            if (len(id) == 0 or len(email) == 0 or len(name) == 0):
+                return None
             logger.info("User id: %s <-------", id)
             return [str(id), str(email), str(name)]
     except httpx.HTTPStatusError as e:
@@ -252,9 +254,9 @@ def start_gdpr_delete_poller():
 @app.post("/jobs")
 def create_job(req: JobRequestIn, request: Request):
     creds = get_user_creds(request)
-    user_id = creds[0]
-    if not user_id:
+    if not creds:
         raise HTTPException(status_code=401, detail="Authentication required")
+    user_id = creds[0]
     job_id = str(uuid.uuid4())
 
     now = str(time.time())
@@ -320,14 +322,12 @@ def create_job(req: JobRequestIn, request: Request):
 @app.get("/jobs/{job_id}")
 def get_job_status(job_id: str, request: Request):
     creds = get_user_creds(request)
+    if not creds:
+        raise HTTPException(status_code=401, detail="Authentication required")
     user_id = creds[0]
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Authentication required")    
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
     return {
@@ -345,13 +345,13 @@ def get_job_status(job_id: str, request: Request):
 # frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
 def get_job_results(job_id: str, request: Request):
+    creds = get_user_creds(request)
+    if not creds:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    user_id = creds[0]
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
-    creds = get_user_creds(request)
-    user_id = creds[0]
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
 
@@ -428,9 +428,9 @@ def get_job_artifact(job_id: str, artifact_id: int, request: Request):
 
     # Ownership check
     creds = get_user_creds(request)
-    user_id = creds[0]
-    if not user_id:
+    if not creds:
         raise HTTPException(status_code=401, detail="Authentication required")
+    user_id = creds[0]
     job_user = data.get("user_id") or result.get("user_id")
     if job_user != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")    
@@ -446,13 +446,13 @@ def get_job_artifact(job_id: str, artifact_id: int, request: Request):
 # cancel a job
 @app.delete("/jobs/{job_id}")
 def cancel_job(job_id: str, request: Request):
+    creds = get_user_creds(request)
+    if not creds:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    user_id = creds[0]
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
-    creds = get_user_creds(request)
-    user_id = creds[0]
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Authentication required")
     if data.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
 
@@ -512,6 +512,8 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
 
     # add deletion job to stream
     creds = get_user_creds(request)
+    if not creds:
+        raise HTTPException(status_code=401, detail="Authentication required")
     # TODO: check id request successful
     # TODO: deal with errors
     entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": creds[0], "email": creds[1], "name": creds[2]})
@@ -585,7 +587,7 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
 
 # TODO: order by category, e.g. schema, routes, etc, or by service
 # current code organisation is inconsistent 
-CHATBOT_URL = os.getenv("CHATBOT_URL", "http://chat-bot:3232")
+CHATBOT_URL = os.getenv("CHATBOT_URL", "https://chat-bot:3232")
 _chatbot_client: httpx.AsyncClient | None = None
 
 
