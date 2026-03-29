@@ -120,14 +120,14 @@ def _gdpr_delete_poller():
                     r.xdel(GDPR_DELETE_STREAM, entry_id)
                     logger.info(f"GDPR deletion completed:job {entry_id}")
                     # TODO: inform frontend job done
-                    gdpr_del_msg = f"Hello {name}, your data has been deleted"
+                    gdpr_del_msg = f"Hello {name}, your SolarScout data has been deleted."
                     
                     resend.api_key = RESEND_API_KEY
 
                     res = resend.Emails.send({
                         "from": "noreply@crisppackettriangle.de",
                         "to": email,
-                        "subject": "Hello World",
+                        "subject": "SolarScout Data Deletion Request",
                         "html": f"<p>{gdpr_del_msg}</p>"
                     })
                     logger.info("Del confirm email id: %s", res["id"])
