@@ -441,10 +441,11 @@ make help
 ```
 
 ### Execution
-[any further step-by-step instructions to run the project?]
 
-1. Navigate to URL of deployed project:
-[URL1](https://127.0.0.1:443)/[URL2](https://127.0.0.1:8443)
+1. Navigate to URL of deployed project. Locally to the host, this will be [URL1](https://127.0.0.1:443) or [URL2](https://127.0.0.1:8443). If run on the local network, the relevant IP address will have to be obtained on the computer running the server, with the return value of the following shell command:
+```bash
+hostname -i
+```
 1. Log in or follow the steps to create an account and then log in
 1. View the map to identify one or more areas you would like to evaluate for
 solar power potential
