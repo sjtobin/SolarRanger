@@ -20,7 +20,7 @@ services:
 
   backend:
     build: ./services/backend
-    image: srcs-backend:0.7.0
+    image: srcs-backend:1.0.0
     container_name: backend
     environment:
       REDIS_HOST: "${REDIS_HOST:-redis}"
@@ -38,17 +38,13 @@ services:
     volumes:
       - ./certs/backend:/certs:ro
     networks:
-      #      pubnet: # DEV: to install tools for testing (rm in production)
-      squidnet:
-      skynet:
-        #        aliases:
-        #          - backend # think alias unnecessary as it matches container_name 
+      - squidnet
+      - skynet
     restart: unless-stopped
 
   openeo-worker:
     build: ./services/openeo-data-service
-    image: openeo-data-service:0.7.0
-#    container_name: openeo-worker # no name if to be scaled up
+    image: openeo-data-service:1.0.0
     user: "0:0"
     working_dir: /app
     environment:
@@ -73,9 +69,9 @@ services:
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
-      PROVIDER_S2: "cdse_stac"  # "${PROVIDER_S2:-cdse}" # "earthsearch" #
-      PROVIDER_DEM: "${PROVIDER_DEM:-cdse}" # "earthsearch" #
-      PROVIDER_RAD: "eo4eu" # "${PROVIDER_RAD:-eo4eu}"
+      PROVIDER_S2: "cdse_stac" 
+      PROVIDER_DEM: "${PROVIDER_DEM:-cdse}"
+      PROVIDER_RAD: "eo4eu"
       EARTHSEARCH_STAC_URL: "${EARTHSEARCH_STAC_URL:-https://earth-search.aws.element84.com/v1}"
       EARTHSEARCH_S2_COLLECTION: "${EARTHSEARCH_S2_COLLECTION:-sentinel-2-l2a}"
       EARTHSEARCH_DEM_COLLECTION: "${EARTHSEARCH_DEM_COLLECTION:-cop-dem-glo-30}"
@@ -94,7 +90,7 @@ services:
     restart: unless-stopped
 
   openeo-bootstrap-eo4eu:
-    image: openeo-data-service:0.7.0
+    image: openeo-data-service:1.0.0
     container_name: openeo-bootstrap-eo4eu
     ports:
       - "127.0.0.1:1410:1410"
@@ -124,7 +120,7 @@ services:
     restart: "no"
 
   openeo-bootstrap-cdse:
-    image: openeo-data-service:0.7.0
+    image: openeo-data-service:1.0.0
     container_name: openeo-bootstrap-cdse
     user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
     working_dir: /app
@@ -173,18 +169,14 @@ services:
       args:
         NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN}
         NEXT_PUBLIC_OPENWEATHER_API_KEY: ${NEXT_PUBLIC_OPENWEATHER_API_KEY}
-    image: srcs-frontend:0.7.0
+    image: srcs-frontend:1.0.0
     container_name: frontend
     environment:
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
       - NEXT_PUBLIC_OPENWEATHER_API_KEY=${NEXT_PUBLIC_OPENWEATHER_API_KEY}
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
       - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/api/chat}
-    #    volumes:
-    #      - ./services/frontend/tools/html:/app
-    #      - /app/node_modules
     networks:
-      pubnet: # !!! DEV TESTING RM IN PROUCTION !!!
       skynet:
         aliases:
           - frontend
@@ -192,7 +184,7 @@ services:
 
   redis:
     build: ./services/redis
-    image: srcs-redis:0.7.0
+    image: srcs-redis:1.0.0
     container_name: redis
     volumes:
       - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
@@ -206,7 +198,7 @@ services:
 
   control:
     build: ./services/control
-    image: srcs-control:0.7.0
+    image: srcs-control:1.0.0
     container_name: control
     environment:
       REDIS_SSL: "${REDIS_SSL:-true}"
@@ -223,7 +215,7 @@ services:
 
   chat-bot:
     build: ./services/chat-bot
-    image: srcs-chat-bot:0.7.0
+    image: srcs-chat-bot:1.0.0
     container_name: chat-bot
     restart: unless-stopped
     networks:
@@ -292,7 +284,7 @@ services:
 
   account-service:
     build: ./services/account-service
-    image: srcs-account-service:0.7.0
+    image: srcs-account-service:1.0.0
     container_name: account-service
     restart: unless-stopped
     depends_on:
@@ -308,7 +300,6 @@ services:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@account-db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
     volumes:
-      # - ./account-service/app:/app  # mounted app code for hot reload # already made in Dockerfile
       - media_data:/app/media # avatar volume nginx needs also access
       - ./certs/account-service:/certs:ro
     networks:
