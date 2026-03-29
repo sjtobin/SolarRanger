@@ -477,13 +477,13 @@ def cancel_job(job_id: str, request: Request):
 
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< CREATE DELETE JOB
 
-#TODO: set redis job success for account-service on successful response from account service
+# TODO: set redis job success for account-service on successful response from account service
 # TODO: how do we handle partial successful deletion? If no user data exists for service (already deleted)
 # counts as successful? allows for retry for other services
 
 # TODO: move DeleteDataRequest schema somewhere more sensible
 class DeleteDataRequest(BaseModel):
-	confirmation: str
+    confirmation: str
 
 
 # TODO: add ACCOUNT_SERVICE_URL to .env
@@ -504,9 +504,9 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     # will this work, how is this handled in account-service
     if delete_request.confirmation != "DELETE":         
         raise HTTPException(                            
-                status_code=400,
-                detail="You must type DELETE to confirm deletion."
-                )
+            status_code=400,
+            detail="You must type DELETE to confirm deletion."
+        )
 
     logger.info("Received DELETE /me request. delete_request:\n%s:", delete_request)
 

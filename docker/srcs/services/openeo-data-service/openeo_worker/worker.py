@@ -71,13 +71,18 @@ def main():
                     # shutil safer than f"rm -rf data/users/{user_id}"
                     # as a shell command through os.system
                     if (user_id):
-                        shutil.rmtree(f"/data/users/{user_id}")
-                    # consider if deletion fails (detailed error handling
-                    # here perhaps out of scope for mvp)
-                    r.hincrby("gdpr:delete:status", entry_id, -1)
-                    last_id = entry_id
+                        try:
+                            shutil.rmtree(f"/data/users/{user_id}")
+                        except Exception as e:
+                            # no data to delete
+                            logger.warning(f"/data/users{user_id}: {e}")
+                        finally:
+                            r.hincrby("gdpr:delete:status", entry_id, -1)
+                            last_id = entry_id
+
         # --------------------------------------------------------------
         
+
         item = read_one(r, REQUEST_STREAM, REQUEST_GROUP, CONSUMER_NAME, block_ms=5000)
         if not item:
             continue

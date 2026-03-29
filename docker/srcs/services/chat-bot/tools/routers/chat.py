@@ -3,7 +3,6 @@ import uuid
 import json
 import redis
 import os
-import shutil
 import threading
 import asyncio
 from fastapi import APIRouter, HTTPException, UploadFile, File
@@ -19,12 +18,12 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
-# TODO: add env vars to .yaml
+# TODO: move redis hash and stream names to env vars
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
 REDIS_CA_CERT = os.getenv("REDIS_CA_CERT", "")
 r = redis.Redis.from_url(
     REDIS_URL,
-    decode_resposes=True,
+    decode_responses=True,
     ssl_ca_certs=REDIS_CA_CERT,
 )
 
@@ -50,7 +49,7 @@ class IngestResponse(BaseModel):
 
 # ── GDPR deletion redis poller ────────────────────────────────────────────────────
 
-async def _gdpr_delete_poller():
+def _gdpr_delete_poller():
     last_id = "0"
     while True:
         del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
@@ -61,20 +60,15 @@ async def _gdpr_delete_poller():
                 for entry_id, fields in entries:
                     user_id = fields.get("user_id")
                     # deletion logic
-                    # shutil safer than f"rm -rf data/users/{user_id}"
-                    # as a shell command through os.system
-                    if (user_id):
-                        shutil.rmtree(f"/data/users/{user_id}")
-                    # consider if deletion fails (detailed error handling
-                    # here perhaps out of scope for mvp)
-                    r.hincrby("gdpr:delete:status", entry_id, -1)
-                    last_id = entry_id
-                    """Delete all chat history for a user."""
-                    logger.info("DELETE /api/chat/history/user/%s", user_id)
                     try:
                         asyncio.run(chat_history_service.delete_user_sessions(user_id))
+                        r.hincrby("gdpr:delete:status", entry_id, -1)
+                        # delete chat history
+                        logger.info("DELETE /api/chat/history/user/%s", user_id)
                     except Exception as e:
                         logger.error("Error deleting chat history for user %s: %s", user_id, e)
+                    finally:
+                        last_id = entry_id
 
 
 @router.on_event("startup")
@@ -229,7 +223,7 @@ async def upload_files(files: List[UploadFile] = File(...)):
 
     return IngestResponse(success=True, message=message, files_processed=processed_count)
 
-
+# TODO: rm once redis polling is functional
 @router.delete("/chat/history/user/{user_id}")
 async def delete_user_chat_history(user_id: str):
     """Delete all chat history for a user."""

@@ -35,6 +35,7 @@ services:
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
       NO_PROXY: "localhost,127.0.0.1,frontend,redis,job_queue,nginx,account-service,chat-bot,squid"
+      RESEND_API_KEY: "${RESEND_API_KEY}"
     volumes:
       - ./certs/backend:/certs:ro
     networks:
