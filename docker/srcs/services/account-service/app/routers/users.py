@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, Request, UploadFile, File, HTTPException, Query
 from sqlalchemy.orm import Session
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError
@@ -148,7 +148,8 @@ def delete_account(
 	# Root Cause Fix: Prevent the last admin from deleting themselves (GDPR)
     if user.role == "admin":
         admin_count = db.query(User).filter(User.role == "admin").count()
-        if admin_count <= 1:
+        user_count = db.query(User).count()
+        if admin_count <= 1 and user_count > 1:
             raise create_error(AppError.LAST_ADMIN_DELETE)
 
 	# Delete user's avatar file if it exists
@@ -182,10 +183,15 @@ from app.schemas import AssessmentCreate, AssessmentResponse
 
 @router.get("/me/assessments", response_model=List[AssessmentResponse])
 def get_my_assessments(
+offset: int = Query(0, ge=0),
+limit: int | None = Query(None, ge=1, le=1000),
 current_user: User = Depends(get_current_user),
 db: Session = Depends(get_db)
 ):
-	assessments = db.query(Assessment).filter(Assessment.user_id == current_user.id).all()
+	query = db.query(Assessment).filter(Assessment.user_id == current_user.id).order_by(Assessment.createdAt.desc())
+	if limit is not None:
+		query = query.offset(offset).limit(limit)
+	assessments = query.all()
 	return assessments
 
 @router.post("/me/assessments", response_model=AssessmentResponse)

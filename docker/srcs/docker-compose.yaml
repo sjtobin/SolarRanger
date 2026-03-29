@@ -234,6 +234,8 @@ services:
       HTTP_PROXY: http://squid:3128
       HTTPS_PROXY: http://squid:3128
       NO_PROXY: localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid
+    volumes:
+      - ./certs/chat-bot:/certs:ro
     depends_on:
       backend:
         condition: service_started
@@ -272,7 +274,7 @@ services:
     volumes:
       - account_data:/var/lib/postgresql/data
     networks:
-      - pubnet
+      - skynet
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
       interval: 15s
@@ -303,7 +305,7 @@ services:
       - ./certs/account-service:/certs:ro
     networks:
       skynet:
-      pubnet:
+      squidnet:
         aliases:
           - account-service
 

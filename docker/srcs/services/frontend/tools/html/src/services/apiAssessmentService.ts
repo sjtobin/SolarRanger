@@ -7,8 +7,16 @@ import type {
 const API_BASE = '/api/v1/users/me/assessments';
 
 class ApiAssessmentService implements IAssessmentService {
-  async list(): Promise<SavedAssessment[]> {
-    const res = await fetch(API_BASE);
+  async list(options?: { offset?: number; limit?: number }): Promise<SavedAssessment[]> {
+    const url = new URL(API_BASE, window.location.origin);
+    if (options?.offset !== undefined) {
+      url.searchParams.set('offset', String(options.offset));
+    }
+    if (options?.limit !== undefined) {
+      url.searchParams.set('limit', String(options.limit));
+    }
+
+    const res = await fetch(url.toString());
     if (!res.ok) throw new Error('Failed to fetch assessments');
     const data = await res.json();
     return data;

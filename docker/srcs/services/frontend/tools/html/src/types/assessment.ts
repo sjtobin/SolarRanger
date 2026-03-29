@@ -140,7 +140,7 @@ export interface CreateAssessmentInput {
  * - DELETE /api/assessments/:id   → delete()
  */
 export interface IAssessmentService {
-  list(): Promise<SavedAssessment[]>;
+  list(options?: { offset?: number; limit?: number }): Promise<SavedAssessment[]>;
   create(input: CreateAssessmentInput): Promise<SavedAssessment>;
   getById(id: string): Promise<SavedAssessment | null>;
   delete(id: string): Promise<void>;
