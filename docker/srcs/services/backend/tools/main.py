@@ -3,7 +3,6 @@ from pydantic import BaseModel
 from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from fastapi.middleware.cors import CORSMiddleware
 import resend
 import httpx
 import os
@@ -19,7 +18,6 @@ import ssl
 # INIT REDIS
 # ---------------------------------------------------------------------------
 
-# GDPR_SERVICES = os.getenv("GDPR_SERVICES")
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
 REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() in {"1", "true", "yes"}
@@ -30,6 +28,7 @@ GDPR_DELETE_STATUS_HASH = "gdpr:delete:status"
 ACCOUNT_SERVICE_USER_ID_URL = os.getenv("ACCOUNT_SERVICE_USER_ID_URL")
 SERVICE_NAMES = [s.strip() for s in os.getenv("SERVICE_NAMES", "").split(",") if s.strip()]
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
+ACCOUNT_SERVICE_URL = os.getenv("ACCOUNT_SERVICE_URL")
 
 redis_kwargs = {
     "host": REDIS_HOST,
@@ -99,8 +98,6 @@ def _result_stream_poller():
 # ---------------------------------------------------------------------------
 # GDPR JOBS
 # ---------------------------------------------------------------------------
-# TODO: clean up imports to head of file
-
 
 def _gdpr_delete_poller():
     while True:
@@ -185,17 +182,8 @@ def get_user_creds(request: Request) -> str:
 
 app = FastAPI()
 
-# should this be specific domains? or it is fine to use wildcards?
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
 # ---------------------------------------------------------------------------
-# PYTHON CLASSES TO REPRESENT JSON STRUCTURES RECEIVED OVER HTTP
+# SCHEMAS FOR JSON RECEIVED OVER ENDPOINTS
 # ---------------------------------------------------------------------------
 
 class BBox(BaseModel):
@@ -231,6 +219,9 @@ class JobRequestIn(BaseModel):
     product: str = "solar_potential"
     options: JobOptions | None = None
 
+
+class DeleteDataRequest(BaseModel):
+    confirmation: str
 
 # ---------------------------------------------------------------------------
 # ROUTES
@@ -341,8 +332,6 @@ def get_job_status(job_id: str, request: Request):
     }
 
 
-# TODO: frontend mockup has been replaced see comments below
-# frontend calls for completed job results
 @app.get("/jobs/{job_id}/results")
 def get_job_results(job_id: str, request: Request):
     creds = get_user_creds(request)
@@ -354,26 +343,19 @@ def get_job_results(job_id: str, request: Request):
         raise HTTPException(status_code=404, detail="Job not found")
     if data.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
-
+    
     status = data.get("status")
     payload = data.get("result_payload")
-
-    # seems redundant - if job not ready frontend should not call to jobs/id/results
-    if not payload:
-        # Job exists but no result yet
-        raise HTTPException(status_code=202, detail="Result not ready")
 
     try:
         result = json.loads(payload)
     except Exception:
-        if not isinstance(result, dict): # TEMPORARY! UNTIL FRONTEND MOCKUP IS FULLY REPLACED
-            raise HTTPException(status_code=500, detail="Invalid stored result payload")
+        raise HTTPException(status_code=500, detail="Invalid stored result payload")
 
     artifacts = []
     for idx, a in enumerate(result.get("artifacts", [])):
         if not isinstance(a, dict):
             raise HTTPException(status_code=500, detail=f"Invalid artifact at index {idx}")
-        # Worker artifact has: kind, path, mime
         mime = a.get("mime")
         kind = a.get("kind")
         path = a.get("path")
@@ -475,38 +457,16 @@ def cancel_job(job_id: str, request: Request):
 
     return {"job_id": job_id, "status": "CANCELLING"}
 
-# <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< CREATE DELETE JOB
-
 # TODO: set redis job success for account-service on successful response from account service
 # TODO: how do we handle partial successful deletion? If no user data exists for service (already deleted)
 # counts as successful? allows for retry for other services
 
-# TODO: move DeleteDataRequest schema somewhere more sensible
-class DeleteDataRequest(BaseModel):
-    confirmation: str
-
-
-# TODO: add ACCOUNT_SERVICE_URL to .env
-# TODO: wait for account-service response and redis job
-#       then forward account-service response to frontend
-
-# ACCOUNT_SERVICE_URL = os.getenv("ACCOUNT_SERVICE_URL")
-ACCOUNT_SERVICE_URL = "https://account-service:8000/api/v1/users/me"
-
-# current_user.id - actual user id to delete
 # entry_id - what workers use to acknowledge
 # STATUS_HASH - updated with the number of services still to process job
 # SERVICE_NAMES - all the services that will consume job
 
 @app.delete("/me")
 def delete_account(request: Request, delete_request: DeleteDataRequest):                                              
-
-    # will this work, how is this handled in account-service
-    if delete_request.confirmation != "DELETE":         
-        raise HTTPException(                            
-            status_code=400,
-            detail="You must type DELETE to confirm deletion."
-        )
 
     logger.info("Received DELETE /me request. delete_request:\n%s:", delete_request)
 
@@ -519,8 +479,8 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
     entry_id = r.xadd(GDPR_DELETE_STREAM, {"user_id": creds[0], "email": creds[1], "name": creds[2]})
     
     # create status counter for all services to track delete completion
-    # we use the stream entry id generated by xadd as the key for the hash
-    # associating the two redis objects
+    # stream entry id generated by xadd is key for hash associating the
+    # stream entry and the hash
     r.hset(GDPR_DELETE_STATUS_HASH, entry_id, len(SERVICE_NAMES))
 
     # forward job to account-service
@@ -540,46 +500,14 @@ def delete_account(request: Request, delete_request: DeleteDataRequest):
             "HTTP error when forwarding to account-service: %s %s",
             e.response.status_code, e.response.text
         )
-    #     raise
-    # except httpx.RequestError as e:
-    #     logger.error("Network error when forwarding to account-service: %s", e)
-    #     raise HTTPException(
-    #         status_code=502,
-    #         detail="Account service unavailable"
-    #     )
-    # except Exception as e:
-    #     logger.exception("Unexpected error when forwarding to account-service: %s", e)
-    #     raise HTTPException(
-    #         status_code=500,
-    #         detail="Internal error forwarding to account-service"
-    #     )
         try:
             detail = e.response.json()
         except Exception:
             detail = e.response.text
         raise HTTPException(status_code=e.response.status_code, detail=detail)
     
-    # forward job to chat-bot service (######chat bot should rather be using redis queue to poll del jobs)
-
-#    try:
-#        with httpx.Client() as client:
-#            chatbot_delete_url = f"{CHATBOT_URL}/api/chat/history/user/{id}"
-#            logger.info("Forwarding DELETE /me to chat-bot service: %s", chatbot_delete_url)
-#            response = client.delete(chatbot_delete_url)
-#            response.raise_for_status()
-#            logger.info("Forwarded DELETE /me to chat-bot service successfully. Response: %s", response.text)
-#    except httpx.HTTPStatusError as e:
-#        logger.error(
-#            "HTTP error when forwarding to chat-bot service: %s %s",
-#            e.response.status_code, e.response.text
-#        )
-#    except Exception as e:
-#        logger.error("Unexpected error when forwarding to chat-bot service: %s", e)
-
-    
     return {"detail": "Deleting all user data..."}
 
-# >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>< 
 
 # ---------------------------------------------------------------------------
 # CHATBOT

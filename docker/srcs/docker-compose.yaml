@@ -30,6 +30,7 @@ services:
       REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
       CHATBOT_URL: "http://chat-bot:3232"
       ACCOUNT_SERVICE_USER_ID_URL: "${ACCOUNT_SERVICE_USER_ID_URL}"
+      ACCOUNT_SERVICE_URL: "${ACCOUNT_SERVICE_URL}"      
       SERVICE_NAMES: "${SERVICE_NAMES}"
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
