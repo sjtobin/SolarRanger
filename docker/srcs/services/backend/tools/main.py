@@ -47,7 +47,7 @@ logger = logging.getLogger("uvicorn.error")
 # ---------------------------------------------------------------------------
 # cancelled jobs skipped so status is never overwritten
 
-def _result_stream_poller():
+def _result_stream_poller() -> None:
     last_id = "$"  # only new messages (no replays)
     while True:
         try:
