@@ -337,20 +337,25 @@ def get_job_results(job_id: str, request: Request):
     creds = get_user_creds(request)
     if not creds:
         raise HTTPException(status_code=401, detail="Authentication required")
+    
     user_id = creds[0]
     data = r.hgetall(f"job:{job_id}")
     if not data:
         raise HTTPException(status_code=404, detail="Job not found")
+
     if data.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Forbidden")
     
     status = data.get("status")
     payload = data.get("result_payload")
 
-    try:
-        result = json.loads(payload)
-    except Exception:
-        raise HTTPException(status_code=500, detail="Invalid stored result payload")
+    result = {}
+    if payload:
+        try:
+            result = json.loads(payload)
+        except Exception:
+            if status != "FAILED":
+                raise HTTPException(status_code=500, detail="Invalid stored result payload")
 
     artifacts = []
     for idx, a in enumerate(result.get("artifacts", [])):
@@ -359,11 +364,15 @@ def get_job_results(job_id: str, request: Request):
         mime = a.get("mime")
         kind = a.get("kind")
         path = a.get("path")
+
         if not mime or not kind or not path:
             raise HTTPException(status_code=500, detail=f"Malformed artifact at index {idx}")
+        
         rel = path[len("/data/"):] if path.startswith("/data/") else None
+        
         if not rel:
             raise HTTPException(status_code=500, detail=f"Unexpected artifact path at index {idx}")
+        
         artifacts.append({
             "id": str(idx),
             "name": os.path.basename(path),
@@ -379,6 +388,8 @@ def get_job_results(job_id: str, request: Request):
         "artifacts": artifacts,
         "stats": result.get("stats", {}),
         "metadata": result.get("metadata", {}),
+        "error_code": result.get("error_code") or data.get("error_code"),
+        "jobErrorMessage": result.get("error_message") or data.get("error_message"),
     }
 
 
