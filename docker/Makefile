@@ -20,7 +20,6 @@ BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
 BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
 BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
 BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
-
 COMPOSE_WORKERS ?= 10 
 
 CERTS_ROOT := srcs/certs
@@ -48,6 +47,7 @@ help:
 	@echo "  make certs-all                    Regenerate all service certs"
 	@echo "  make init                         Initialize Docker swarm if needed"
 	@echo "  make ensure-stack-networks        Create required overlay networks"
+	@echo "  make credentials                  Create credentials for cdse token refresh"
 	@echo ""
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
@@ -107,6 +107,18 @@ build:
 .PHONY: build-fast
 build-fast:
 	@docker compose -f $(COMPOSE_FILE) build
+
+.PHONY: credentials
+credentials:
+	@echo "openeo_cdse_zipper_username: "
+	@mkdir -p ./srcs/.secrets && touch ./srcs/.secrets/openeo_cdse_zipper_username
+	@read USERINPUT; \
+        echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_username
+	@echo "openeo_cdse_zipper_password: "
+	@touch ./srcs/.secrets/openeo_cdse_zipper_password
+	@read USERINPUT; \
+        echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
+
 
 # Shared auth/token primitives
 .PHONY: check-local-secrets

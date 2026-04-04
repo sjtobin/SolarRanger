@@ -1,16 +1,16 @@
 from __future__ import annotations
-import os
-import json
-import time
-import redis
-import logging
 from pathlib import Path
-
 from openeo_worker.logging_config import configure_logging
 from openeo_worker.schemas import JobRequest, JobResult, ArtifactRef
 from openeo_worker.db import JobDB
 from openeo_worker.processing import run_solar_potential_job
 from openeo_worker.redis_streams import ensure_group, read_one, ack, add
+import shutil
+import os
+import time
+import redis
+import logging
+# import json
 
 logger = logging.getLogger(__name__)
 
@@ -58,20 +58,31 @@ def main():
     last_id = "0"
     while True:
         # --------------------------------------------------------------
-        # testing job deletion
+        # gdpr deletion
         # --------------------------------------------------------------
         del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
         if not del_msgs:
-         pass
+            pass
         else:
             for _stream, entries in del_msgs:
                 for entry_id, fields in entries:
                     user_id = fields.get("user_id")
-                    #deletion logic
-                    r.hincrby("gdpr:delete:status", entry_id, -1)
-                    last_id = entry_id
+                    # deletion logic
+                    # shutil safer than f"rm -rf data/users/{user_id}"
+                    # as a shell command through os.system
+                    if (user_id):
+                        try:
+                            shutil.rmtree(f"/data/users/{user_id}")
+                        except Exception as e:
+                            # no data to delete
+                            logger.warning(f"/data/users{user_id}: {e}")
+                        finally:
+                            r.hincrby("gdpr:delete:status", entry_id, -1)
+                            last_id = entry_id
+
         # --------------------------------------------------------------
         
+
         item = read_one(r, REQUEST_STREAM, REQUEST_GROUP, CONSUMER_NAME, block_ms=5000)
         if not item:
             continue
@@ -141,7 +152,9 @@ def main():
                 stats=out["stats"],
                 metadata=out["metadata"],
             )
-
+            
+            # job_dir is a Path object (an instantiatoin of the Path class) with / overloaded
+            # to concatenate paths
             (job_dir / "result.json").write_text(jr.model_dump_json(indent=2), encoding="utf-8")
 
             db.mark_succeeded(
