@@ -95,8 +95,10 @@ export interface SavedAssessment {
   // Calculated results
   systemSizeKW: number;
   annualEnergyMWh: number;
+  investmentCost: number;
   annualRevenue: number;
   paybackYears: number;
+  roiPercent: number;
   co2SavingsTons: number;
   monthlyData?: MonthlyData[];
   polygon?: Polygon;
@@ -116,8 +118,10 @@ export interface CreateAssessmentInput {
   centerLng: number;
   systemSizeKW?: number;
   annualEnergyMWh?: number;
+  investmentCost?: number;
   annualRevenue?: number;
   paybackYears?: number;
+  roiPercent?: number;
   co2SavingsTons?: number;
   monthlyData?: MonthlyData[];
   polygon?: Polygon;
