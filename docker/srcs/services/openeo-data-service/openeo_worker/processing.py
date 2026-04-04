@@ -47,6 +47,9 @@ if PROVIDER_RAD not in ALLOWED_RAD:
     logger.warning("Invalid PROVIDER_RAD=%s, falling back to 'eo4eu'", PROVIDER_RAD)
     PROVIDER_RAD = "eo4eu"
 
+MIN_AOI_HECTARES = 0.01
+MAX_AOI_HECTARES = 1000.0
+MIN_AOI_SIDE_METERS = 5.0
 
 def _build_cancel_checker(job_id: str):
     redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
@@ -96,6 +99,53 @@ def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
         nan_count,
         total,
     )
+
+def _validate_aoi_geometry(
+    bbox_display_4326: Tuple[float, float, float, float],
+    polygon: Dict[str, Any] | None,
+) -> None:
+    if polygon:
+        ring = polygon["coordinates"][0]
+        lons = [c[0] for c in ring]
+        lats = [c[1] for c in ring]
+        west = min(lons)
+        east = max(lons)
+        south = min(lats)
+        north = max(lats)
+    else:
+        west, south, east, north = bbox_display_4326
+
+    mean_lat = (north + south) / 2.0
+    height_m = (north - south) * 111_320.0
+    width_m = (east - west) * 111_320.0 * np.cos(np.radians(mean_lat))
+
+    # Same approximate area logic as the frontend intent.
+    area_m2 = abs(width_m) * abs(height_m)
+    area_hectares = area_m2 / 10_000.0
+
+    logger.info(
+        "AOI geometry validation bbox=%s area_hectares=%.4f width_m=%.2f height_m=%.2f",
+        bbox_display_4326,
+        area_hectares,
+        abs(width_m),
+        abs(height_m),
+    )
+
+    if area_hectares > MAX_AOI_HECTARES:
+        raise ValueError(
+            f"AOI too large: maximum is {MAX_AOI_HECTARES:.0f} ha, got {area_hectares:.2f} ha."
+        )
+
+    if abs(width_m) < MIN_AOI_SIDE_METERS or abs(height_m) < MIN_AOI_SIDE_METERS:
+        raise ValueError(
+            f"AOI too narrow: minimum side is {MIN_AOI_SIDE_METERS:.0f} m, "
+            f"got width={abs(width_m):.1f} m height={abs(height_m):.1f} m."
+        )
+
+    if area_hectares < MIN_AOI_HECTARES:
+        raise ValueError(
+            f"AOI too small: minimum is {MIN_AOI_HECTARES:.2f} ha, got {area_hectares:.4f} ha."
+        )
 
 def _fetch_cloud(
     *,
@@ -158,6 +208,11 @@ def run_solar_potential_job(
     provider_delay_seconds = float(options.get("provider_delay_seconds", 0.0))
     write_geotiff = bool(options.get("write_geotiff", False))
     is_cancelled = _build_cancel_checker(job_id)
+
+    _validate_aoi_geometry(
+        bbox_display_4326=bbox_display_4326,
+        polygon=polygon,
+    )
 
     logger.info(
         "Provider selection job_id=%s s2=%s dem=%s rad=%s",
@@ -319,6 +374,26 @@ def run_solar_potential_job(
         solar_potential = np.where(mask, solar_potential, np.nan)
         radiation_kwh = np.where(mask, radiation_kwh, np.nan)
         clear_sky = np.where(mask, clear_sky, np.nan)
+
+        valid_mask = np.isfinite(solar_potential)
+        valid_pixels = int(np.count_nonzero(valid_mask))
+        total_pixels = int(solar_potential.size)
+  
+        min_valid_pixels = int(os.getenv("MIN_VALID_HEATMAP_PIXELS", "9"))
+  
+        logger.info(
+            "Final masked solar potential job_id=%s valid_pixels=%d total_pixels=%d",
+            job_id,
+            valid_pixels,
+            total_pixels,
+        )
+  
+        if valid_pixels < min_valid_pixels:
+            raise ValueError(
+                f"AOI too small or contains no usable raster data at source resolution "
+                f"(valid_pixels={valid_pixels}, required>={min_valid_pixels}). "
+                "Increase the selected area."
+            )
 
     def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
         # pixel area from affine (projected CoordRefSystem: meters -> m2)

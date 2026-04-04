@@ -72,10 +72,10 @@ export function DashboardContent() {
                 performanceRatio: 82,
               },
               financial: {
-                investmentCost: assessment.systemSizeKW * 800,
+                investmentCost: assessment.investmentCost,
                 annualRevenue: assessment.annualRevenue,
                 paybackPeriod: assessment.paybackYears,
-                roi: 0,
+                roi: assessment.roiPercent,
                 co2Savings: assessment.co2SavingsTons,
               }
             });
