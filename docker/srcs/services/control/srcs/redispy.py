@@ -18,6 +18,5 @@ def main():
     # setup redis stream / queue for GDPR deletion requests
 
 
-
 if __name__ == "__main__":
     main()
