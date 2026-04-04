@@ -43,6 +43,23 @@ export function AreaInfoPanel() {
   const runAnalysis = async (safeMode = false) => {
     if (!selectedPolygon) return;
 
+    const coords = selectedPolygon.coordinates[0];
+    const lngs = coords.map((c: number[]) => c[0]);
+    const lats = coords.map((c: number[]) => c[1]);
+    const bbox = {
+      west: Math.min(...lngs).toFixed(5),
+      east: Math.max(...lngs).toFixed(5),
+      south: Math.min(...lats).toFixed(5),
+      north: Math.max(...lats).toFixed(5),
+    };
+
+    console.log("[SolarRanger] Job submit", {
+      safeMode,
+      areaHectares: selectedAreaHectares,
+      bbox,
+      vertices: coords.length - 1,
+    });
+
     setIsSafeMode(safeMode);
     setJobStatus("QUEUED");
     setDownloadUrl(null);
@@ -60,9 +77,11 @@ export function AreaInfoPanel() {
       });
 
       const data = await res.json();
+      console.log("[SolarRanger] Job created", { jobId: data.job_id, status: data.status });
       setJobId(data.job_id);
       setJobStatus(data.status);
     } catch (e) {
+      console.error("[SolarRanger] Job submission failed", e);
       if (safeMode) {
         setJobStatus("FAILED");
       }
@@ -71,12 +90,14 @@ export function AreaInfoPanel() {
 
   const handleCancel = async () => {
     if (!jobId) return;
+    console.log("[SolarRanger] Job cancel requested", { jobId });
     try {
       await fetch(`/api/jobs/${jobId}`, {
         method: "DELETE",
       });
+      console.log("[SolarRanger] Job cancel sent", { jobId });
     } catch (err) {
-      console.error("Failed to cancel job:", err);
+      console.error("[SolarRanger] Failed to cancel job:", { jobId, err });
     }
     setJobId(null);
     setJobStatus(null);
@@ -91,9 +112,17 @@ export function AreaInfoPanel() {
   useEffect(() => {
     if (!jobId) return;
 
+    let lastLoggedStatus: string | null = null;
+
     const id = setInterval(async () => {
       const res = await fetch(`/api/jobs/${jobId}`);
       const data = await res.json();
+
+      if (data.status !== lastLoggedStatus) {
+        console.log("[SolarRanger] Job status update", { jobId, status: data.status });
+        lastLoggedStatus = data.status;
+      }
+
       setJobStatus(data.status);
 
       if (["SUCCEEDED", "FAILED", "CANCELLED"].includes(data.status)) {
@@ -104,6 +133,12 @@ export function AreaInfoPanel() {
           const rd = await r.json();
           const overlayLocal = rd.artifacts?.find((a: any) => a.name === "overlay_local.png");
           const overlayAbsolute = rd.artifacts?.find((a: any) => a.name === "overlay_absolute.png");
+          console.log("[SolarRanger] Job succeeded", {
+            jobId,
+            artifactCount: rd.artifacts?.length ?? 0,
+            overlayLocal: overlayLocal?.download_url ?? null,
+            overlayAbsolute: overlayAbsolute?.download_url ?? null,
+          });
           setOverlayUrls({
             local: overlayLocal?.download_url ?? null,
             absolute: overlayAbsolute?.download_url ?? null,
@@ -116,6 +151,7 @@ export function AreaInfoPanel() {
           // Store real stats for Dashboard
           if (rd.stats) setJobStats(rd.stats);
         } else if (data.status === "FAILED" && isSafeMode) {
+          console.warn("[SolarRanger] Job failed — falling back to safe mode mock data", { jobId });
           // Generate mock data based on area
           const area = selectedAreaHectares || 10;
           const mockStats = generateMockStats(area);
@@ -124,6 +160,10 @@ export function AreaInfoPanel() {
 
           // Also set dummy legend and bbox if needed, but dashboard might only need jobStats
           setJobStatus("SUCCEEDED"); // Pretend it succeeded so UI routes to dashboard
+        } else if (data.status === "FAILED") {
+          console.error("[SolarRanger] Job failed", { jobId });
+        } else if (data.status === "CANCELLED") {
+          console.log("[SolarRanger] Job cancelled confirmed", { jobId });
         }
       }
     }, 5000);
