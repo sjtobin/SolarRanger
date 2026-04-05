@@ -8,7 +8,7 @@ from app.utils import (
 from app.models import User
 from uuid import UUID
 from urllib.parse import urlparse
-from app.schemas import UserResponse, AdminUpdateUser, UserInfo
+from app.schemas import UserResponse, AdminUpdateUser
 from routers.users import UPLOAD_DIR
 import os
 
