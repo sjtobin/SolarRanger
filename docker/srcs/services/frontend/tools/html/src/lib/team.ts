@@ -141,7 +141,7 @@ export const teamService = {
 async removeMember(memberId: string): Promise<void> {
   const ADMIN_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/admin');
 
-  const responseMe = await fetch(`/me`, {
+  const responseMe = await fetch(`/api/me`, {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
