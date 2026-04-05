@@ -137,18 +137,66 @@ export const teamService = {
    * Remove a member from the team
    * DELETE /api/v1/admin/users/{memberId}
    */
-  async removeMember(memberId: string): Promise<void> {
-    const ADMIN_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/admin');
-    const response = await fetch(`${ADMIN_URL}/users/${memberId}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
-    if (!response.ok && response.status !== 204) {
-      const err = await response.json().catch(() => ({}));
-      const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
-      throw new Error(message || 'Failed to remove member');
-    }
-  },
+  // TODO: change endpoint to /me and add header admin: True
+  // TODO: does the current endpoint also have to be hit?
+  // TODO: should i rather add call to /me rather than replacing?
+//  async removeMember(memberId: string): Promise<void> {
+//    const ADMIN_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/admin');
+//  
+//  
+//    const responseMe = await fetch(`/me`, {
+//      method: 'DELETE',
+//      headers: {
+//	'Content-Type': 'application/json',
+//      	'admin': 'true',
+//	'user-id': memberId,
+//      },
+//      credentials: 'include',
+//    });
+//    // TODO: errors
+//    if (responseMe.ok && responseMe.status == 200) {
+//
+//	    const response = await fetch(`${ADMIN_URL}/users/${memberId}`, {
+//	      method: 'DELETE',
+//	      credentials: 'include',
+//	    });
+//	    if (!response.ok && response.status !== 204) {
+//	      const err = await response.json().catch(() => ({}));
+//	      const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
+//	      throw new Error(message || 'Failed to remove member');
+//	    }
+//	  },
+//    }
+async removeMember(memberId: string): Promise<void> {
+  const ADMIN_URL = (process.env.NEXT_PUBLIC_AUTH_API_URL || '/api/v1/auth').replace(/\/auth$/, '/admin');
+
+  const responseMe = await fetch(`/me`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      'admin': 'true',
+      'user-id': memberId,
+    },
+    credentials: 'include',
+  });
+
+  if (!responseMe.ok) {
+    const err = await responseMe.json().catch(() => ({}));
+    const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
+    throw new Error(message || 'Failed to remove data');
+  }
+
+  const response = await fetch(`${ADMIN_URL}/users/${memberId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok && response.status !== 204) {
+    const err = await response.json().catch(() => ({}));
+    const message = typeof err.detail === 'object' ? err.detail.message : (err.detail || err.message);
+    throw new Error(message || 'Failed to remove member');
+  }
+},
+
 
   /**
    * Update team member role
