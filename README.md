@@ -559,7 +559,7 @@ Mapbox, Turf (map selection)
 
 
 
-## Database Schema (Ivan, Joschka, Leon):
+## Database Schemata (Ivan, Joschka, Leon, Stephen):
 #### Chat Bot Service (Prisma / PostgreSQL)
 
 
@@ -624,6 +624,37 @@ Mapbox, Turf (map selection)
   - Assessment.user_id → User.id
   - Cascade delete enabled (ondelete="CASCADE")
 
+#### openeo-data-service Database (SQLite)
+
+The openeo SQLite db allows the worker to keep a persistent record of jobs that have been submitted along with their results, independenly of the Redis stream.
+
+**Table: Jobs**
+
+|     Field      |  Type   | Purpose                                                                            |
+|      ---       |   ---   |---                                                                                 |
+|     job_id     |  TEXT   | Primary key for the job                                                            |
+|     status     |  TEXT   | Current lifecycle state of the job: CREATED, RUNNING, SUCCEEDED, FAILED, CANCELLED |
+|   created_at   |  TEXT   | UTC timestamp when the job record was created                                      |
+|   started_at   |  TEXT   | UTC timestamp when processing began                                                |
+|  finished_at   |  TEXT   | UTC timestamp when processing ended                                                |
+| schema_version |  TEXT   | Request schema version used by the worker                                          |
+|     product    |  TEXT   | Requested analysis product                                                         |
+|    user_id     |  TEXT   | Application-level identifier of the user who owns the job                          |
+|  options_json  |  TEXT   | JSON-serialized processing options                                                 |
+|  request_json  |  TEXT   | Full JSON-serialized original job request                                          |
+| artifacts_json |  TEXT   | JSON-serialized references to produced output artifacts                            |
+|   stats_json   |  TEXT   | JSON-serialized summary statistics for the result                                  |
+|  metadata_json |  TEXT   | JSON-serialized processing metadata                                                |
+|  result_json   |  TEXT   | JSON-serialized final job result payload                                           |
+| worker_version |  TEXT   | Version of the worker that processed the job                                       |
+|    attempt     | INTEGER | Number of processing attempts                                                      |
+|   error_code   |  TEXT   | Machine-readable failure code                                                      |
+|  error_message |  TEXT   | Human-readable failure description                                                 |
+
+Each row in the `jobs` table belongs to an application user through the `user_id` field.
+This link is handled at the application level, since user records are managed by another service rather than inside the openEO SQLite database.
+
+An index is defined on the `status` field to make job-state lookups more efficient.
 
 
 ## Resources
