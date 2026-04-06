@@ -76,7 +76,7 @@ export const userService = {
     // const response = await fetch(`${API_URL}/users/me`, {
 	// REPLACE /me with $API_URL and add NEXT_PUBLIC_AUTH_API_URL to .env
 	// NEXT_PUBLIC_AUTH_API_URL now defaults to /me in .yaml 
-    const response = await fetch(`/me`, {
+    const response = await fetch(`/api/me`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ confirmation }),

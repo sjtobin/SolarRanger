@@ -311,8 +311,7 @@ patterns rather than building a custom core service.
 
 #### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
-  - Users may have strong preferences regarding browsers. This should not impact
-their likelihood / willingness to access SolarScout. 
+  - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
 - Technical challenges:
   - Resolving browser differences and browser-specific error/warnings
   - Ensuring that WebGL and related settings are enabled and remain enabled for
@@ -447,10 +446,8 @@ make help
 
 ### Execution
 
-1. Navigate to URL of deployed project. Locally to the host, this will be
-[URL1](https://127.0.0.1:443) or [URL2](https://127.0.0.1:8443). If run on the
-local network, the relevant IP address will have to be obtained on the computer
-running the server, with the return value of the following shell command:
+
+1. Navigate to URL of deployed project. Locally to the host, this will be [URL1](https://127.0.0.1:443) or [URL2](https://127.0.0.1:8443). If run on the local network, the relevant IP address will have to be obtained on the computer running the server, with the return value of the following shell command:
 ```bash
 hostname -i
 ```
@@ -566,12 +563,10 @@ our 42 Berlin email-forwarding accounts.
 - Frontend: Next.js/React/TypeScript (UI components), Zustand (map/chat state),
 Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
-- Datastores: Redis (job queues/coordination), PostgreSQL (user management,
-chatbot history storage)
+- Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot history storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
-- Infrastructure: nginx (secure reverse proxy), docker (compose), makefile 
-- LLM integration: Llamaindex and Pinecone vector database (chat-bot knowledge
-base)
+- Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- LLM integration: Llamaindex and Pinecone vector database (chat-bot knowledge base)
 - Particular justifications:
   - relevant library availability (e.g., python for openEO)
   - established reputation for security/usability (nginx)
@@ -580,7 +575,7 @@ base)
 
 
 
-## Database Schema (Ivan, Joschka, Leon):
+## Database Schemata (Ivan, Joschka, Leon, Stephen):
 #### Chat Bot Service (Prisma / PostgreSQL)
 
 
@@ -645,7 +640,6 @@ base)
   - Assessment.user_id → User.id
   - Cascade delete enabled (ondelete="CASCADE")
 
-
 #### openeo-data-service Database (SQLite)
 
 The openeo SQLite db allows the worker to keep a persistent record of jobs that have been submitted along with their results, independenly of the Redis stream.
@@ -677,7 +671,6 @@ Each row in the `jobs` table belongs to an application user through the `user_id
 This link is handled at the application level, since user records are managed by another service rather than inside the openEO SQLite database.
 
 An index is defined on the `status` field to make job-state lookups more efficient.
-
 
 
 ## Resources

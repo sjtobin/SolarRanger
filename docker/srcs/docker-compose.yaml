@@ -116,8 +116,6 @@ services:
     profiles: [ "bootstrap" ]
     networks:
       - pubnet
-      - skynet
-      - squidnet
     restart: "no"
 
   openeo-bootstrap-cdse:
@@ -156,11 +154,9 @@ services:
       https_proxy: "http://squid:3128"
       no_proxy: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
     networks:
-      skynet:
-        aliases:
-          - squid
-      squidnet:
-      pubnet:
+      - skynet
+      - squidnet
+      - pubnet
     dns: ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
     restart: unless-stopped
 
@@ -178,9 +174,7 @@ services:
       - NEXT_PUBLIC_AUTH_API_URL=${NEXT_PUBLIC_AUTH_API_URL:-/api/v1/auth}
       - NEXT_PUBLIC_CHAT_API_URL=${NEXT_PUBLIC_CHAT_API_URL:-/api/chat}
     networks:
-      skynet:
-        aliases:
-          - frontend
+      - skynet
     restart: unless-stopped
 
   redis:
@@ -191,10 +185,7 @@ services:
       - ./services/redis/conf/redis.conf:/redis-stack.conf:ro
       - ./certs/redis:/tls:ro
     networks:
-      skynet:
-        aliases:
-          - redis
-          - job_queue
+      - skynet
     restart: unless-stopped
 
   control:
@@ -304,10 +295,8 @@ services:
       - media_data:/app/media # avatar volume nginx needs also access
       - ./certs/account-service:/certs:ro
     networks:
-      skynet:
-      squidnet:
-        aliases:
-          - account-service
+      - skynet
+      - squidnet
 
 networks:
   pubnet:
