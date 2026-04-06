@@ -60,7 +60,6 @@ services)
   - familiarization with frameworks (for those unfamiliar)
   - consistent integration
   - maintaining compatibility with both VMs and bare metal deployments
-  - maintaining compose (dev) and stack/swarm (prod) build/deployment profiles
 - Added value:
   - modularity of code base
   - ease of maintenance
@@ -77,7 +76,7 @@ ownership of these services.
 - Technical challenges:
   - Consistent integration of services (esp. regarding network
 requirements/paths)
-  - Maintaining docker-compose.yaml, docker-stack.yaml and keeping them aligned
+  - Maintaining docker-compose.yaml
 - Added value:
   - Ease of bug localization --> easier bug fixes in the long term
   - Capability of fine-grained allocation of resources when scaling up
@@ -388,43 +387,13 @@ advance of any planned deployment.
 ### Deployment
 
 To obtain the necessary openEO API tokens, the following make commands should be
-run from a shell at the project root before full deployment. If you are
-deploying the project for full operation, use the following command:
-
-```bash
-make stack-bootstrap
-```
-
-If you are deploying for smaller scale development, use the following commands:
+run from a shell at the project root before full deployment. 
 
 ```bash
 make compose-bootstrap
 ```
 
-Then follow either the Operational or Developer deployment instructions below,
-as appropriate.
-
-#### Operational Deployment (docker swarm)
-Once the tokens have been stored, the project can be fully deployed:
-
-```bash
-make deploy 
-```
-
-The deployed services can be viewed as a group and their logs can be viewed
-individually with the following commands:
-
-```bash
-make stack-ps
-make stack-logs SERVICE=name 
-```
-
-Type `make help` to see further related commands.
-
-#### Developer Deployment (docker compose)
-During development, developers may prefer to work with docker compose rather
-than docker swarm if making modifications and testing patches. The following
-constitutes a typical developer command sequence:
+The following constitutes a typical developer command sequence:
 
 ```bash
 make build-fast
@@ -498,7 +467,7 @@ platform
     - Built interface with openEO's APIs, including token acquisition and refresh workflows
     - Implemented financial and environmental analyses and extraction of statistics in discussion with with Thanakorn
     - Integrated cross-service infrastructure including Nginx routing, internal networking, secrets/cert handling in collaboration with Leon and all team members
-    - Built and maintained Docker-based operational workflows across `docker-compose` (development) and Docker Swarm stack deployments (production-style deployment)
+    - Built and maintained Docker-based operational workflows using `docker-compose`, and initiated Docker Swarm stack deployments
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
   - Technical Lead
@@ -549,7 +518,7 @@ Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
 - Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot history storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
-- Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- Infrastructure: nginx (secure reverse proxy), docker (compose), makefile 
 - LLM integration: Llamaindex and Pinecone vector database (chat-bot knowledge base)
 - Particular justifications:
   - relevant library availability (e.g., python for openEO)
