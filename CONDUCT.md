@@ -74,7 +74,7 @@ representative at an online or offline event.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
 [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com),
-!!!!! PLEASE ADD YOUR GITHUB FORWARDING EMAIL ADDRESSES HERE !!!!!.
+[122162329+crispPacketTriangle@users.noreply.github.com](mailto:122162329+crispPacketTriangle@users.noreply.github.com)
 All complaints will be reviewed and investigated promptly and fairly. In case
 of irresolvable disputes, an external colleague will be sought to mediate.
 
