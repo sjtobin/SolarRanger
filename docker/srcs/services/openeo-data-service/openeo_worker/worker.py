@@ -24,10 +24,85 @@ REQUEST_GROUP = os.getenv("REDIS_REQUEST_GROUP", "openeo-workers")
 CONSUMER_NAME = os.getenv("REDIS_CONSUMER_NAME", os.getenv("HOSTNAME", "worker-1"))
 
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
+GDPR_DELETE_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
+GDPR_DELETE_GROUP = os.getenv("REDIS_GDPR_DELETE_GROUP", "gdpr-delete-workers")
+
+
+
+GDPR_CANCEL_TIMEOUT_S = int(os.getenv("GDPR_CANCEL_TIMEOUT_S", "120"))
 
 
 def job_base_dir(user_id: str, job_id: str) -> Path:
     return DATA_ROOT / "users" / user_id / "jobs" / job_id
+
+
+def cancel_user_jobs(user_id: str, db: JobDB, r: redis.Redis) -> list[str]:
+    active_job_ids = db.list_active_job_ids_for_user(user_id)
+    now = str(time.time())
+
+    for job_id in active_job_ids:
+        current_status = r.hget(f"job:{job_id}", "status") or ""
+
+        if current_status == "RUNNING":
+            r.hset(
+                f"job:{job_id}",
+                mapping={
+                    "status": "CANCELLING",
+                    "updated_at": now,
+                    "error_code": "USER_DELETED",
+                    "error_message": "Cancelled because the user account is being deleted.",
+                },
+            )
+        elif current_status in {"QUEUED", "CREATED", ""}:
+            r.hset(
+                f"job:{job_id}",
+                mapping={
+                    "status": "CANCELLED",
+                    "updated_at": now,
+                    "finished_at": now,
+                    "error_code": "USER_DELETED",
+                    "error_message": "Cancelled because the user account is being deleted.",
+                },
+            )
+            db.mark_cancelled(
+                job_id,
+                error_code="USER_DELETED",
+                error_message="Cancelled because the user account is being deleted.",
+                result={
+                    "job_id": job_id,
+                    "status": "CANCELLED",
+                    "artifacts": [],
+                    "stats": {},
+                    "metadata": {},
+                    "error_code": "USER_DELETED",
+                    "error_message": "Cancelled because the user account is being deleted.",
+                },
+            )
+
+    return active_job_ids
+
+
+def wait_for_user_jobs_to_stop(job_ids: list[str], r: redis.Redis, timeout_s: int = GDPR_CANCEL_TIMEOUT_S) -> None:
+    if not job_ids:
+        return
+
+    deadline = time.time() + timeout_s
+    terminal_statuses = {"CANCELLED", "FAILED", "SUCCEEDED"}
+
+    while time.time() < deadline:
+        remaining: list[tuple[str, str]] = []
+
+        for job_id in job_ids:
+            status = r.hget(f"job:{job_id}", "status") or ""
+            if status not in terminal_statuses:
+                remaining.append((job_id, status))
+
+        if not remaining:
+            return
+
+        time.sleep(2)
+
+    raise RuntimeError(f"Timed out waiting for user jobs to stop: {remaining}")
 
 
 def main():
@@ -43,6 +118,7 @@ def main():
     for attempt in range(1, 11):
         try:
             ensure_group(r, REQUEST_STREAM, REQUEST_GROUP)
+            ensure_group(r, GDPR_DELETE_STREAM, GDPR_DELETE_GROUP)
             break
         except Exception as exc:
             if attempt == 10:
@@ -55,30 +131,94 @@ def main():
 
     logger.info(f"Worker starting. stream={REQUEST_STREAM} group={REQUEST_GROUP} consumer={CONSUMER_NAME} data_root={DATA_ROOT}")
     
-    last_id = "0"
+#    last_id = "0"
     while True:
         # --------------------------------------------------------------
         # gdpr deletion
         # --------------------------------------------------------------
-        del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
-        if not del_msgs:
-            pass
-        else:
-            for _stream, entries in del_msgs:
-                for entry_id, fields in entries:
-                    user_id = fields.get("user_id")
-                    # deletion logic
-                    # shutil safer than f"rm -rf data/users/{user_id}"
-                    # as a shell command through os.system
-                    if (user_id):
-                        try:
-                            shutil.rmtree(f"/data/users/{user_id}")
-                        except Exception as e:
-                            # no data to delete
-                            logger.warning(f"/data/users{user_id}: {e}")
-                        finally:
-                            r.hincrby("gdpr:delete:status", entry_id, -1)
-                            last_id = entry_id
+##        del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
+##        if del_msgs:
+##            for _stream, entries in del_msgs:
+##                for entry_id, fields in entries:
+##                    user_id = fields.get("user_id")
+##
+##                    if not user_id:
+##                        logger.warning(f"GDPR delete message {entry_id} missing user_id")
+##                        last_id = entry_id
+##                        continue
+##
+##                    delete_succeeded = False
+##
+##                    try:
+##                        active_job_ids = cancel_user_jobs(user_id, db, r)
+##                        if active_job_ids:
+##                            logger.info(
+##                                "GDPR delete cancelling active jobs user_id=%s job_ids=%s",
+##                                user_id, active_job_ids,
+##                            )
+##
+##                        wait_for_user_jobs_to_stop(active_job_ids, r)
+##
+##                        try:
+##                            shutil.rmtree(f"/data/users/{user_id}")
+##                        except FileNotFoundError:
+##                            logger.info(f"No user data directory to delete for user_id={user_id}")
+##                        except Exception as e:
+##                            # no data to delete
+##                            logger.warning(f"/data/users/{user_id}: {e}")
+##                            raise
+##                       
+##                        db.delete_jobs_for_user(user_id)
+##                        delete_succeeded = True
+##
+##                    except Exception as e:
+##                        logger.exception(f"GDPR deletion failed for user_id={user_id}: {e}")
+##
+##                    finally:
+##                        if delete_succeeded:
+##                            r.hincrby("gdpr:delete:status", entry_id, -1)
+##                        last_id = entry_id
+
+        gdpr_item = read_one(r, GDPR_DELETE_STREAM, GDPR_DELETE_GROUP, CONSUMER_NAME, block_ms=100)
+        if gdpr_item:
+            gdpr_msg_id, gdpr_fields = gdpr_item
+            user_id = gdpr_fields.get("user_id")
+
+            if not user_id:
+                logger.warning(f"GDPR delete message {gdpr_msg_id} missing user_id")
+                ack(r, GDPR_DELETE_STREAM, GDPR_DELETE_GROUP, gdpr_msg_id)
+            else:
+                delete_succeeded = False
+
+                try:
+                    active_job_ids = cancel_user_jobs(user_id, db, r)
+                    if active_job_ids:
+                        logger.info(
+                            "GDPR delete cancelling active jobs user_id=%s job_ids=%s",
+                            user_id,
+                            active_job_ids,
+                        )
+
+                    wait_for_user_jobs_to_stop(active_job_ids, r)
+
+                    try:
+                        shutil.rmtree(f"/data/users/{user_id}")
+                    except FileNotFoundError:
+                        logger.info(f"No user data directory to delete for user_id={user_id}")
+                    except Exception as e:
+                        logger.warning(f"/data/users/{user_id}: {e}")
+                        raise
+
+                    db.delete_jobs_for_user(user_id)
+                    delete_succeeded = True
+
+                except Exception as e:
+                    logger.exception(f"GDPR deletion failed for user_id={user_id}: {e}")
+
+                finally:
+                    if delete_succeeded:
+                        r.hincrby("gdpr:delete:status", gdpr_msg_id, -1)
+                        ack(r, GDPR_DELETE_STREAM, GDPR_DELETE_GROUP, gdpr_msg_id)
 
         # --------------------------------------------------------------
         

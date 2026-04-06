@@ -4,10 +4,10 @@ lworden, stobin, tthajan*
 # Inception: SolarScout
 
 ## Description
-SolarScout is a geospatial research and decision support platform for
-governments, investors and startups evaluating new solar power plants
-developments. By leveraging satellite data, it enables users to find optimal
-locations for building solar power infrastructure.
+SolarScout is a decision support platform for governments, investors and
+startups to plan new solar power plant developments. By leveraging satellite
+data, it enables clients to find optimal locations for building solar power
+infrastructure, through an intuitive user interface.
 
 Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar
 radiation data in user-selected geopraphic areas. The platform transforms this
@@ -52,7 +52,7 @@ workflow planning
 
 #### Frontend & Backend Framework (major: 2 points) -- Stephen
 - Why chosen?
-  - It is a required module!
+  - It is a required module for a modern web app!
     - Next.js frontend chosen because of familiarity
     - FastAPI backend chosen for ease of use and Python base (cf. other backend
 services)
@@ -60,7 +60,6 @@ services)
   - familiarization with frameworks (for those unfamiliar)
   - consistent integration
   - maintaining compatibility with both VMs and bare metal deployments
-  - maintaining compose (dev) and stack/swarm (prod) build/deployment profiles
 - Added value:
   - modularity of code base
   - ease of maintenance
@@ -77,7 +76,7 @@ ownership of these services.
 - Technical challenges:
   - Consistent integration of services (esp. regarding network
 requirements/paths)
-  - Maintaining docker-compose.yaml, docker-stack.yaml and keeping them aligned
+  - Maintaining docker-compose.yaml
 - Added value:
   - Ease of bug localization --> easier bug fixes in the long term
   - Capability of fine-grained allocation of resources when scaling up
@@ -152,18 +151,26 @@ application.
 
 #### Advanced Analytics Dashboard (major: 2 points) - Thanakorn
 - Why chosen?
-  - To provide a professional-grade decision-support interface that transforms complex OpenEO satellite data into actionable financial and environmental insights.
+  - To provide a professional-grade decision-support interface that transforms
+complex OpenEO satellite data into actionable financial and environmental
+insights.
 - Technical challenges:
-  - Designing a responsive, real-time polling system that synchronizes state across the map, sidebars, and dashboard components.
-  - Integrating `Recharts` for interactive monthly energy/revenue visualizations with dynamic data filtering.
-  - Implementing client-side PDF/CSV export functionality for generated solar reports.
+  - Designing a responsive, real-time polling system that synchronizes state
+across the map, sidebars, and dashboard components.
+  - Integrating `Recharts` for interactive monthly energy/revenue visualizations
+with dynamic data filtering.
+  - Implementing client-side PDF/CSV export functionality for generated solar
+reports.
 - Added value:
   - Interactive charts (Line/Bar) for seasonal performance analysis.
-  - Real-time job status tracking (Queued, Running, Succeeded) with manual cancellation.
+  - Real-time job status tracking (Queued, Running, Succeeded) with manual
+cancellation.
   - One-click export of assessment results.
   - Customizable date-range filtering for financial ROI modeling.
 - Why major?
-  - Representing the primary user interface for data consumption, requiring deep integration of state management (Zustand), real-time API orchestration, and advanced data visualization libraries.
+  - Representing the primary user interface for data consumption, requiring deep
+integration of state management (Zustand), real-time API orchestration, and
+advanced data visualization libraries.
 
 #### RAG System (major: 2 points)
 - Why chosen?
@@ -187,19 +194,28 @@ asynchronous streaming requires substantial architectural depth.
 
 #### Solar (openEO) Data Processing Engine (major: 2 points)
 - Why chosen?
-  - Conceptually, it is the central component of data acquisition and analysis for the entire project. This module requests, obtains and analyzes the data, storing it in a data volume for access by the frontend.
+  - Conceptually, it is the central component of data acquisition and analysis
+for the entire project. This module requests, obtains and analyzes the data,
+storing it in a data volume for access by the frontend.
 - Technical challenges:
   - Reliably connecting to and obtaining openEO data
   - Providing usable results, even in cases where not all data was available
   - Storing results in a location and format accessible to the frontend
 - Added value:
   - Connects users to a reputable and trustworthy provider of geospatial data
-  - Simplifies API access, calling multiple APIs / obtaining data from multiple data sets at once
+  - Simplifies API access, calling multiple APIs / obtaining data from multiple
+data sets at once
   - Constitutes the core of the data acquisition and processing
 - Why major?
-  - Development of this module required substantial piloting and testing of the heatmap creation and statistic calculation
-  - Following piloting, it was necessary to perform major refactors of the code to allow automated calling of the functionality from the frontend via the backend manager / redis
-  - The reliability of the openEO API has been variable over the course of development, with multi-day outages and thoroughgoing rewrites of the API structure taking place during development (openEO server load variation can still affect the speed / probability of of job completion/success)
+  - Development of this module required substantial piloting and testing of the
+heatmap creation and statistical calculation
+  - Following piloting, it was necessary to perform major refactors of the code
+to allow automated calling of the functionality from the frontend via the
+backend manager / redis
+  - The reliability of the openEO API has been variable over the course of
+development, with multi-day outages and thoroughgoing rewrites of the API
+structure taking place during development (openEO server load variation can
+still affect the speed / probability of of job completion/success)
 
 
 #### Minor Modules Template
@@ -261,37 +277,49 @@ than major modules like full RBAC or user management.
 #### Server-Side Rendering (minor: 1 point) -- Thanakorn
 - Why chosen?
   - Initial response is with SSR for speed and responsiveness of the site.
-  - Selectively applied where it matters most to ensure high SEO visibility for public-facing reports (CSR elsewhere).
+  - Selectively applied where it matters most to ensure high SEO visibility for
+public-facing reports (CSR elsewhere).
 - Technical challenges:
-  - Overcoming SSR limitations when integrating with client-heavy libraries such as Mapbox GL JS.
-  - Managing server-side authentication tokens within Next.js App Router server components.
+  - Overcoming SSR limitations when integrating with client-heavy libraries such
+as Mapbox GL JS.
+  - Managing server-side authentication tokens within Next.js App Router server
+components.
 - Added value:
-  - Faster initial page loading and Reduction in processing required of the client.
+  - Faster initial page loading and Reduction in processing required of the
+client.
   - Enhanced search engine discoverability through fully rendered HTML content.
 - Why minor?
-  - It remains an architectural optimization within the chosen React framework rather than a separate service.
+  - It remains an architectural optimization within the chosen React framework
+rather than a separate service.
 
 #### Support for Multiple Languages (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - SolarScout serves a diverse European market where cross-border stakeholders require localized regulatory and technical data.
+  - SolarScout serves a diverse European market where cross-border stakeholders
+require localized regulatory and technical data.
 - Technical challenges:
-  - Implementing an `i18n` system (via `next-intl`) that handles dynamic routing and localized metadata without performance regressions.
-  - Maintaining consistency across English, German, and French translations for complex geospatial terminology.
+  - Implementing an `i18n` system (via `next-intl`) that handles dynamic routing
+and localized metadata without performance regressions.
+  - Maintaining consistency across English, German, and French translations for
+complex geospatial terminology.
 - Added value:
   - Full support for EN, DE, and FR with a seamless language switcher.
-  - All user-facing text, including chart legends and help tooltips, is fully translatable.
+  - All user-facing text, including chart legends and help tooltips, is fully
+translatable.
 - Why minor?
-  - It is a critical accessibility feature but utilizes established library patterns rather than building a custom core service.
+  - It is a critical accessibility feature but utilizes established library
+patterns rather than building a custom core service.
 
 #### Support for Additional Browsers (minor: 1 point) -- Stephen
 - Why chosen?
   - Users may have strong preferences regarding browsers. This should not impact their likelihood / willingness to access SolarScout. 
 - Technical challenges:
   - Resolving browser differences and browser-specific error/warnings
-  - Ensuring that WebGL and related settings are enabled and remain enabled for succesful rendering of MapBox
+  - Ensuring that WebGL and related settings are enabled and remain enabled for
+succesful rendering of MapBox
 - Added value:
   - Increases potential user base
-  - Ensures that service will remain accessible in case of security breaches / obsolescence of one particular browser
+  - Ensures that service will remain accessible in case of security breaches /
+obsolescence of one particular browser
 - Why minor?
   - It required adjustments to the code base but no major rewrites.
 
@@ -304,7 +332,9 @@ than major modules like full RBAC or user management.
   - Greater user trust in the platform
   - Legal compliance in the EU and associated jurisdictions
 - Why minor?
-  - The requirement is to implement specific compliance features. Were the requirement for comprehensive compliance with all aspects of GDPR, we would propose that this module be recognized as major.
+  - The requirement is to implement specific compliance features. Were the
+requirement for comprehensive compliance with all aspects of GDPR, we would
+propose that this module be recognized as major.
 
 #### Use an ORM for DB (minor: 1 point) -- Joschka, Ivan
 - Why chosen?
@@ -335,16 +365,20 @@ rather than a major architectural feature.
 
 #### Advanced Search (minor: 1 point) -- Thanakorn
 - Why chosen?
-  - To enable users to efficiently manage growing libraries of saved solar assessments and large organizational teams.
+  - To enable users to efficiently manage growing libraries of saved solar
+assessments and large organizational teams.
 - Technical challenges:
-  - Implementing performant client-side filtering and sorting for localized assessments.
-  - Designing a pagination system that handles large datasets while maintaining a smooth UX.
+  - Implementing performant client-side filtering and sorting for localized
+assessments.
+  - Designing a pagination system that handles large datasets while maintaining
+a smooth UX.
 - Added value:
   - Advanced search for team members by name or email.
   - Dynamic filtering of team roles (Admin/User) and online status.
   - Improved management of large teams through a paginated list view.
 - Why minor?
-  - While it improves usability significantly, it operates on a standard UX layer.
+  - While it improves usability significantly, it operates on a standard UX
+layer.
 
 
 
@@ -388,43 +422,13 @@ advance of any planned deployment.
 ### Deployment
 
 To obtain the necessary openEO API tokens, the following make commands should be
-run from a shell at the project root before full deployment. If you are
-deploying the project for full operation, use the following command:
-
-```bash
-make stack-bootstrap
-```
-
-If you are deploying for smaller scale development, use the following commands:
+run from a shell at the project root before full deployment. 
 
 ```bash
 make compose-bootstrap
 ```
 
-Then follow either the Operational or Developer deployment instructions below,
-as appropriate.
-
-#### Operational Deployment (docker swarm)
-Once the tokens have been stored, the project can be fully deployed:
-
-```bash
-make deploy 
-```
-
-The deployed services can be viewed as a group and their logs can be viewed
-individually with the following commands:
-
-```bash
-make stack-ps
-make stack-logs SERVICE=name 
-```
-
-Type `make help` to see further related commands.
-
-#### Developer Deployment (docker compose)
-During development, developers may prefer to work with docker compose rather
-than docker swarm if making modifications and testing patches. The following
-constitutes a typical developer command sequence:
+The following constitutes a typical developer command sequence:
 
 ```bash
 make build-fast
@@ -441,6 +445,7 @@ make help
 ```
 
 ### Execution
+
 
 1. Navigate to URL of deployed project. Locally to the host, this will be [URL1](https://127.0.0.1:443) or [URL2](https://127.0.0.1:8443). If run on the local network, the relevant IP address will have to be obtained on the computer running the server, with the return value of the following shell command:
 ```bash
@@ -495,21 +500,32 @@ platform
     - Maintained project timeline and communicated milestones
     - Established communication channels and maintained team communication
   - Developer
-    - Built interface with openEO's APIs, including token acquisition and refresh workflows
-    - Implemented financial and environmental analyses and extraction of statistics in discussion with with Thanakorn
-    - Integrated cross-service infrastructure including Nginx routing, internal networking, secrets/cert handling in collaboration with Leon and all team members
-    - Built and maintained Docker-based operational workflows across `docker-compose` (development) and Docker Swarm stack deployments (production-style deployment)
+    - Built interface with openEO's APIs, including token acquisition and
+refresh workflows
+    - Implemented financial and environmental analyses and extraction of
+statistics in discussion with with Thanakorn
+    - Integrated cross-service infrastructure including Nginx routing, internal
+networking, secrets/cert handling in collaboration with Leon and all team
+members
+    - Built and maintained Docker-based operational workflows using
+`docker-compose`, and initiated Docker Swarm stack deployments
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
   - Technical Lead
     - Advised team on a good selection of tech stack and software tools
   - Developer
-    - Developed the end-to-end SolarScout frontend using Next.js, TypeScript, and Tailwind CSS.
-    - Architected the Advanced Analytics Dashboard with interactive Recharts visualizations and real-time job polling.
-    - Implemented the Internationalization (i18n) system for multi-language support (EN, DE, FR).
-    - Developed core map interaction features, assessment persistence, and real-time job cancellation logic.
-    - Built the Team Management system including advanced search, filtering, and paginated member lists.
-    - Ensured seamless integration between frontend UI and various backend microservices.
+    - Developed the end-to-end SolarScout frontend using Next.js, TypeScript,
+and Tailwind CSS.
+    - Architected the Advanced Analytics Dashboard with interactive Recharts
+visualizations and real-time job polling.
+    - Implemented the Internationalization (i18n) system for multi-language
+support (EN, DE, FR).
+    - Developed core map interaction features, assessment persistence, and
+real-time job cancellation logic.
+    - Built the Team Management system including advanced search, filtering,
+and paginated member lists.
+    - Ensured seamless integration between frontend UI and various backend
+microservices.
 
 
 ## Project Management:
@@ -668,12 +684,16 @@ An index is defined on the `status` field to make job-state lookups more efficie
 - https://www.eo4eu.eu/
 - https://dataspace.copernicus.eu/
 - https://mamba.readthedocs.io/en/latest/user\_guide/micromamba.html
+- https://fastapi.tiangolo.com/
+- https://redis.io/docs
+- https://stackoverflow.com
 
 ### How AI was used:
 ChatGPT and Claude Code were used for...
 - debugging
 - drafting code fixes and documentation 
 - drafting resolutions for complex merge-conflicts 
-- N.B. All suggestions were reviewed and tested before being committed to the repo's master branch 
+- N.B. All suggestions were reviewed and tested before being committed to the
+repo's master branch 
 
 

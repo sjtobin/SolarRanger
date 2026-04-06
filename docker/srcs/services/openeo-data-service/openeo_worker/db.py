@@ -113,3 +113,37 @@ class JobDB:
                 """,
                 (now_iso_utc(), error_code, error_message, json.dumps(result) if result else None, job_id)
             )
+
+    def mark_cancelled(self, job_id: str, *, error_code: str, error_message: str, result: Optional[Dict[str, Any]] = None):
+        with self._conn() as c:
+            c.execute(
+                """
+                UPDATE jobs SET status='CANCELLED', finished_at=?,
+                  error_code=?, error_message=?, result_json=COALESCE(?, result_json)
+                WHERE job_id=?
+                """,
+                (now_iso_utc(), error_code, error_message, json.dumps(result) if result else None, job_id)
+            )
+
+    def list_active_job_ids_for_user(self, user_id: str) -> list[str]:
+        with self._conn() as c:
+            rows = c.execute(
+                """
+                SELECT job_id
+                FROM jobs
+                WHERE user_id = ?
+                  AND status IN ('CREATED', 'QUEUED', 'RUNNING', 'CANCELLING')
+                """,
+                (user_id,),
+            ).fetchall()
+            return [row[0] for row in rows]
+
+    def delete_jobs_for_user(self, user_id: str):
+        with self._conn() as c:
+            c.execute(
+                """
+                DELETE FROM jobs
+                WHERE user_id = ?
+                """,
+                (user_id,),
+            )
