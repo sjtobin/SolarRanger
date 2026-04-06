@@ -100,6 +100,10 @@ help:
 deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if-missing check-local-secrets secrets swarm-deploy
 	@echo "Deploy complete: $(STACK_NAME)"
 
+.PHONY: compose-deploy
+compose-deploy: credentials check-env certs-if-missing build bootstrap-if-missing check-local-secrets secrets compose-up
+	@echo "Deploy complete: $(STACK_NAME)"
+
 .PHONY: build
 build:
 	@docker compose -f $(COMPOSE_FILE) build --no-cache
