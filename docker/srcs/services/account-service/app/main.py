@@ -36,19 +36,13 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 # catch business logic errors (HTTPException)
 app.add_exception_handler(HTTPException, http_exception_handler)
 
-# This is just for testing avatar picture the static file will be served directly by nginx
-from fastapi.staticfiles import StaticFiles
-app.mount("/media", StaticFiles(directory="media"), name="media")
-
-
-# connect backend with react dev server
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://127.0.0.1:8443",
         "https://localhost:8443",
         "https://127.0.0.1",
-        "https://localhost",        
+        "https://localhost",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -62,6 +56,7 @@ app.include_router(auth_OAuth.router)
 app.include_router(admin.router)
 app.include_router(team.router)
 
+
 @app.get("/health")
 def health() -> dict[str, str]:
     db = SessionLocal()
@@ -72,4 +67,3 @@ def health() -> dict[str, str]:
         raise HTTPException(status_code=503, detail=f"unhealthy: {e}")
     finally:
         db.close()
-
