@@ -94,6 +94,9 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   };
 
   // Prepare export data
+  const totalEnergyMWh = data.solar.totalAnnualEnergy / 1000;
+  const powerDensity = areaHectares > 0 ? totalEnergyMWh / areaHectares : 0;
+
   const getExportData = (): ExportData => ({
     locationName: locationName || 'Unknown Location',
     areaHectares,
@@ -103,6 +106,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
     paybackYears: data.financial.paybackPeriod,
     roiPercent: data.financial.roi,
     annualEnergy: data.solar.totalAnnualEnergy,
+    powerDensity,
     co2Savings: data.financial.co2Savings,
     monthlyEnergy: data.solar.monthly,
 
@@ -170,9 +174,6 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   };
 
   const monthNames = monthKeys.map(k => t(`months.${k}`));
-  
-  const totalEnergyMWh = data.solar.totalAnnualEnergy / 1000;
-  const powerDensity = areaHectares > 0 ? totalEnergyMWh / areaHectares : 0;
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
