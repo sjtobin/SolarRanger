@@ -244,7 +244,7 @@ def run_solar_potential_job(
         )
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
-## mirror alternative
+    # mirror alternative
     def fetch_cloud():
         return _fetch_cloud(
             processor=processor,
@@ -311,11 +311,11 @@ def run_solar_potential_job(
     pixel_h = abs(s2_transform.e)
     win = from_bounds(west_m, south_m, east_m, north_m, transform=s2_transform)
     if bbox_w < pixel_w or bbox_h < pixel_h or win.width < 1 or win.height < 1:
+        logger.error(
+            f"AOI too small for data resolution: bbox={bbox_display_4326} => {bbox_w:.2f} x {bbox_h:.2f} (map units), pixel={pixel_w:.2f} x {pixel_h:.2f}. "
+        )
         raise ValueError(
-            "AOI too small for data resolution: "
-            f"bbox={bbox_display_4326} => {bbox_w:.2f} x {bbox_h:.2f} (map units), "
-            f"pixel={pixel_w:.2f} x {pixel_h:.2f}. "
-            "Increase the area (e.g., >= 5 km²) or use a larger bbox."
+            "Insufficient data for selected area."
         )
 
     # Reproject radiation to S2 grid (match test pipeline).
@@ -387,12 +387,12 @@ def run_solar_potential_job(
             valid_pixels,
             total_pixels,
         )
-  
         if valid_pixels < min_valid_pixels:
+            logger.error(
+                f"AOI too small or contains no usable raster data at source resolution (valid_pixels={valid_pixels}, required>={min_valid_pixels}). "
+            ) 
             raise ValueError(
-                f"AOI too small or contains no usable raster data at source resolution "
-                f"(valid_pixels={valid_pixels}, required>={min_valid_pixels}). "
-                "Increase the selected area."
+                "Insufficient data for selected area."
             )
 
     def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
