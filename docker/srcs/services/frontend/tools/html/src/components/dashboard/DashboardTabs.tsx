@@ -94,6 +94,9 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   };
 
   // Prepare export data
+  const totalEnergyMWh = data.solar.totalAnnualEnergy / 1000;
+  const powerDensity = areaHectares > 0 ? totalEnergyMWh / areaHectares : 0;
+
   const getExportData = (): ExportData => ({
     locationName: locationName || 'Unknown Location',
     areaHectares,
@@ -103,6 +106,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
     paybackYears: data.financial.paybackPeriod,
     roiPercent: data.financial.roi,
     annualEnergy: data.solar.totalAnnualEnergy,
+    powerDensity,
     co2Savings: data.financial.co2Savings,
     monthlyEnergy: data.solar.monthly,
 
@@ -193,7 +197,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
           </a>
           <h2 className="text-2xl font-bold tracking-tight">{t('assessmentResults')}</h2>
           <p className="text-muted-foreground">
-            {locationName ? `${locationName} • ` : ''}{t('solarAnalysis')} ({areaHectares.toFixed(2)} ha)
+            {locationName ? `${locationName} • ` : ''}{t('solarAnalysis')} ({areaHectares.toFixed(2)} ha) | {t('powerDensity')}: {powerDensity.toFixed(2)} MWh/ha
           </p>
         </div>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">

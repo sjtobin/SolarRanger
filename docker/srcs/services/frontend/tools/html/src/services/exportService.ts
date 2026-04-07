@@ -12,6 +12,7 @@ export interface ExportData {
   paybackYears: number;
   roiPercent: number;
   annualEnergy: number;  // kWh
+  powerDensity: number;  // MWh/ha
   co2Savings: number;    // tons
   monthlyEnergy: { month: string; energy: number }[];
 }
@@ -86,6 +87,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
     ['Est. Annual Revenue:', `€${data.annualRevenue.toLocaleString()}`],
     ['Payback Period:', `${data.paybackYears.toFixed(1)} years (ROI: ${data.roiPercent.toFixed(1)}%)`],
     ['Solar Energy Output:', `${(data.annualEnergy / 1000).toFixed(1)} MWh/year`],
+    ['Power Density:', `${data.powerDensity.toFixed(2)} MWh/ha`],
     ['CO2 Savings:', `${data.co2Savings.toFixed(1)} tons/year`],
   ];
   
@@ -184,6 +186,7 @@ export function generateCSV(data: ExportData): void {
     ['Payback Period', data.paybackYears.toFixed(1), 'years'],
     ['ROI', data.roiPercent.toFixed(1), '%'],
     ['Annual Energy', data.annualEnergy.toString(), 'kWh'],
+    ['Power Density', data.powerDensity.toFixed(2), 'MWh/ha'],
     ['CO2 Savings', data.co2Savings.toFixed(1), 'tons'],
     [],
     ['Monthly Energy Production'],

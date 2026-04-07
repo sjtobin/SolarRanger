@@ -44,6 +44,40 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
     }
     mapboxgl.accessToken = token;
 
+    // get rid of CORS errors in firefox by completely blocking telemetry requests
+    if (typeof window !== 'undefined' && !(window as any).__MAPBOX_TELEMETRY_PATCHED) {
+      const originalFetch = window.fetch;
+      window.fetch = async function(...args) {
+        const url = typeof args[0] === 'string' ? args[0] : (args[0] instanceof Request ? args[0].url : '');
+        if (url.includes('events.mapbox.com')) {
+          return new Response(JSON.stringify({ status: 'blocked' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return originalFetch.apply(this, args);
+      };
+
+      const originalSendBeacon = navigator.sendBeacon;
+      if (originalSendBeacon) {
+        navigator.sendBeacon = function(url, data) {
+          if (typeof url === 'string' && url.includes('events.mapbox.com')) {
+            return true; // Pretend it succeeded
+          }
+          return originalSendBeacon.call(navigator, url, data);
+        };
+      }
+      
+      const originalOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function(method: string, url: string | URL, ...rest: any[]) {
+        const urlString = typeof url === 'string' ? url : url.toString();
+        if (urlString.includes('events.mapbox.com')) {
+          // Point to a harmless local data URI to prevent the actual network request
+          arguments[1] = 'data:application/json,{"status":"blocked"}';
+        }
+        return originalOpen.apply(this, arguments as any);
+      };
+
+      (window as any).__MAPBOX_TELEMETRY_PATCHED = true;
+    }
+
     if (!mapContainer.current) return;
 
     if (!mapboxgl.supported()) {
