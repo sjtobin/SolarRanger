@@ -22,8 +22,10 @@ export function DrawingToolsWrapper() {
     if (map && typeof map.addControl === 'function') {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsReady(true);
+      window.__SOLARSCOUT_DRAWING_READY__ = true;
     } else {
       setIsReady(false);
+      window.__SOLARSCOUT_DRAWING_READY__ = false;
     }
   }, [map]);
 

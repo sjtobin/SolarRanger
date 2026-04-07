@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
-import area from '@turf/area';
 import booleanValid from '@turf/boolean-valid';
 import { useMapStore, MAP_CONFIG } from '@/stores/useMapStore';
 import type { Polygon, Feature } from 'geojson';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { calculateAreaHectares, validatePolygonFeature } from './polygonValidation';
 
 export interface PolygonDrawerProps {
   map: mapboxgl.Map;
@@ -137,16 +137,6 @@ export function PolygonDrawer({
     minAreaHectaresRef.current = minAreaHectares;
   }, [onPolygonComplete, onPolygonUpdate, onPolygonDelete, maxAreaHectares, minAreaHectares]);
 
-  // Calculate area in hectares from a GeoJSON feature
-  const calculateAreaHectares = useCallback((feature: Feature<Polygon>): number => {
-    // @turf/area returns area in square meters
-    const areaM2 = area(feature);
-    // Convert to hectares (1 hectare = 10,000 m²)
-    return areaM2 / 10000;
-  }, []);
-
-
-
   // Initialize MapboxDraw - only when map or enabled changes
   useEffect(() => {
     if (!map || !enabled) return;
@@ -197,6 +187,7 @@ export function PolygonDrawer({
     });
 
     drawRef.current = draw;
+    window.__SOLARSCOUT_DRAW_READY__ = true;
 
     // Add control to map
     map.addControl(draw, 'top-left');
@@ -249,8 +240,6 @@ export function PolygonDrawer({
       const feature = e.features[0] as Feature<Polygon>;
       if (!feature || feature.geometry.type !== 'Polygon') return;
 
-      const areaHectares = calculateAreaHectares(feature);
-
       // Delete all other features (only allow one polygon at a time)
       const allFeatures = draw.getAll();
       allFeatures.features.forEach((f) => {
@@ -259,102 +248,34 @@ export function PolygonDrawer({
         }
       });
 
-      // Validate polygon
-      if (!booleanValid(feature)) {
-        if (drawRef.current && feature.id) {
-          drawRef.current.delete(feature.id as string);
-        }
-        toast.error(t('invalidPolygon'), { description: t('invalidPolygonDesc') });
-        return;
-      }
+      const validation = validatePolygonFeature(feature, {
+        maxAreaHectares: maxAreaHectaresRef.current,
+        minAreaHectares: minAreaHectaresRef.current,
+      });
 
-      if (areaHectares > maxAreaHectaresRef.current) {
+      if (!validation.valid) {
         if (drawRef.current && feature.id) {
           drawRef.current.delete(feature.id as string);
         }
-        toast.error(t('areaTooLarge'), {
-          description: t('areaTooLargeDesc', { max: maxAreaHectaresRef.current, current: areaHectares.toFixed(2) })
+        toast.error(t(validation.error.titleKey), {
+          description: t(validation.error.descriptionKey, validation.error.params),
         });
         return;
       }
 
-      // Helper to format area for display
-      const formatArea = (ha: number) => {
-        if (ha < 0.1) {
-          return `${Math.round(ha * 10000)} m² (${ha.toFixed(4)} ha)`;
-        }
-        return `${ha.toFixed(2)} ha`;
-      };
-
-      // Mirror backend geometry validation:
-      // - minimum area 0.01 ha
-      // - minimum bbox side 5 m (prevents degenerate slivers)
-      const ring = feature.geometry.coordinates[0];
-      const lons = ring.map((c) => c[0]);
-      const lats = ring.map((c) => c[1]);
-      const west = Math.min(...lons);
-      const east = Math.max(...lons);
-      const south = Math.min(...lats);
-      const north = Math.max(...lats);
-      const meanLat = (north + south) / 2;
-      const heightKm = (north - south) * 111.32;
-      const widthKm = (east - west) * 111.32 * Math.cos((meanLat * Math.PI) / 180);
-      const minSideKm = 0.005; // 5 m
-
-      if (heightKm < minSideKm || widthKm < minSideKm) {
-        if (drawRef.current && feature.id) {
-          drawRef.current.delete(feature.id as string);
-        }
-        toast.error(t('areaTooNarrow'), {
-          description: t('areaTooNarrowDesc', { minSide: 5, width: (widthKm * 1000).toFixed(1), height: (heightKm * 1000).toFixed(1) }),
-        });
-        return;
-      }
-
-      if (areaHectares < minAreaHectaresRef.current) {
-        if (drawRef.current && feature.id) {
-          drawRef.current.delete(feature.id as string);
-        }
-        toast.error(t('areaTooSmall'), {
-          description: t('areaTooSmallDesc', { min: minAreaHectaresRef.current, current: formatArea(areaHectares) }),
-        });
-        return;
-      }
-      // --- END NEW BLOCK ---
-
-      // Warning for small areas (0.01 - 0.09 ha) where data might be less accurate
-      const warningThreshold = 0.09;
-      if (areaHectares >= minAreaHectaresRef.current && areaHectares < warningThreshold) {
-        toast.warning(t('smallAreaDetected'), {
-          description: t('smallAreaDetectedDesc', { current: formatArea(areaHectares) }),
-          duration: 10000,
+      if (validation.warning) {
+        toast.warning(t(validation.warning.titleKey), {
+          description: t(validation.warning.descriptionKey, validation.warning.params),
+          duration: validation.warning.duration,
         });
       }
 
-      const bounds = MAP_CONFIG.maxBounds;
-      const coords = feature.geometry.coordinates[0];
-      const isWithinBounds = coords.every(
-        (coord) =>
-          coord[0] >= bounds[0][0] &&
-          coord[0] <= bounds[1][0] &&
-          coord[1] >= bounds[0][1] &&
-          coord[1] <= bounds[1][1]
-      );
-
-      if (!isWithinBounds) {
-        if (drawRef.current && feature.id) {
-          drawRef.current.delete(feature.id as string);
-        }
-        toast.error(t('invalidArea'), { description: t('invalidAreaBoundsDesc') });
-        return;
-      }
-
-    // Update store - use getState to avoid dependency on hook
-    useMapStore.getState().setSelectedPolygon(feature.geometry, areaHectares);
-    useMapStore.getState().setJobStatus(null);
+      // Update store - use getState to avoid dependency on hook
+      useMapStore.getState().setSelectedPolygon(feature.geometry, validation.areaHectares);
+      useMapStore.getState().setJobStatus(null);
 
       // Call callback using ref
-      onPolygonCompleteRef.current?.(feature.geometry, areaHectares);
+      onPolygonCompleteRef.current?.(feature.geometry, validation.areaHectares);
     };
 
     // Handle draw.update event
@@ -413,8 +334,9 @@ export function PolygonDrawer({
         }
         drawRef.current = null;
       }
+      window.__SOLARSCOUT_DRAW_READY__ = false;
     };
-  }, [map, enabled, calculateAreaHectares]); // Removed callback dependencies!
+  }, [map, enabled]); // Removed callback dependencies!
 
   // This is a headless component - no UI to render
   return null;

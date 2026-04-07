@@ -8,6 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "jest",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"
   },
@@ -50,6 +54,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@playwright/test": "1.59.1",
     "@swc/helpers": "^0.5.19",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",

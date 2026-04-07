@@ -177,6 +177,22 @@ services:
       - skynet
     restart: unless-stopped
 
+  playwright:
+    build:
+      context: ./services
+      dockerfile: ./playwright/Dockerfile
+    image: srcs-playwright:1.0.0
+    container_name: playwright
+    environment:
+      PLAYWRIGHT_BASE_URL: "http://frontend:3000"
+    depends_on:
+      frontend:
+        condition: service_started
+    networks:
+      - skynet
+    profiles: [ "e2e" ]
+    restart: "no"
+
   redis:
     build: ./services/redis
     image: srcs-redis:1.0.0

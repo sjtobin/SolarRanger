@@ -1,5 +1,6 @@
 import Navigation from "@/components/layout/Navigation";
 import { ChatSheet } from "@/components/chat/ChatSheet";
+import { E2EBridge } from "@/components/testing/E2EBridge";
 
 export default function MainLayout({
   children,
@@ -13,6 +14,7 @@ export default function MainLayout({
         {children}
       </main>
       <ChatSheet />
+      <E2EBridge />
     </div>
   );
 }

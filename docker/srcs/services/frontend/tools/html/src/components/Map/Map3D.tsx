@@ -35,11 +35,15 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
   useEffect(() => {
     if (map.current) return;
 
+    window.__SOLARSCOUT_MAP_LOADED__ = false;
+    window.__SOLARSCOUT_MAP_ERROR__ = null;
+
     const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     if (!token) {
       const msg = "Mapbox token is missing. Set NEXT_PUBLIC_MAPBOX_TOKEN before frontend build.";
       console.error(msg);
       setMapError(msg);
+      window.__SOLARSCOUT_MAP_ERROR__ = msg;
       return;
     }
     mapboxgl.accessToken = token;
@@ -50,6 +54,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       const msg = "WebGL is not available in this browser.";
       console.error(msg);
       setMapError(msg);
+      window.__SOLARSCOUT_MAP_ERROR__ = msg;
       return;
     }
 
@@ -70,12 +75,15 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
 	error instanceof Error ? error.message : "Failed to initialize WebGL.";
       console.error("Mapbox initialization error:", error);
       setMapError(msg);
+      window.__SOLARSCOUT_MAP_ERROR__ = msg;
       return;
     }
 
     map.current.on("load", () => {
       setMapError(null);
       setMapLoaded(true);
+      window.__SOLARSCOUT_MAP_LOADED__ = true;
+      window.__SOLARSCOUT_MAP_ERROR__ = null;
       if (map.current) {
         setMap(map.current);
 
@@ -107,6 +115,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
       const msg = event?.error?.message ?? "Map failed to load.";
       console.error("Mapbox error:", msg);
       setMapError(msg);
+      window.__SOLARSCOUT_MAP_ERROR__ = msg;
     });
 
     return () => {
@@ -114,6 +123,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
         map.current.remove();
         map.current = null;
       }
+      window.__SOLARSCOUT_MAP_LOADED__ = false;
     };
   }, [setMap, onMapLoad]);
 
