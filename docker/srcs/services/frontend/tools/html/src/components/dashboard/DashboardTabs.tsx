@@ -170,6 +170,9 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   };
 
   const monthNames = monthKeys.map(k => t(`months.${k}`));
+  
+  const totalEnergyMWh = data.solar.totalAnnualEnergy / 1000;
+  const powerDensity = areaHectares > 0 ? totalEnergyMWh / areaHectares : 0;
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
@@ -193,7 +196,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
           </a>
           <h2 className="text-2xl font-bold tracking-tight">{t('assessmentResults')}</h2>
           <p className="text-muted-foreground">
-            {locationName ? `${locationName} • ` : ''}{t('solarAnalysis')} ({areaHectares.toFixed(2)} ha)
+            {locationName ? `${locationName} • ` : ''}{t('solarAnalysis')} ({areaHectares.toFixed(2)} ha) | {t('powerDensity')}: {powerDensity.toFixed(2)} MWh/ha
           </p>
         </div>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
