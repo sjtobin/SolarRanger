@@ -101,7 +101,7 @@ deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if
 	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: compose-deploy
-compose-deploy: credentials check-env certs-if-missing build bootstrap-if-missing check-local-secrets secrets compose-up
+compose-deploy: credentials check-env certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
 	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: build
@@ -116,12 +116,16 @@ build-fast:
 credentials:
 	@echo "openeo_cdse_zipper_username: "
 	@mkdir -p ./srcs/.secrets && touch ./srcs/.secrets/openeo_cdse_zipper_username
-	@read USERINPUT; \
+	@read -r USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_username
+	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_username
 	@echo "openeo_cdse_zipper_password: "
 	@touch ./srcs/.secrets/openeo_cdse_zipper_password
-	@read USERINPUT; \
+	@read -r -s USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
+	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_password
+	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_zipper_refresh_token
+	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_refresh_token
 
 
 # Shared auth/token primitives
