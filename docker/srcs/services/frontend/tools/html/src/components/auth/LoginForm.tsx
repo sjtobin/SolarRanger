@@ -120,6 +120,8 @@ export function LoginForm() {
               placeholder="name@company.com"
               className="h-12 pl-4 pr-10"
               {...register('email')}
+              name="email"
+              autoComplete="email"
             />
             <Mail className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
           </div>
@@ -139,6 +141,8 @@ export function LoginForm() {
               placeholder="Enter your password"
               className="h-12 pl-4 pr-10"
               {...register('password')}
+              name="password"
+              autoComplete="current-password"
             />
             <button
               type="button"
