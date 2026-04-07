@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import time
 import logging
 import concurrent.futures
@@ -32,7 +33,6 @@ logger = logging.getLogger(__name__)
 PROVIDER_S2 = os.getenv("PROVIDER_S2", "cdse").strip().lower()
 PROVIDER_DEM = os.getenv("PROVIDER_DEM", "cdse").strip().lower()
 PROVIDER_RAD = os.getenv("PROVIDER_RAD", "eo4eu").strip().lower()
-
 ALLOWED_S2 = {"cdse", "earthsearch", "cdse_stac"}
 ALLOWED_DEM = {"cdse", "earthsearch"}
 ALLOWED_RAD = {"eo4eu"}
@@ -69,6 +69,7 @@ def _build_cancel_checker(job_id: str):
 
     return _is_cancelled
 
+
 def _default_time_range():
     # MVP default if backend-manager doesn't provide a time range yet
     return ("2024-01-01", "2024-12-31")
@@ -99,6 +100,7 @@ def _log_array_dims(name: str, arr: np.ndarray, *, job_id: str) -> None:
         nan_count,
         total,
     )
+
 
 def _validate_aoi_geometry(
     bbox_display_4326: Tuple[float, float, float, float],
@@ -147,6 +149,7 @@ def _validate_aoi_geometry(
             f"AOI too small: minimum is {MIN_AOI_HECTARES:.2f} ha, got {area_hectares:.4f} ha."
         )
 
+
 def _fetch_cloud(
     *,
     processor: SolarDataProcessor,
@@ -177,6 +180,7 @@ def _fetch_cloud(
             cancel_checker=is_cancelled,
         )
 
+
 def _fetch_terrain(
     *,
     processor: SolarDataProcessor,
@@ -193,6 +197,7 @@ def _fetch_terrain(
             processor=processor,
             bbox=bbox_fetch_4326,
         )        
+
 
 def run_solar_potential_job(
     job_id: str,
@@ -244,7 +249,7 @@ def run_solar_potential_job(
         )
     processor = SolarDataProcessor(s2_conn, era5_conn, verbose=verbose, logger=logger)
 
-## mirror alternative
+
     def fetch_cloud():
         return _fetch_cloud(
             processor=processor,
@@ -254,6 +259,7 @@ def run_solar_potential_job(
             is_cancelled=is_cancelled,
         )
 
+
     def fetch_radiation():
         return processor.get_solar_radiation_grid(
             bbox_fetch_4326,
@@ -261,6 +267,7 @@ def run_solar_potential_job(
             end_date,
             cancel_checker=is_cancelled,
         )
+
 
     def fetch_terrain():
         if provider_delay_seconds > 0 and PROVIDER_S2 in {"cdse", "cdse_stac"} and PROVIDER_DEM == "cdse":
@@ -270,6 +277,7 @@ def run_solar_potential_job(
             bbox_fetch_4326=bbox_fetch_4326,
             is_cancelled=is_cancelled,
         )
+
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=fetch_concurrency) as ex:
         futs = {
@@ -358,7 +366,7 @@ def run_solar_potential_job(
         clear_sky,
         terrain_factor,
     )
-    # radiation_grid is already kWh/m²/day from get_solar_radiation_grid
+    # radiation_grid is already kWh/m2/day from get_solar_radiation_grid
     radiation_kwh = radiation_grid
 
     # Mask to polygon if provided
@@ -395,10 +403,12 @@ def run_solar_potential_job(
                 "Increase the selected area."
             )
 
+
     def _polygon_area_m2_from_mask(mask_arr: np.ndarray, transform) -> float:
         # pixel area from affine (projected CoordRefSystem: meters -> m2)
         px_area = abs(float(transform.a) * float(transform.e))
         return float(np.count_nonzero(mask_arr) * px_area)
+
 
     def _bbox_area_m2_approx(b: Tuple[float, float, float, float]) -> float:
         # fallback if polygon not present (approximate geodesic scaling)
@@ -411,6 +421,7 @@ def run_solar_potential_job(
         area_m2 = _polygon_area_m2_from_mask(mask, s2_transform)
     else:
         area_m2 = _bbox_area_m2_approx(bbox_display_4326)
+
 
     # Log crop window stats for display bbox to explain empty heatmaps.
     def _log_bbox_window(label: str, bbox_4326: Tuple[float, float, float, float]) -> None:
@@ -596,7 +607,7 @@ def run_solar_potential_job(
     months_failed = max(0, months_expected - months_success)
     completeness_ratio = (months_success / months_expected) if months_expected > 0 else 0.0
 
-    # Observed = only successful months.
+    # Observed = only months for which a successful job output was obtained.
     annual_observed_h_kwh_m2 = annual_h_kwh_m2
     annual_observed_energy_kwh = annual_energy_kwh
 
@@ -695,7 +706,7 @@ def run_solar_potential_job(
             "radiation": PROVIDER_RAD,
         },
 
-        # Tile-aligned bounds used to render overlays; use these for placement.
+        # Tile-aligned bounds used to render overlays (for placement).
         "overlay_bbox_4326": {
             "west": overlay_extent[0],
             "south": overlay_extent[1],

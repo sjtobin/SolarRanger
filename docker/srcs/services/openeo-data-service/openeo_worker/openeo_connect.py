@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import openeo
+
+from pathlib import Path
 
 
 def _read_text_file(path: str) -> str:
@@ -36,7 +37,7 @@ def _connect_refresh_token(
 
     con = openeo.connect(url)
     if connection_close:
-        # Some backends/proxies behave better with explicit connection close.
+        # Since the api has been picky, we use an explicit connection close.
         con.session.headers["Connection"] = "close"
 
     # Non-interactive authentication: refresh token only (no browser, no prompts).

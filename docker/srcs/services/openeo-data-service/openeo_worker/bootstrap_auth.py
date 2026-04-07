@@ -10,10 +10,9 @@ import openeo
 from pathlib import Path
 from typing import Any
 
-
-# -------------------------
-# Helpers: refresh token store
-# -------------------------
+#----------------------------------------
+# Helper functions to refresh token store
+#----------------------------------------
 
 def _default_refresh_store_path() -> Path:
     # Default location used by openeo-python-client (XDG style).
@@ -54,8 +53,8 @@ def _read_refresh_token_from_store(
     client_id: str | None = None,
 ) -> str:
     """
-    Defensive reader: conda-lock / client versions vary JSON structure.
-    We try a few plausible patterns.
+    Defensive reader: conda-lock / client versions may use different
+    JSON structure, so we try a few plausible patterns.
     """
     if not store_path.exists():
         raise RuntimeError(
@@ -177,7 +176,7 @@ def _safe_write_secret(path: Path, secret: str, *, force: bool) -> None:
 
 
 def _chown_secret_to_worker_user(path: Path) -> None:
-    # In this image, the worker runs as the "mambauser" account; align ownership to that UID/GID.
+    # In this image, the worker runs as the "mambauser" account
     try:
         pw = pwd.getpwnam("mambauser")
     except KeyError:
@@ -241,7 +240,7 @@ def _bootstrap(backend: str, *, force: bool) -> None:
 
     con = openeo.connect(backend_url)
 
-    # EO4EU sometimes behaves better with explicit close.
+    # EO4EU can be picky so we use an explicit close.
     if backend == "eo4eu":
         con.session.headers["Connection"] = "close"
 
@@ -252,10 +251,6 @@ def _bootstrap(backend: str, *, force: bool) -> None:
         kwargs["client_id"] = client_id
 
     if backend == "eo4eu":
-        # EO4EU: device flow is disabled for openeo-platform-client (you saw 400 unauthorized_client),
-        # so we MUST bootstrap via auth-code PKCE.
-        #
-        # Important: In docker-compose, publish port 1410:1410 for the bootstrap container.
         auth_timeout = int(os.getenv("OPENEO_BOOTSTRAP_AUTH_TIMEOUT", "300"))
         con.authenticate_oidc_authorization_code(
             store_refresh_token=True,
@@ -301,3 +296,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

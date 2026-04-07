@@ -1,9 +1,11 @@
-
 from __future__ import annotations
+
 import os
 import sys
 import redis
+
 from pathlib import Path
+
 
 def main() -> int:
     data_root = Path(os.getenv("DATA_ROOT", "/data"))
@@ -25,5 +27,7 @@ def main() -> int:
         return 2
     return 0
 
+
 if __name__ == "__main__":
     raise SystemExit(main())
+
