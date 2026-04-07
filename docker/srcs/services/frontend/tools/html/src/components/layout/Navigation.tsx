@@ -49,10 +49,10 @@ export default function Navigation() {
   useEffect(() => {
     checkAuth();
 
-    // Global heartbeat to keep the user online (updates lastSeen every 60s)
+    // Global heartbeat to keep the user online (updates lastSeen every 10s)
     const heartbeatParams = setInterval(() => {
       checkAuth();
-    }, 60_000);
+    }, 10_000);
 
     return () => clearInterval(heartbeatParams);
   }, [checkAuth]);
