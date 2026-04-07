@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 from datetime import date
 from math import cos, radians
@@ -12,21 +11,12 @@ class BBox4326(BaseModel):
     east: float
     north: float
 
-    # Practical AOI limits
-    # --- OLD BLOCK (kept commented for easy rollback) ---
-    # MIN_KM: float = 0.05    # 50 m hard minimum
-    # MAX_KM: float = 50.0    # 50 km hard maximum
-    # MAX_AREA_KM2: float = 2500.0    # 50 x 50 km area cap
-    # --- END OLD BLOCK ---
-
-    # --- NEW BLOCK ---
     # Target minimum area: 0.01 ha = 100 m^2 = 0.0001 km^2
     MIN_AREA_KM2: float = 0.0001
     # Keep a tiny side floor to prevent degenerate near-line bboxes.
     MIN_SIDE_KM: float = 0.005   # 5 m
     MAX_KM: float = 50.0         # 50 km hard maximum
     MAX_AREA_KM2: float = 2500.0 # 50 x 50 km area cap
-    # --- END NEW BLOCK ---
 
     @model_validator(mode="after")
     def validate_bbox(self):
@@ -56,15 +46,6 @@ class BBox4326(BaseModel):
         width_km = (self.east - self.west) * 111.32 * cos(radians(mean_lat))
         area_km2 = width_km * height_km
 
-        # --- OLD BLOCK (kept commented for easy rollback) ---
-        # if height_km < self.MIN_KM or width_km < self.MIN_KM:
-        #     raise ValueError(
-        #         f"AOI too small: {width_km:.3f} km × {height_km:.3f} km "
-        #         f"(min {self.MIN_KM} km)"
-        #     )
-        # --- END OLD BLOCK ---
-
-        # --- NEW BLOCK ---
         if height_km < self.MIN_SIDE_KM or width_km < self.MIN_SIDE_KM:
             raise ValueError(
                 f"AOI side too small: {width_km:.3f} km × {height_km:.3f} km "
@@ -75,7 +56,6 @@ class BBox4326(BaseModel):
                 f"AOI area too small: {area_km2:.6f} km² "
                 f"(min {self.MIN_AREA_KM2:.6f} km² / 0.01 ha)"
             )
-        # --- END NEW BLOCK ---
 
         if height_km > self.MAX_KM or width_km > self.MAX_KM:
             raise ValueError(f"AOI too large: {width_km:.1f} km × {height_km:.1f} km (max {self.MAX_KM} km)")
@@ -134,3 +114,4 @@ class JobResult(BaseModel):
     metadata: Dict[str, Any] = Field(default_factory=dict)
     error_code: Optional[str] = None
     error_message: Optional[str] = None
+

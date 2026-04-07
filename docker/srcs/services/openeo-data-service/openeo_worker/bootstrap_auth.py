@@ -10,10 +10,9 @@ import openeo
 from pathlib import Path
 from typing import Any
 
-
-# -------------------------
-# Helpers: refresh token store
-# -------------------------
+#----------------------------------------
+# Helper functions to refresh token store
+#----------------------------------------
 
 def _default_refresh_store_path() -> Path:
     # Default location used by openeo-python-client (XDG style).
@@ -54,8 +53,8 @@ def _read_refresh_token_from_store(
     client_id: str | None = None,
 ) -> str:
     """
-    Defensive reader: conda-lock / client versions vary JSON structure.
-    We try a few plausible patterns.
+    Defensive reader: conda-lock / client versions may use different
+    JSON structure, so we try a few plausible patterns.
     """
     if not store_path.exists():
         raise RuntimeError(
@@ -177,7 +176,7 @@ def _safe_write_secret(path: Path, secret: str, *, force: bool) -> None:
 
 
 def _chown_secret_to_worker_user(path: Path) -> None:
-    # In this image, the worker runs as the "mambauser" account; align ownership to that UID/GID.
+    # In this image, the worker runs as the "mambauser" account
     try:
         pw = pwd.getpwnam("mambauser")
     except KeyError:
@@ -205,7 +204,7 @@ def _print_browser_url(url: str) -> None:
 
 def _bootstrap(backend: str, *, force: bool) -> None:
     backend = backend.lower().strip()
-    if backend not in ("eo4eu", "cdse"):
+    if backend not in ("eo4eu", "cdse", "cdse-zipper"):
         raise RuntimeError(f"Unknown backend: {backend}")
 
     bind_host = os.getenv("OPENEO_BOOTSTRAP_BIND_HOST", "0.0.0.0")
@@ -218,11 +217,10 @@ def _bootstrap(backend: str, *, force: bool) -> None:
         provider_id_env = "OPENEO_EO4EU_PROVIDER_ID"
         client_id_env = "OPENEO_EO4EU_CLIENT_ID"
 
-        # Sensible defaults for EO4EU based on your working interactive flow.
         provider_id = os.getenv(provider_id_env, "keycloak")
         client_id = os.getenv(client_id_env, "openeo-platform-client")
 
-    else:
+    elif backend == "cdse":
         url_env = "OPENEO_CDSE_URL"
         token_file_env = "OPENEO_CDSE_REFRESH_TOKEN_FILE"
         token_file_default = "/run/secrets/openeo_cdse_refresh_token"
@@ -233,6 +231,16 @@ def _bootstrap(backend: str, *, force: bool) -> None:
         provider_id = os.getenv(provider_id_env)
         client_id = os.getenv(client_id_env)
 
+    elif backend == "cdse-zipper":
+        url_env = "OPENEO_CDSE_URL"
+        token_file_env = "CDSE_ZIPPER_REFRESH_TOKEN_FILE"
+        token_file_default = "/run/secrets/openeo_cdse_refresh_token_zipper"
+        provider_id_env = "OPENEO_CDSE_PROVIDER_ID"
+        client_id_env = "CDSE_ZIPPER_CLIENT_ID"
+  
+        provider_id = os.getenv(provider_id_env)
+        client_id = os.getenv(client_id_env, "cdse-public")
+
     backend_url = os.getenv(url_env)
     if not backend_url:
         raise RuntimeError(f"Missing env {url_env}")
@@ -241,7 +249,7 @@ def _bootstrap(backend: str, *, force: bool) -> None:
 
     con = openeo.connect(backend_url)
 
-    # EO4EU sometimes behaves better with explicit close.
+    # EO4EU can be picky so we use an explicit close.
     if backend == "eo4eu":
         con.session.headers["Connection"] = "close"
 
@@ -252,10 +260,6 @@ def _bootstrap(backend: str, *, force: bool) -> None:
         kwargs["client_id"] = client_id
 
     if backend == "eo4eu":
-        # EO4EU: device flow is disabled for openeo-platform-client (you saw 400 unauthorized_client),
-        # so we MUST bootstrap via auth-code PKCE.
-        #
-        # Important: In docker-compose, publish port 1410:1410 for the bootstrap container.
         auth_timeout = int(os.getenv("OPENEO_BOOTSTRAP_AUTH_TIMEOUT", "300"))
         con.authenticate_oidc_authorization_code(
             store_refresh_token=True,
@@ -264,10 +268,18 @@ def _bootstrap(backend: str, *, force: bool) -> None:
             webbrowser_open=_print_browser_url,
             **kwargs,
         )
-    else:
-        # CDSE: supports device code + PKCE (per /credentials/oidc), so use device flow.
+    elif backend == "cdse":
         con.authenticate_oidc_device(
             store_refresh_token=True,
+            **kwargs,
+        )
+    elif backend == "cdse-zipper":
+        auth_timeout = int(os.getenv("OPENEO_BOOTSTRAP_AUTH_TIMEOUT", "300"))
+        con.authenticate_oidc_authorization_code(
+            store_refresh_token=True,
+            timeout=auth_timeout,
+            server_address=(bind_host, bind_port),
+            webbrowser_open=_print_browser_url,
             **kwargs,
         )
 
@@ -292,7 +304,7 @@ def main() -> None:
         prog="openeo-auth-bootstrap",
         description="Bootstrap OpenEO refresh token and store it in /run/secrets/ (named volume).",
     )
-    ap.add_argument("--backend", choices=["eo4eu", "cdse"], required=True)
+    ap.add_argument("--backend", choices=["eo4eu", "cdse", "cdse-zipper"], required=True)
     ap.add_argument("--force", action="store_true", help="Overwrite existing secret file if present.")
     args = ap.parse_args()
 
@@ -301,3 +313,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

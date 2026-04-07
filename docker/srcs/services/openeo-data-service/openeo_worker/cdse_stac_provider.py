@@ -340,7 +340,7 @@ def fetch_cloud_coverage_grid_cdse_stac(
     features = []
     for f in raw_features:
         item_bb = _item_bbox_4326(f)
-        # Defensive spatial filtering: CDSE STAC can occasionally return
+        # Defensive spatial filtering: CDSE STAC can sometimes return
         # out-of-area items despite bbox search constraints.
         if item_bb and _bboxes_intersect(item_bb, bbox):
             features.append(f)
@@ -445,3 +445,4 @@ def fetch_cloud_coverage_grid_cdse_stac(
 
     clear_pct = np.clip(base_clear * 100.0, 0.0, 100.0).astype(np.float32)
     return clear_pct, _quality(clear_pct, "Clear Sky Percentage (CDSE STAC S2)"), base_transform, base_crs
+

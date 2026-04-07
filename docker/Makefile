@@ -18,8 +18,9 @@ CDSE_ZIPPER_USER_SECRET := $(SECRETS_DIR)/openeo_cdse_zipper_username
 CDSE_ZIPPER_PASS_SECRET := $(SECRETS_DIR)/openeo_cdse_zipper_password
 BOOTSTRAP_CALLBACK_URL ?= http://localhost:1410/callback
 BOOTSTRAP_PROXY_URL ?= http://127.0.0.1:3128
-BOOTSTRAP_EO4EU_TARGET ?= stack-bootstrap-eo4eu
-BOOTSTRAP_CDSE_TARGET ?= stack-bootstrap-cdse
+BOOTSTRAP_EO4EU_TARGET ?= compose-bootstrap-eo4eu
+BOOTSTRAP_CDSE_TARGET ?= compose-bootstrap-cdse
+BOOTSTRAP_CDSE_ZIPPER_TARGET ?= compose-bootstrap-cdse-zipper
 COMPOSE_WORKERS ?= 10 
 
 CERTS_ROOT := srcs/certs
@@ -52,12 +53,14 @@ help:
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
 	@echo "  make bootstrap-if-missing         Run token bootstraps only when absent"
-	@echo "  make bootstrap                    Run both stack token bootstraps"
-	@echo "  make bootstrap-eo4eu              Interactive EO4EU bootstrap (stack path)"
-	@echo "  make bootstrap-cdse               Interactive CDSE bootstrap (stack path)"
-	@echo "  make compose-bootstrap            Run both compose bootstrap services"
+	@echo "  make bootstrap                    Run all bootstrap services"
+	@echo "  make bootstrap-eo4eu              Interactive EO4EU bootstrap"
+	@echo "  make bootstrap-cdse               Interactive CDSE bootstrap"
+	@echo "  make bootstrap-cdse-zipper        Interactive CDSE zipper bootstrap"
+	@echo "  make compose-bootstrap            Run all compose bootstrap services"
 	@echo "  make compose-bootstrap-eo4eu      EO4EU bootstrap via compose profile"
 	@echo "  make compose-bootstrap-cdse       CDSE bootstrap via compose profile"
+	@echo "  make compose-bootstrap-cdse-zipper CDSE zipper bootstrap via compose profile"
 	@echo "  make secrets                      Upsert all swarm secrets from local files"
 	@echo "  make secrets-eo4eu                Upsert EO4EU swarm secret only"
 	@echo "  make secrets-cdse                 Upsert CDSE swarm secret only"
@@ -143,7 +146,7 @@ check-local-secrets:
 	fi
 	@if [ ! -s "$(CDSE_ZIPPER_SECRET)" ]; then \
 		echo "Missing or empty $(CDSE_ZIPPER_SECRET)"; \
-		echo "Create it from a cdse-public refresh token."; \
+		echo "Run: make bootstrap-cdse-zipper"; \
 		exit 1; \
 	fi
 
@@ -160,6 +163,9 @@ bootstrap-eo4eu-token:
 bootstrap-cdse-token:
 	@bash $(SCRIPTS_DIR)/bootstrap-cdse-token.sh
 
+.PHONY: bootstrap-cdse-zipper
+bootstrap-cdse-zipper: compose-bootstrap-cdse-zipper
+
 .PHONY: bootstrap-if-missing
 bootstrap-if-missing:
 	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
@@ -169,6 +175,10 @@ bootstrap-if-missing:
 	@if [ ! -s "$(CDSE_SECRET)" ]; then \
 		echo "CDSE token missing -> running $(BOOTSTRAP_CDSE_TARGET)"; \
 		$(MAKE) $(BOOTSTRAP_CDSE_TARGET); \
+	fi
+	@if [ ! -s "$(CDSE_ZIPPER_SECRET)" ]; then \
+		echo "CDSE zipper token missing -> running $(BOOTSTRAP_CDSE_ZIPPER_TARGET)"; \
+		$(MAKE) $(BOOTSTRAP_CDSE_ZIPPER_TARGET); \
 	fi
 
 .PHONY: ca-cert
@@ -261,8 +271,14 @@ compose-bootstrap-cdse: check-env
 	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap rm -f -s openeo-bootstrap-cdse >/dev/null 2>&1 || true
 	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap up --no-deps --abort-on-container-exit --exit-code-from openeo-bootstrap-cdse openeo-bootstrap-cdse
 
+.PHONY: compose-bootstrap-cdse-zipper
+compose-bootstrap-cdse-zipper: check-env
+	@docker compose -f $(COMPOSE_FILE) up -d squid
+	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap rm -f -s openeo-bootstrap-cdse-zipper >/dev/null 2>&1 || true
+	@BOOTSTRAP_UID="$$(id -u)" BOOTSTRAP_GID="$$(id -g)" docker compose -f $(COMPOSE_FILE) --profile bootstrap up --no-deps --abort-on-container-exit --exit-code-from openeo-bootstrap-cdse-zipper openeo-bootstrap-cdse-zipper
+
 .PHONY: compose-bootstrap
-compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse
+compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse compose-bootstrap-cdse-zipper
 
 .PHONY: compose-to-stack-switch
 compose-to-stack-switch:
@@ -335,7 +351,7 @@ bootstrap-eo4eu: compose-bootstrap-eo4eu
 bootstrap-cdse: compose-bootstrap-cdse
 
 .PHONY: bootstrap
-bootstrap: bootstrap-eo4eu bootstrap-cdse
+bootstrap: bootstrap-eo4eu bootstrap-cdse bootstrap-cdse-zipper
 
 .PHONY: stack-up
 stack-up: check-env init ensure-stack-networks build-fast check-local-secrets secrets swarm-deploy

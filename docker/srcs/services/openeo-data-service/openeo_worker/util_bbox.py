@@ -22,3 +22,4 @@ def bbox_fetch_from_basemap_tiles(bbox_display_4326: Tuple[float, float, float, 
         densify_pts=21
     )
     return (lon_w, lat_s, lon_e, lat_n)
+

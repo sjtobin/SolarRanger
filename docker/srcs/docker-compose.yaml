@@ -23,11 +23,11 @@ services:
     image: srcs-backend:1.0.0
     container_name: backend
     environment:
-      REDIS_HOST: "${REDIS_HOST:-redis}"
-      REDIS_PORT: "${REDIS_PORT:-6379}"
+      REDIS_HOST: "${REDIS_HOST}"
+      REDIS_PORT: "${REDIS_PORT}"
       REDIS_SSL: "${REDIS_SSL:-true}"
       REDIS_CA_CERT: "/certs/ca.crt"
-      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM}"
       CHATBOT_URL: "http://chat-bot:3232"
       ACCOUNT_SERVICE_USER_ID_URL: "${ACCOUNT_SERVICE_USER_ID_URL}"
       ACCOUNT_SERVICE_URL: "${ACCOUNT_SERVICE_URL}"      
@@ -51,28 +51,28 @@ services:
     environment:
       REDIS_URL: "${REDIS_URL:-rediss://redis:6379/0}"
       REDIS_CA_CERT: "/certs/ca.crt"
-      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
-      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
-      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
-      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
+      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL}"
+      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID}"
+      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID}"
+      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/secrets/openeo_eo4eu_refresh_token"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/secrets/openeo_cdse_refresh_token"
-      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID:-cdse-public}"
-      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "${CDSE_ZIPPER_REFRESH_TOKEN_FILE:-/run/secrets/openeo_cdse_refresh_token_zipper}"
+      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID}"
+      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "${CDSE_ZIPPER_REFRESH_TOKEN_FILE}"
       CDSE_ZIPPER_USERNAME_FILE: "${CDSE_ZIPPER_USERNAME_FILE:-/run/secrets/openeo_cdse_zipper_username}"
       CDSE_ZIPPER_PASSWORD_FILE: "${CDSE_ZIPPER_PASSWORD_FILE:-/run/secrets/openeo_cdse_zipper_password}"
       CDSE_CLOUD_JOB_ATTEMPTS: "${CDSE_CLOUD_JOB_ATTEMPTS:-7}"
-      REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM:-openeo:jobs}"
-      REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP:-openeo-workers}"
-      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM:-openeo:results}"
+      REDIS_REQUEST_STREAM: "${REDIS_REQUEST_STREAM}"
+      REDIS_REQUEST_GROUP: "${REDIS_REQUEST_GROUP}"
+      REDIS_RESULT_STREAM: "${REDIS_RESULT_STREAM}"
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
       NO_PROXY: "localhost,127.0.0.1,backend,frontend,redis,job_queue,nginx,squid"
-      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      LOG_LEVEL: "${LOG_LEVEL}"
       MPLCONFIGDIR: "/data/.cache/matplotlib"
-      PROVIDER_S2: "cdse_stac" 
-      PROVIDER_DEM: "${PROVIDER_DEM:-cdse}"
-      PROVIDER_RAD: "eo4eu"
+      PROVIDER_S2: "${PROVIDER_S2}" 
+      PROVIDER_DEM: "${PROVIDER_DEM}"
+      PROVIDER_RAD: "${PROVIDER_RAD}"
       EARTHSEARCH_STAC_URL: "${EARTHSEARCH_STAC_URL:-https://earth-search.aws.element84.com/v1}"
       EARTHSEARCH_S2_COLLECTION: "${EARTHSEARCH_S2_COLLECTION:-sentinel-2-l2a}"
       EARTHSEARCH_DEM_COLLECTION: "${EARTHSEARCH_DEM_COLLECTION:-cop-dem-glo-30}"
@@ -99,13 +99,13 @@ services:
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "eo4eu", "--force" ]
     environment:
-      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL:-https://umm-api.apps.eo4eu.eu/EO}"
+      OPENEO_EO4EU_URL: "${OPENEO_EO4EU_URL}"
       OPENEO_EO4EU_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_eo4eu_refresh_token"
-      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID:-keycloak}"
-      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID:-openeo-platform-client}"
+      OPENEO_EO4EU_PROVIDER_ID: "${OPENEO_EO4EU_PROVIDER_ID}"
+      OPENEO_EO4EU_CLIENT_ID: "${OPENEO_EO4EU_CLIENT_ID}"
       OPENEO_BOOTSTRAP_BIND_HOST: "0.0.0.0"
       OPENEO_BOOTSTRAP_BIND_PORT: "1410"
-      OPENEO_BOOTSTRAP_PUBLIC_CALLBACK: "${OPENEO_BOOTSTRAP_PUBLIC_CALLBACK:-http://localhost:1410/callback}"
+      OPENEO_BOOTSTRAP_PUBLIC_CALLBACK: "${OPENEO_BOOTSTRAP_PUBLIC_CALLBACK}"
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
       NO_PROXY: "localhost,127.0.0.1,nginx,backend,frontend,redis,job_queue,squid"
@@ -125,7 +125,7 @@ services:
     working_dir: /app
     command: [ "/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse", "--force" ]
     environment:
-      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL:-https://openeo.dataspace.copernicus.eu}"
+      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL}"
       OPENEO_CDSE_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_cdse_refresh_token"
       HTTP_PROXY: "http://squid:3128"
       HTTPS_PROXY: "http://squid:3128"
@@ -138,6 +138,30 @@ services:
     networks:
       - skynet
       - squidnet
+    restart: "no"
+
+  openeo-bootstrap-cdse-zipper:
+    image: openeo-data-service:1.0.0
+    container_name: openeo-bootstrap-cdse-zipper
+    ports:
+      - "127.0.0.1:1410:1410"
+    user: 0:0 #"${BOOTSTRAP_UID:-1000}:${BOOTSTRAP_GID:-1000}"
+    working_dir: /app
+    command: ["/opt/conda/envs/app/bin/python", "-m", "openeo_worker.bootstrap_auth", "--backend", "cdse-zipper", "--force"]
+    environment:
+      OPENEO_CDSE_URL: "${OPENEO_CDSE_URL}"
+      CDSE_ZIPPER_CLIENT_ID: "${CDSE_ZIPPER_CLIENT_ID}"
+      CDSE_ZIPPER_REFRESH_TOKEN_FILE: "/run/bootstrap-secrets/openeo_cdse_refresh_token_zipper"
+      HTTP_PROXY: "http://squid:3128"
+      HTTPS_PROXY: "http://squid:3128"
+      NO_PROXY: "localhost,127.0.0.1,nginx,backend,frontend,redis,job_queue,squid"
+    volumes:
+      - ./.secrets:/run/bootstrap-secrets
+    depends_on:
+      - squid
+    profiles: [ "bootstrap" ]
+    networks:
+      - pubnet
     restart: "no"
 
   squid:

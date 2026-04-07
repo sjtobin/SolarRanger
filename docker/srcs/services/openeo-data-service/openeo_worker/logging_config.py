@@ -13,3 +13,4 @@ def configure_logging():
         logging.getLogger("openeo").setLevel(logging.WARNING)
         logging.getLogger("urllib3").setLevel(logging.WARNING)
         logging.getLogger("matplotlib").setLevel(logging.WARNING)
+

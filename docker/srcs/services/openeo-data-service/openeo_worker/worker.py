@@ -1,34 +1,30 @@
 from __future__ import annotations
+
+import shutil
+import os
+import time
+import redis
+import logging
+
 from pathlib import Path
 from openeo_worker.logging_config import configure_logging
 from openeo_worker.schemas import JobRequest, JobResult, ArtifactRef
 from openeo_worker.db import JobDB
 from openeo_worker.processing import run_solar_potential_job
 from openeo_worker.redis_streams import ensure_group, read_one, ack, add
-import shutil
-import os
-import time
-import redis
-import logging
-# import json
+
 
 logger = logging.getLogger(__name__)
 
 WORKER_VERSION = os.getenv("WORKER_VERSION", "dev")
-
 DATA_ROOT = Path(os.getenv("DATA_ROOT", "/data"))
 DB_PATH = Path(os.getenv("DB_PATH", str(DATA_ROOT / "db" / "openeo.sqlite")))
-
 REQUEST_STREAM = os.getenv("REDIS_REQUEST_STREAM", "openeo:jobs")
 REQUEST_GROUP = os.getenv("REDIS_REQUEST_GROUP", "openeo-workers")
 CONSUMER_NAME = os.getenv("REDIS_CONSUMER_NAME", os.getenv("HOSTNAME", "worker-1"))
-
 RESULT_STREAM = os.getenv("REDIS_RESULT_STREAM", "openeo:results")
 GDPR_DELETE_STREAM = os.getenv("REDIS_GDPR_DELETE_STREAM", "gdpr:delete")
 GDPR_DELETE_GROUP = os.getenv("REDIS_GDPR_DELETE_GROUP", "gdpr-delete-workers")
-
-
-
 GDPR_CANCEL_TIMEOUT_S = int(os.getenv("GDPR_CANCEL_TIMEOUT_S", "120"))
 
 
@@ -131,54 +127,7 @@ def main():
 
     logger.info(f"Worker starting. stream={REQUEST_STREAM} group={REQUEST_GROUP} consumer={CONSUMER_NAME} data_root={DATA_ROOT}")
     
-#    last_id = "0"
     while True:
-        # --------------------------------------------------------------
-        # gdpr deletion
-        # --------------------------------------------------------------
-##        del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
-##        if del_msgs:
-##            for _stream, entries in del_msgs:
-##                for entry_id, fields in entries:
-##                    user_id = fields.get("user_id")
-##
-##                    if not user_id:
-##                        logger.warning(f"GDPR delete message {entry_id} missing user_id")
-##                        last_id = entry_id
-##                        continue
-##
-##                    delete_succeeded = False
-##
-##                    try:
-##                        active_job_ids = cancel_user_jobs(user_id, db, r)
-##                        if active_job_ids:
-##                            logger.info(
-##                                "GDPR delete cancelling active jobs user_id=%s job_ids=%s",
-##                                user_id, active_job_ids,
-##                            )
-##
-##                        wait_for_user_jobs_to_stop(active_job_ids, r)
-##
-##                        try:
-##                            shutil.rmtree(f"/data/users/{user_id}")
-##                        except FileNotFoundError:
-##                            logger.info(f"No user data directory to delete for user_id={user_id}")
-##                        except Exception as e:
-##                            # no data to delete
-##                            logger.warning(f"/data/users/{user_id}: {e}")
-##                            raise
-##                       
-##                        db.delete_jobs_for_user(user_id)
-##                        delete_succeeded = True
-##
-##                    except Exception as e:
-##                        logger.exception(f"GDPR deletion failed for user_id={user_id}: {e}")
-##
-##                    finally:
-##                        if delete_succeeded:
-##                            r.hincrby("gdpr:delete:status", entry_id, -1)
-##                        last_id = entry_id
-
         gdpr_item = read_one(r, GDPR_DELETE_STREAM, GDPR_DELETE_GROUP, CONSUMER_NAME, block_ms=100)
         if gdpr_item:
             gdpr_msg_id, gdpr_fields = gdpr_item
@@ -219,9 +168,6 @@ def main():
                     if delete_succeeded:
                         r.hincrby("gdpr:delete:status", gdpr_msg_id, -1)
                         ack(r, GDPR_DELETE_STREAM, GDPR_DELETE_GROUP, gdpr_msg_id)
-
-        # --------------------------------------------------------------
-        
 
         item = read_one(r, REQUEST_STREAM, REQUEST_GROUP, CONSUMER_NAME, block_ms=5000)
         if not item:
@@ -317,7 +263,7 @@ def main():
                          msg[:2000]
             )
 
-            # If user cancelled while job was running, keep CANCELLED state and do not overwrite to FAILED.
+            # If user cancelled while job was running, keep CANCELLED state (do not overwrite to FAILED)
             current_status = r.hget(f"job:{job_id}", "status")
             if current_status in {"CANCELLING", "CANCELLED"}:
                 logger.info(f"Job cancelled during processing job_id={job_id} msg_id={msg_id}")
@@ -339,7 +285,7 @@ def main():
             db.mark_failed(job_id, error_code="PROCESSING_ERROR", error_message=msg[:2000], result=jr.model_dump())
 
             add(r, RESULT_STREAM, {"job_id": job_id, "payload": jr.model_dump_json()})
-            # Ack request to avoid infinite retry storms; backend-manager can re-enqueue if desired.
+            # Ack request to avoid infinite retry storms; backend-manager can re-enqueue if it needs to.
             ack(r, REQUEST_STREAM, REQUEST_GROUP, msg_id)
 
 

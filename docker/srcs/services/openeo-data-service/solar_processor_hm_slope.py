@@ -47,6 +47,7 @@ class SolarDataProcessor:
         'limited': (0, 45)
     }
 
+
     def __init__(self, s2_conn: openeo.Connection, era5_conn: openeo.Connection, *, verbose: bool = False, logger: logging.Logger | None = None):
         self.s2_conn = s2_conn
         self.era5_conn = era5_conn
@@ -56,6 +57,7 @@ class SolarDataProcessor:
         # Keep initialization quiet unless explicitly requested.
         if self.verbose:
             self.logger.debug("SolarDataProcessor initialized.")
+
 
     @staticmethod
     def _utm_epsg_for_bbox_4326(bbox: Tuple[float, float, float, float]) -> str:
@@ -69,6 +71,7 @@ class SolarDataProcessor:
         zone = max(1, min(60, zone))
         epsg = (32600 + zone) if lat >= 0 else (32700 + zone)
         return f"EPSG:{epsg}"
+
 
     def _resample_spatial_compat(self, cube, *, target_crs: str, target_resolution_m: float):
         """
@@ -116,7 +119,6 @@ class SolarDataProcessor:
         return cube
 
 
-
     def _analyze_data_quality(self, arr: np.ndarray, data_type: str) -> Dict:
         """Analyze data quality and return statistics"""
         total_pixels = arr.size
@@ -152,6 +154,7 @@ class SolarDataProcessor:
 
         return quality
 
+
     def _download_with_retry(self, result_cube, target_path: str, *, retries: int = 3, base_delay: float = 2.0, cancel_checker=None) -> None:
         """
         Download with retry for transient openEO backend errors.
@@ -172,12 +175,14 @@ class SolarDataProcessor:
                         continue
                 raise
 
+
     def _sleep_backoff(self, attempt: int, base_delay: float, cancel_checker=None) -> None:
         if cancel_checker and cancel_checker():
             raise RuntimeError("Job cancelled by user")
         time.sleep(base_delay * attempt + random.random())
         if cancel_checker and cancel_checker():
             raise RuntimeError("Job cancelled by user")
+
 
     def _openeo_call_with_retry(self, label: str, fn, *args, retries: int = 11, base_delay: float = 2.0, cancel_checker=None, **kwargs):
         """
@@ -198,11 +203,12 @@ class SolarDataProcessor:
                         continue
                 raise
             except RequestException as e:
-                # network timeouts / DNS / connection resets
+                # network timeouts / DNS issues / connection resets
                 if attempt < retries:
                     self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                     continue
                 raise
+
 
     def _http_get_with_retry(self, url: str, *, retries: int = 11, base_delay: float = 2.0, cancel_checker=None, **kwargs):
         """
@@ -220,6 +226,7 @@ class SolarDataProcessor:
                     self._sleep_backoff(attempt, base_delay, cancel_checker=cancel_checker)
                     continue
                 raise
+
 
     def get_terrain_factor_raw(
         self,
@@ -328,7 +335,7 @@ class SolarDataProcessor:
                         "north": bbox[3],
                         "crs": "EPSG:4326"
                     },
-                    bands=["DEM"],  # or ["elevation"] depending on collection
+                    bands=["DEM"],  # or ["elevation"] depending on specific collection
                     cancel_checker=cancel_checker
                 )
                 print(f"  ✓ Found DEM collection: {collection_name}")
@@ -344,7 +351,6 @@ class SolarDataProcessor:
             }
         
         # Calculate slope and aspect using openEO processes
-        # Note: OpenEO may not have built-in slope/aspect, so we'll download DEM and calculate locally
         
         result_cube = dem_cube.save_result(format="GTiff")
         
@@ -701,7 +707,7 @@ class SolarDataProcessor:
         v_sum = sv[k:, k:] - sv[:-k, k:] - sv[k:, :-k] + sv[:-k, :-k]
         w_sum = sw[k:, k:] - sw[:-k, k:] - sw[k:, :-k] + sw[:-k, :-k]
 
-        # FIX: Ensure we crop to exactly the original dimensions
+        # Ensure we crop to exactly the original dimensions
         # v_sum and w_sum are currently (H+2*pad, W+2*pad) after the integral image calc
         # We need to extract the center (H, W) region
         v_sum = v_sum[:H, :W]
@@ -711,6 +717,7 @@ class SolarDataProcessor:
         good = w_sum > 0
         out[good] = v_sum[good] / w_sum[good]
         return out
+
 
     def get_solar_radiation_grid(
         self,
@@ -726,12 +733,6 @@ class SolarDataProcessor:
         """
         Fetch solar irradiation from ERA5-Land and return average daily irradiation (kWh/m2/day).
         """
-
-        import os
-        import tempfile
-        from pathlib import Path
-        import rasterio
-        import numpy as np
 
         collection_id = "ECMWF/ERA5_LAND/HOURLY"
         band = "surface_solar_radiation_downwards_hourly"
@@ -768,7 +769,7 @@ class SolarDataProcessor:
         try:
             print("  Creating ERA5 batch job...")
             
-            # IMPORTANT: batch jobs must define an output (save_result)
+            # N.B. Batch jobs must define an output (save_result)
             result_cube = daily_kwh.save_result(format="GTiff")
             # Get the process graph
             process_graph = result_cube.flat_graph() 
@@ -880,8 +881,6 @@ class SolarDataProcessor:
                     print(f"  Unknown status: {status} (waited {waited}s)")
                 
                 time.sleep(poll_interval)
-                # sleep_s = min(10.0, float(poll_s) * (2 ** ((attempt - 1) // 2)))
-                # time.sleep(sleep_s)
                 waited += poll_interval
             
             if waited >= max_wait:
@@ -1048,8 +1047,6 @@ class SolarDataProcessor:
                 else:
                     arr = src_arr
 
-                # no need for arr[arr == src.nodata] here if we used src_nodata;
-                # but safe if you want:
                 if src_nodata is not None:
                     arr[arr == src_nodata] = np.nan
                     
@@ -1066,6 +1063,7 @@ class SolarDataProcessor:
 
         quality = self._analyze_data_quality(arr, "ERA5-Land SSRD (kWh/m2/day)")
         return arr, quality, src_transform, src_crs
+
 
     def _nan_gaussian_blur(self, arr: np.ndarray, sigma: float) -> np.ndarray:
         """
@@ -1100,6 +1098,7 @@ class SolarDataProcessor:
         good = w_blur > 1e-6
         out[good] = v_blur[good] / w_blur[good]
         return out
+
 
     def get_cloud_coverage_grid(
         self,
@@ -1383,6 +1382,7 @@ class SolarDataProcessor:
 
         return arr, quality, s2_transform, s2_crs
 
+
     def get_monthly_irradiation_kwh_m2_range(
         self,
         bbox_fetch_4326: Tuple[float, float, float, float],
@@ -1403,12 +1403,14 @@ class SolarDataProcessor:
         end = date.fromisoformat(end_date)
         if end <= start:
             raise ValueError(f"Invalid time range: {start_date} -> {end_date}")
-  
+
+
         def _next_month(d: date) -> date:
             if d.month == 12:
                 return date(d.year + 1, 1, 1)
             return date(d.year, d.month + 1, 1)
-  
+
+
         def _is_retriable(exc: Exception) -> bool:
             msg = str(exc).lower()
             transient_markers = (
@@ -1457,10 +1459,12 @@ class SolarDataProcessor:
 
         results_by_month: Dict[str, float] = {}
         last_errors: Dict[str, str] = {}
- 
+
+
         def _raise_if_cancelled() -> None:
             if cancel_checker and cancel_checker():
                 raise RuntimeError("Job cancelled by user")
+
 
         def _process_month_once(item: Dict[str, Any], attempt: int) -> tuple[str, float]:
             _raise_if_cancelled()
@@ -1640,6 +1644,7 @@ class SolarDataProcessor:
   
         return out
 
+
     def calculate_solar_potential_index(
         self,
         radiation_proxy: np.ndarray,   # kWh/m2/day from ERA5-Land
@@ -1673,9 +1678,9 @@ class SolarDataProcessor:
         
         print("  Applying multi-scale blurring...")
         
-        # ========================================
-        # ANTI-CHECKERBOARD: Multi-scale blur
-        # ========================================
+        # =============================================
+        # Multi-scale blur (prevent checkerboard effect
+        # =============================================
         
         # Layer 1: ERA5 - HEAVY blur (eliminate blockiness)
         rad_smooth = self._nan_gaussian_blur(radiation_proxy, sigma=100.0)
@@ -1769,6 +1774,7 @@ class SolarDataProcessor:
             }
         }
 
+
     def create_colormap(self):
         """Fixed colormap for solar potential"""
         colors = [
@@ -1785,6 +1791,7 @@ class SolarDataProcessor:
 
         cmap = LinearSegmentedColormap.from_list('solar_potential', colors, N=100)
         return cmap
+
 
     def generate_heatmap_png(
         self,
@@ -2047,6 +2054,7 @@ class SolarDataProcessor:
         buf.seek(0)
         return buf.read()
 
+
     def get_basemap_extent_4326(
         self,
         bbox_display_4326: Tuple[float, float, float, float],
@@ -2118,6 +2126,7 @@ class SolarDataProcessor:
             )
 
         return output_path
+
 
     def get_statistics(self, solar_potential_grid: np.ndarray) -> dict:
         """Calculate statistics (excluding NaN values)"""

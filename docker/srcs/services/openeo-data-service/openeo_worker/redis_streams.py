@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 import time
 import redis
+
 from typing import Dict, Any, Optional, Tuple
 
 
@@ -20,7 +22,6 @@ def read_one(r: redis.Redis, stream: str, group: str, consumer: str,
                         streams={stream: ">"}, count=1, block=block_ms)
     if not resp:
         return None
-    # resp = [(stream_name, [(msg_id, {field: value, ...})])]
     _stream, messages = resp[0]
     msg_id, fields = messages[0]
     return msg_id, fields
@@ -31,6 +32,6 @@ def ack(r: redis.Redis, stream: str, group: str, msg_id: str):
 
 
 def add(r: redis.Redis, stream: str, fields: Dict[str, Any]) -> str:
-    # Streams require string/bytes field values
+    # Streams require string/byte field values
     f = {k: (v if isinstance(v, (str, bytes)) else str(v)) for k, v in fields.items()}
     return r.xadd(stream, f)
