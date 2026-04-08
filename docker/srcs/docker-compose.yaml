@@ -212,23 +212,6 @@ services:
       - skynet
     restart: unless-stopped
 
-  control:
-    build: ./services/control
-    image: srcs-control:1.0.0
-    container_name: control
-    environment:
-      REDIS_SSL: "${REDIS_SSL:-true}"
-      REDIS_CA_CERT: "/app/certs/ca.crt"
-    volumes:
-      - ./certs/redis/ca.crt:/app/certs/ca.crt:ro
-    depends_on:
-      - redis
-    networks:
-      - skynet
-      - pubnet
-      - squidnet
-    restart: unless-stopped
-
   chat-bot:
     build: ./services/chat-bot
     image: srcs-chat-bot:1.0.0
