@@ -1,20 +1,210 @@
 {
   "schema_version": "1.0",
-  "user_id": "demo-user",
-  "job_id": "berlin-0001",
-  "bbox": {
-    "west": 13.30,
-    "south": 52.38,
-    "east": 13.60,
-    "north": 52.55
+  "job_id": "9d0c6a7d-759c-4bdb-b665-33870ca0e92e",
+  "status": "SUCCEEDED",
+  "artifacts": [
+    {
+      "kind": "heatmap_absolute",
+      "path": "/data/users/17ddc0e2-565a-4442-bc20-b415b0e48541/jobs/9d0c6a7d-759c-4bdb-b665-33870ca0e92e/artifacts/heatmap_absolute.png",
+      "mime": "image/png"
+    },
+    {
+      "kind": "overlay_absolute",
+      "path": "/data/users/17ddc0e2-565a-4442-bc20-b415b0e48541/jobs/9d0c6a7d-759c-4bdb-b665-33870ca0e92e/artifacts/overlay_absolute.png",
+      "mime": "image/png"
+    },
+    {
+      "kind": "heatmap_local",
+      "path": "/data/users/17ddc0e2-565a-4442-bc20-b415b0e48541/jobs/9d0c6a7d-759c-4bdb-b665-33870ca0e92e/artifacts/heatmap_local.png",
+      "mime": "image/png"
+    },
+    {
+      "kind": "overlay_local",
+      "path": "/data/users/17ddc0e2-565a-4442-bc20-b415b0e48541/jobs/9d0c6a7d-759c-4bdb-b665-33870ca0e92e/artifacts/overlay_local.png",
+      "mime": "image/png"
+    }
+  ],
+  "stats": {
+    "units": "kwh_m2_day",
+    "mean": 1.1183303594589233,
+    "max": 1.280964970588684,
+    "min": 0.9002503752708435,
+    "std": 0.09398282319307327,
+    "median": 1.1358823776245117,
+    "valid_pixels": 110,
+    "total_pixels": 30140100,
+    "coverage_percent": 0.0003649622927594799,
+    "area_distribution": {
+      "excellent_percent": 0.0,
+      "good_percent": 0.0,
+      "moderate_percent": 0.0,
+      "limited_percent": 100.0
+    },
+    "provider_diagnostics": {
+      "mean_radiation_raw_kwh_m2_day": 3.058720588684082,
+      "mean_clear_sky_pct": 79.54545593261719,
+      "effective_cloud_factor": 0.8210024833679199
+    },
+    "business": {
+      "assumptions": {
+        "gcr": 0.6,
+        "m2_per_kwp": 8.0,
+        "pr": 0.82,
+        "capex_eur_per_kwp": 800.0,
+        "electricity_rate_eur_per_kwh": 0.065,
+        "emission_factor_kg_per_kwh": 0.4,
+        "time_range": {
+          "start_date": "2024-01-01",
+          "end_date": "2024-12-31"
+        }
+      },
+      "system": {
+        "area_m2": 44000.0,
+        "system_size_kwp": 3300.0
+      },
+      "completeness": {
+        "months_expected": 12,
+        "months_success": 12,
+        "months_failed": 0,
+        "ratio": 1.0,
+        "is_partial": false
+      },
+      "monthly": [
+        {
+          "month": "2024-01",
+          "h_kwh_m2": 23.64382815361023,
+          "e_kwh": 63980.198983669274
+        },
+        {
+          "month": "2024-02",
+          "h_kwh_m2": 32.47558891773224,
+          "e_kwh": 87878.94361138344
+        },
+        {
+          "month": "2024-03",
+          "h_kwh_m2": 84.81968259811401,
+          "e_kwh": 229522.06111049652
+        },
+        {
+          "month": "2024-04",
+          "h_kwh_m2": 132.10061073303223,
+          "e_kwh": 357464.2526435852
+        },
+        {
+          "month": "2024-05",
+          "h_kwh_m2": 167.29534673690796,
+          "e_kwh": 452701.20827007294
+        },
+        {
+          "month": "2024-06",
+          "h_kwh_m2": 165.0018310546875,
+          "e_kwh": 446494.9548339844
+        },
+        {
+          "month": "2024-07",
+          "h_kwh_m2": 169.75739908218384,
+          "e_kwh": 459363.52191638947
+        },
+        {
+          "month": "2024-08",
+          "h_kwh_m2": 150.74647855758667,
+          "e_kwh": 407919.9709768295
+        },
+        {
+          "month": "2024-09",
+          "h_kwh_m2": 102.047860622406,
+          "e_kwh": 276141.51084423065
+        },
+        {
+          "month": "2024-10",
+          "h_kwh_m2": 53.817590951919556,
+          "e_kwh": 145630.40111589432
+        },
+        {
+          "month": "2024-11",
+          "h_kwh_m2": 23.280322551727295,
+          "e_kwh": 62996.55282497405
+        },
+        {
+          "month": "2024-12",
+          "h_kwh_m2": 11.958231031894684,
+          "e_kwh": 32358.97317230701
+        }
+      ],
+      "annual_observed": {
+        "h_kwh_m2": 1116.9447709918022,
+        "energy_kwh": 3022452.550303817
+      },
+      "annual_estimated_full_year": {
+        "h_kwh_m2": 1116.9447709918022,
+        "energy_kwh": 3022452.550303817,
+        "method": "scaled_by_month_coverage",
+        "scale_factor": 1.0
+      },
+      "annual": {
+        "h_kwh_m2": 1116.9447709918022,
+        "energy_kwh": 3022452.550303817,
+        "cost_eur": 2640000.0,
+        "revenue_eur": 196459.4157697481,
+        "payback_years": 13.437889905435226,
+        "co2_savings_kg": 1208981.0201215267,
+        "roi_percent": 7.441644536732883
+      }
+    }
   },
-  "product": "solar_potential",
-  "options": {
-    "basemap_zoom": 12,
-    "use_local_scale": false,
-    "fetch_concurrency": 3,
-    "provider_delay_seconds": 0.0,
-    "write_geotiff": true,
-    "verbose": false
-  }
-}
+  "metadata": {
+    "bbox_display_4326": {
+      "west": 13.356043336654523,
+      "south": 52.52092912859396,
+      "east": 13.359334245667497,
+      "north": 52.52327852964689
+    },
+    "bbox_fetch_4326": {
+      "west": 13.271484375,
+      "south": 52.48278022207822,
+      "east": 13.359375,
+      "north": 52.53627304145947
+    },
+    "time_range": {
+      "start_date": "2024-01-01",
+      "end_date": "2024-12-31"
+    },
+    "options_effective": {
+      "basemap_zoom": 12,
+      "use_local_scale": false,
+      "fetch_concurrency": 3,
+      "provider_delay_seconds": 0.0,
+      "write_geotiff": false
+    },
+    "providers": {
+      "cloud": "cdse_stac",
+      "dem": "cdse",
+      "radiation": "eo4eu"
+    },
+    "overlay_bbox_4326": {
+      "west": 13.356043336654523,
+      "south": 52.52092912859396,
+      "east": 13.359334245667497,
+      "north": 52.52327852964689
+    },
+    "legend": {
+      "colormap": "solar_potential_kwh_m2_day",
+      "units": "kwh_m2_day",
+      "absolute": {
+        "vmin": 0.0,
+        "vmax": 8.0
+      },
+      "local": {
+        "vmin": 0.9002503752708435,
+        "vmax": 1.280964970588684
+      },
+      "labels": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    }
+  },
+  "error_code": null,
+  "error_message": null
+

@@ -105,8 +105,8 @@ credentials:
 	@read -r -s USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
 	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_password
-	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_zipper_refresh_token
-	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_refresh_token
+	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_refresh_token_zipper
+	@chmod 600 ./srcs/.secrets/openeo_cdse_refresh_token_zipper
 
 
 # Shared auth/token primitives

@@ -13,17 +13,17 @@ This service is a production path entered through the `openeo_worker` package wi
 The service combines three data domains:
 
 1. Solar irradiation
-- Default provider: EO4EU openEO
+- Default provider: EO4EU openEO (PROVIDER_RAD=`eo4eu`)
 - Source: ERA5-Land hourly SSRD
 - Used for radiation / monthly irradiation estimates
 
 2. Cloud / clear-sky proxy
-- Default provider: CDSE STAC (`cdse_stac`)
+- Default provider: CDSE STAC (`PROVIDER_S2=cdse_stac`) / Zipper
 - Alternatives supported in principle: `cdse`, `earthsearch`
 - Used for cloud / clear-sky weighting
 
 3. Terrain
-- Default provider: CDSE DEM
+- Default provider: CDSE DEM (`PROVIDER_DEM=cdse`)
 - Alternative supported in code: `earthsearch`
 - Used for slope/aspect-derived terrain factor
 
@@ -112,7 +112,12 @@ Typical generated artifacts include:
   - `PROVIDER_S2`
   - `PROVIDER_DEM`
   - `PROVIDER_RAD`
-- The current production path relies on secrets for openEO/CDSE auth.
+- The current production path relies on secrets for API authorization:
+  - EO4EU refresh token
+  - CDSE openEO refresh token
+  - CDSE zipper refresh token for cdse_stac
+  - zipper username and password are for fallback only, not the primary default auth path
+
 - Bootstrap/auth setup is documented separately in `AUTH_SETUP.md` and the top-level project docs.
 
 ## Removed legacy structure

@@ -389,11 +389,11 @@ layer.
     - 4 virtual processors, 
     - 12GB of RAM, 
     - 128GB of diskspace, 
-- Modern Linux Host (e.g., Ubuntu Server 22.04)
+- Modern Linux Host (e.g., Ubuntu [Server] 22.04)
 - Up to date software packages (e.g., via `apt`): 
     - [docker.io](https://docs.docker.com/engine/install/) version >=29.2
     - make version >= 4.3
-    - curl version >= 8.5
+    - curl version >= 7.81
     - git version >= 2.4
     - N.B. docker must be installed following instructions at the
 [link](https://docs.docker.com/engine/install/) above. The remaining
@@ -410,11 +410,14 @@ git clone https://github.com/HeartThanakorn/SolarScout.git
 cd SolarScout
 ```
 
+- If setting up a virtual server a (warranty-free) shell script that may help
+users set up such a server is available at `server_setup.sh` 
+
 - a .env file with appropriate format and contents must be accessible at
 `srcs/services/.env` (see `srcs/.env.example` for details)
-- srcs/.secrets folder and files must be present after openEO refresh tokens
-have been bootstrapped, before full deployment
-- Installers must have accounts at https://dataspace.copernicus.eu/ and
+- a srcs/.secrets folder will be created during deployment (need not be
+present as a prerequisite)
+- Users installing SolarScout must have accounts at https://dataspace.copernicus.eu/ and
 https://eo4eu.eu/ in order obtain the necessary openEO API tokens during
 deployment. Account confirmation can take ~24 hours, so this should be done in
 advance of any planned deployment.
@@ -425,7 +428,7 @@ To obtain the necessary openEO API tokens, the following make commands should be
 run from a shell at the project root before full deployment. 
 
 ```bash
-make compose-bootstrap
+make compose-deploy
 ```
 
 The following constitutes a typical developer command sequence:
@@ -437,15 +440,15 @@ make compose-ps
 make compose-logs SERVICE=openeo-worker
 ```
 
-More advanced options can be found by inspecting the Makefile or entering the
-command
+More advanced options can be found by inspecting the Makefile or entering the command
 
 ```bash
 make help
 ```
 
-### Execution
+A docker-stack.yaml and corresponding make commands are under development but not yet ready for beta testing. They will be made available in due course.
 
+### Execution
 
 1. Navigate to URL of deployed project. Locally to the host, this will be [URL1](https://127.0.0.1:443) or [URL2](https://127.0.0.1:8443). If run on the local network, the relevant IP address will have to be obtained on the computer running the server, with the return value of the following shell command:
 ```bash
@@ -528,6 +531,7 @@ and paginated member lists.
 microservices.
 
 
+
 ## Project Management:
 ### Work Organization:
 Once we had decided on our project topic, we discussed modules likely to match
@@ -577,7 +581,6 @@ Mapbox, Turf (map selection)
 
 ## Database Schemata (Ivan, Joschka, Leon, Stephen):
 #### Chat Bot Service (Prisma / PostgreSQL)
-
 
 | Model / Table | Field | Type | Modifiers / Notes |
 | :--- | :--- | :--- | :--- |
