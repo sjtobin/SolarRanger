@@ -25,16 +25,16 @@ export function DeleteAccountModal() {
   const locale = useLocale();
   const router = useRouter();
   const { user, logout } = useAppStore();
-  
+
   const [isOpen, setIsOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
     if (confirmText !== 'DELETE') return;
-    
+
     setIsDeleting(true);
-    
+
     try {
       const { userService } = await import('@/services/userService');
       const { useMapStore } = await import('@/stores/useMapStore');
@@ -46,7 +46,7 @@ export function DeleteAccountModal() {
         try {
           await fetch(`/api/jobs/${currentJobId}`, { method: 'DELETE' });
         } catch (err) {
-          console.error('Failed to cancel job during account deletion:', err);
+          toast.error('Failed to cancel active jobs. Please try again.');
         }
       }
 
@@ -61,7 +61,6 @@ export function DeleteAccountModal() {
       // 4. Redirect
       router.replace(`/${locale || 'en'}/auth/login`);
     } catch (error: any) {
-      console.error('Delete account error:', error);
       toast.error(error.message || t('privacy.deleteAccountError') || 'Failed to delete account');
       setIsDeleting(false);
     }
@@ -73,7 +72,7 @@ export function DeleteAccountModal() {
       <div className="relative overflow-hidden rounded-xl bg-surface-dark border border-red-500/30 shadow-lg transition-all hover:border-red-500/50 hover:shadow-red-500/5">
         {/* Subtle red shine */}
         <div className="absolute top-0 right-0 w-[400px] h-full bg-gradient-to-l from-red-500/5 to-transparent pointer-events-none" />
-        
+
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 p-8">
           <div className="flex max-w-xl flex-1 flex-col gap-3">
             <h4 className="text-red-500 text-xl font-bold flex items-center gap-2">
@@ -109,7 +108,7 @@ export function DeleteAccountModal() {
               {t('privacy.deleteAccountWarning')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          
+
           <div className="py-4">
             <Label htmlFor="confirmDelete" className="text-foreground font-medium">
               {t('privacy.typeDelete')}

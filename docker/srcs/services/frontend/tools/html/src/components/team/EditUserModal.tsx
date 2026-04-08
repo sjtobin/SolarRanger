@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { TeamMember, UserRole } from '@/types/team';
+import { toast } from 'sonner';
 
 interface EditUserModalProps {
   user: TeamMember | null;
@@ -43,13 +44,20 @@ export function EditUserModal({ user, isOpen, onClose, onSave }: EditUserModalPr
 
   const handleSave = async () => {
     if (!user) return;
-    
+
     setIsLoading(true);
     try {
       await onSave(user.id, { fullName, role });
       onClose();
-    } catch (error) {
-      console.error('Failed to update user:', error);
+    } catch (error: any) {
+      const rawMessage = error?.message || 'Failed to update user';
+      const isSelfRoleChangeError = /admin can not change its own role/i.test(rawMessage);
+
+      toast.error(
+        isSelfRoleChangeError
+          ? 'You cannot change your own admin role.'
+          : rawMessage
+      );
     } finally {
       setIsLoading(false);
     }
