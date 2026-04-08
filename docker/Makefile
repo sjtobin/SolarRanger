@@ -78,8 +78,12 @@ deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if
 	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: compose-deploy
-compose-deploy: credentials check-env certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
+compose-deploy: credentials check-env set-base-url certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
 	@echo "Compose-deploy complete."
+
+.PHONY: set-base-url
+set-base-url:
+	@bash $(SCRIPTS_DIR)/update_base_url.sh
 
 .PHONY: build
 build:
@@ -101,8 +105,8 @@ credentials:
 	@read -r -s USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
 	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_password
-	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_zipper_refresh_token
-	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_refresh_token
+	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_refresh_token_zipper
+	@chmod 600 ./srcs/.secrets/openeo_cdse_refresh_token_zipper
 
 
 # Shared auth/token primitives
