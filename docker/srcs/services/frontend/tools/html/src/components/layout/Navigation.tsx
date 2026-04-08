@@ -51,7 +51,7 @@ export default function Navigation() {
 
     // Global heartbeat to keep the user online (updates lastSeen every 10s)
     const heartbeatParams = setInterval(() => {
-      checkAuth();
+      checkAuth(true);
     }, 10_000);
 
     return () => clearInterval(heartbeatParams);
