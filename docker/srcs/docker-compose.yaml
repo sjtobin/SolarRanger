@@ -178,7 +178,6 @@ services:
       https_proxy: "http://squid:3128"
       no_proxy: "localhost,127.0.0.1,backend,chatbot-db,redis,nginx,squid"
     networks:
-      - skynet
       - squidnet
       - pubnet
     dns: ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
