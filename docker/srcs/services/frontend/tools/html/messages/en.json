@@ -223,7 +223,8 @@
       "role": "Role",
       "cancel": "Cancel",
       "saveChanges": "Save Changes",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "updateUserError": "Failed to update user"
     },
     "inviteModal": {
       "inviteDescription": "Send an invitation to join your team. They will receive an email with instructions.",

@@ -136,8 +136,14 @@ export function TeamPageClient() {
 
   // Handle Edit User
   const handleEditUser = async (userId: string, data: { fullName: string; role: UserRole }) => {
-    await teamService.updateUser(userId, data);
-    await refreshData();
+    try {
+      await teamService.updateUser(userId, data);
+      await refreshData();
+      toast.success(t('editUser.saveChanges') || 'Changes saved successfully');
+    } catch (error: any) {
+      console.error('Failed to update user:', error);
+      toast.error(error.message || t('editUser.updateUserError'));
+    }
   };
 
   // Handle Delete User
