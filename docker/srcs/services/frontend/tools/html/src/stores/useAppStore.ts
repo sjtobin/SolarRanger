@@ -20,7 +20,7 @@ interface AppState {
   login: (data: LoginRequest) => Promise<any>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
-  checkAuth: () => Promise<void>;
+  checkAuth: (silent?: boolean) => Promise<void>;
   resetStore: () => void;
 }
 
@@ -40,15 +40,15 @@ export const useAppStore = create<AppState>((set) => ({
   toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
   setChatOpen: (isChatOpen) => set({ isChatOpen }),
 
-  checkAuth: async () => {
-    set({ isLoading: true });
+  checkAuth: async (silent = false) => {
+    if (!silent) set({ isLoading: true });
     try {
       const user = await authService.getMe();
       set({ user, isAuthenticated: true, error: null });
     } catch {
       set({ user: null, isAuthenticated: false, error: null });
     } finally {
-      set({ isLoading: false });
+      if (!silent) set({ isLoading: false });
     }
   },
 
