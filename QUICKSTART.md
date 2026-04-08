@@ -1,6 +1,6 @@
 ## Quickstart (Docker)
 
-### 1) Prerequisites (see README.md
+### 1) Prerequisites (see README.md for more detail)
 - Docker installed (`docker` + `docker compose` commands available)
 - `docker/srcs/.env` created and configured (see `docker/srcs/.env.example`)
 
