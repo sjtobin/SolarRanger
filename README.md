@@ -212,6 +212,8 @@ development, with multi-day outages and thoroughgoing rewrites of the API
 structure taking place during development (openEO server load variation can
 still affect the speed / probability of of job completion/success)
 
+*Total Major Module Points Targeted: 14*
+
 
 ### MINOR MODULES
 
@@ -371,6 +373,9 @@ a smooth UX.
   - While it improves usability significantly, it operates on a standard UX
 layer.
 
+*Total Minor Module Points Targeted: 8*
+
+*Total Points Targeted: 22*
 
 
 ## Instructions
