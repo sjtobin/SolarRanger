@@ -31,7 +31,8 @@ TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid accoun
 
 .PHONY: help
 help:
-	@echo "SolarScout Operations"
+	@echo ""
+	@echo "SOLARSCOUT MAKE COMMANDS"
 	@echo ""
 	@echo "Parameters:"
 	@echo "  SERVICE=name           Target service for logs/restart (default: $(SERVICE))"
@@ -47,55 +48,28 @@ help:
 	@echo "  make certs-if-missing             Generate missing TLS certs"
 	@echo "  make certs-all                    Regenerate all service certs"
 	@echo "  make init                         Initialize Docker swarm if needed"
-	@echo "  make ensure-stack-networks        Create required overlay networks"
 	@echo "  make credentials                  Create credentials for cdse token refresh"
 	@echo ""
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
 	@echo "  make bootstrap-if-missing         Run token bootstraps only when absent"
-	@echo "  make bootstrap                    Run all bootstrap services"
-	@echo "  make bootstrap-eo4eu              Interactive EO4EU bootstrap"
-	@echo "  make bootstrap-cdse               Interactive CDSE bootstrap"
-	@echo "  make bootstrap-cdse-zipper        Interactive CDSE zipper bootstrap"
 	@echo "  make compose-bootstrap            Run all compose bootstrap services"
 	@echo "  make compose-bootstrap-eo4eu      EO4EU bootstrap via compose profile"
 	@echo "  make compose-bootstrap-cdse       CDSE bootstrap via compose profile"
 	@echo "  make compose-bootstrap-cdse-zipper CDSE zipper bootstrap via compose profile"
-	@echo "  make secrets                      Upsert all swarm secrets from local files"
-	@echo "  make secrets-eo4eu                Upsert EO4EU swarm secret only"
-	@echo "  make secrets-cdse                 Upsert CDSE swarm secret only"
-	@echo "  make secrets-cdse-zipper          Upsert CDSE zipper refresh-token secret only"
 	@echo ""
 	@echo "Compose (single-host):"
-	@echo "  make compose-up                   Start compose services with $(COMPOSE_WORKERS) openeo-worker replicas"
+	@echo "  make compose-up                   Start compose services with $(COMPOSE_WORKERS)openeo-worker replicas"
 	@echo "  make compose-down                 Stop compose services and remove orphans (keep volumes)"
 	@echo "  make compose-down-volumes         Stop compose services, remove orphans, and remove volumes"
 	@echo "  make compose-ps                   Show compose services"
 	@echo "  make compose-logs SERVICE=name    Follow compose logs for one service"
 	@echo "  make compose-restart SERVICE=name Restart one compose service"
-	@echo "  make compose-to-stack-switch      Stop compose and deploy stack (no rebuild)"
-	@echo ""
-	@echo "Swarm / Stack:"
-	@echo "  make deploy                       Full deploy (checks env, builds, bootstraps missing tokens, upserts secrets, deploys stack)"
-	@echo "  make swarm-deploy                 Deploy the stack using $(STACK_FILE)"
-	@echo "  make stack-up                     Check env, init swarm, ensure networks, build-fast, upsert secrets, deploy"
-	@echo "  make stack-down                   Remove stack and stack-owned networks"
-	@echo "  make stack-ps                     Show stack services"
-	@echo "  make stack-logs SERVICE=name      Follow stack service logs"
-	@echo "  make stack-restart SERVICE=name   Force restart one stack service"
-	@echo "  make stack-to-compose-switch      Remove stack and start compose (no rebuild)"
-	@echo ""
-	@echo "Diagnostics & Audit:"
-	@echo "  make health                       Stack, container, and endpoint checks"
-	@echo "  make health JOB_ID=id             Include /api/jobs/<id> checks"
-	@echo "  make audit                        Compose vs stack parity audit"
 	@echo ""
 	@echo "Cleanup & Reset:"
 	@echo "  make reset                        Stop running services and remove local tokens/secrets"
-	@echo "  make nuke                         Remove compose+stack resources, secrets, and volumes"
+	@echo "  make nuke                         Remove compose[+stack] resources, secrets, and volumes"
 	@echo ""
-	@echo "Compatibility aliases:"
-	@echo "  make up|down|ps|logs|restart      Alias to stack-up|stack-down|stack-ps|stack-logs|stack-restart"
 
 
 # SETUP COMMANDS
@@ -105,7 +79,7 @@ deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if
 
 .PHONY: compose-deploy
 compose-deploy: credentials check-env certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
-	@echo "Deploy complete: $(STACK_NAME)"
+	@echo "Compose-deploy complete."
 
 .PHONY: build
 build:
