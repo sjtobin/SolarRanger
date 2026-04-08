@@ -44,11 +44,6 @@ workflow planning
 - Available in English, French and German
 
 ### MAJOR MODULES
-#### Major Module
-- Why you chose this module.
-- What technical challenges it addresses.
-- How it adds value to your project.
-- Why it deserves Major module status (2 points).
 
 #### Frontend & Backend Framework (major: 2 points) -- Stephen
 - Why chosen?
@@ -149,7 +144,7 @@ role-based UI logic.
 administrative actions, it represents a key architectural feature of the
 application.
 
-#### Advanced Analytics Dashboard (major: 2 points) - Thanakorn
+#### Advanced Analytics Dashboard (major: 2 points) -- Thanakorn
 - Why chosen?
   - To provide a professional-grade decision-support interface that transforms
 complex OpenEO satellite data into actionable financial and environmental
@@ -172,7 +167,7 @@ cancellation.
 integration of state management (Zustand), real-time API orchestration, and
 advanced data visualization libraries.
 
-#### RAG System (major: 2 points)
+#### RAG System (major: 2 points) -- Ivan
 - Why chosen?
   - To provide a context-aware conversational AI that answers user queries
 based on a curated knowledge base using LlamaIndex and a Pinecone vector
@@ -192,7 +187,7 @@ specific context is found in the vector store.
 Pinecone, and Prisma for relational data. Managing dynamic embeddings alongside
 asynchronous streaming requires substantial architectural depth.
 
-#### Solar (openEO) Data Processing Engine (major: 2 points)
+#### Solar (openEO) Data Processing Engine (major: 2 points) -- Stephen
 - Why chosen?
   - Conceptually, it is the central component of data acquisition and analysis
 for the entire project. This module requests, obtains and analyzes the data,
@@ -218,11 +213,7 @@ structure taking place during development (openEO server load variation can
 still affect the speed / probability of of job completion/success)
 
 
-#### Minor Modules Template
-- Why you chose this module.
-- What technical challenges it addresses.
-- How it adds value to your project.
-- Why it deserves Minor module status (1 point).
+### MINOR MODULES
 
 #### Remote Authentication with OAuth 2.0 (minor: 1 point) -- Joschka
 - Why chosen?
@@ -696,7 +687,6 @@ ChatGPT and Claude Code were used for...
 - debugging
 - drafting code fixes and documentation 
 - drafting resolutions for complex merge-conflicts 
-- N.B. All suggestions were reviewed and tested before being committed to the
-repo's master branch 
+- N.B. All suggestions were reviewed and tested before being committed to the repo's master branch 
 
 
