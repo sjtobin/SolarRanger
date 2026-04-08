@@ -223,7 +223,8 @@
       "role": "Rolle",
       "cancel": "Abbrechen",
       "saveChanges": "Änderungen speichern",
-      "saving": "Speichern..."
+      "saving": "Speichern...",
+      "updateUserError": "Benutzer konnte nicht aktualisiert werden"
     },
     "inviteModal": {
       "inviteDescription": "Senden Sie eine Einladung an ein Teammitglied. Die Person erhält eine E-Mail mit weiteren Anweisungen.",

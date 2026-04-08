@@ -223,7 +223,8 @@
       "role": "Rôle",
       "cancel": "Annuler",
       "saveChanges": "Enregistrer les modifications",
-      "saving": "Enregistrement..."
+      "saving": "Enregistrement...",
+      "updateUserError": "Échec de la mise à jour de l'utilisateur"
     },
     "inviteModal": {
       "inviteDescription": "Envoyez une invitation pour rejoindre votre équipe. La personne recevra un e-mail avec des instructions.",
