@@ -58,7 +58,6 @@ export function RegisterForm() {
       toast.success('Registration successful! Please log in.');
       router.push(`/${locale}/auth/login`);
     } catch (error) {
-      console.error(error);
       const message = error instanceof Error ? error.message : 'Registration failed';
       toast.error(message);
     } finally {
@@ -93,7 +92,7 @@ export function RegisterForm() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        
+
         <div className="flex flex-col gap-2">
             <Label htmlFor="fullName" className="text-sm font-medium text-foreground">
                 {t('fullName')}

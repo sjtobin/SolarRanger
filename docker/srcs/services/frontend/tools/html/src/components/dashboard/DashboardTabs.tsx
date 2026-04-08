@@ -13,6 +13,7 @@ import { assessmentService } from '@/services/apiAssessmentService';
 import { reverseGeocode } from '@/services/geocodingService';
 import { generatePDF, generateCSV, ExportData } from '@/services/exportService';
 import { useMapStore } from '@/stores/useMapStore';
+import { toast } from 'sonner';
 
 const SolarChart = dynamic(
   () => import('./SolarChart').then((mod) => mod.SolarChart),
@@ -36,7 +37,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   const router = useRouter();
   const assessmentId = searchParams?.get('id') ?? null;
   const { resetStore, setJobStats, selectedPolygon, overlayUrls, overlayBBox, legend } = useMapStore();
-  
+
   const [selectedMonths, setSelectedMonths] = useState<number[]>(Array.from({ length: 12 }, (_, i) => i + 1));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!assessmentId);
@@ -84,10 +85,10 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
       params.set('lat', lat.toString());
       params.set('lng', lng.toString());
       params.set('area', areaHectares.toString());
-      
+
       router.push(`/${locale}/dashboard?${params.toString()}`);
     } catch (error) {
-      console.error('Failed to save assessment:', error);
+      toast.error('Failed to save assessment. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -128,9 +129,9 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   };
 
   const toggleMonth = (month: number) => {
-    setSelectedMonths(prev => 
-      prev.includes(month) 
-        ? prev.filter(m => m !== month) 
+    setSelectedMonths(prev =>
+      prev.includes(month)
+        ? prev.filter(m => m !== month)
         : [...prev, month].sort((a, b) => a - b)
     );
   };
@@ -152,7 +153,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   });
 
   const filteredTotalEnergy = filteredMonthlyData.reduce((sum, m) => sum + m.energy, 0);
-  
+
   // Recalculate financial based on ratio of energy (simplified but effective for UI filtering)
   const energyRatio = data.solar.totalAnnualEnergy > 0 ? filteredTotalEnergy / data.solar.totalAnnualEnergy : 0;
   const filteredRevenue = Math.round(data.financial.annualRevenue * energyRatio);
@@ -164,7 +165,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
   const filteredRoi = data.financial.investmentCost > 0
     ? parseFloat(((filteredRevenue / data.financial.investmentCost) * 100).toFixed(1))
     : 0;
-  
+
   const filteredFinancialData = {
     ...data.financial,
     annualRevenue: filteredRevenue,
@@ -219,9 +220,9 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
 
           {/* Month Filter Dropdown */}
           <div className="relative w-full sm:w-auto">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className={`w-full sm:w-auto bg-white hover:bg-gray-50 shadow-sm dark:bg-muted dark:hover:bg-muted/80 ${selectedMonths.length < 12 ? 'border-primary text-primary' : ''}`}
               onClick={() => {
                 setShowFilterMenu(!showFilterMenu);
@@ -249,8 +250,8 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
                         key={name}
                         onClick={() => toggleMonth(monthNum)}
                         className={`px-1 py-1.5 rounded text-[10px] font-bold transition-all border ${
-                          isSelected 
-                            ? 'bg-primary/10 text-primary border-primary/20 shadow-inner' 
+                          isSelected
+                            ? 'bg-primary/10 text-primary border-primary/20 shadow-inner'
                             : 'bg-muted/5 text-muted-foreground border-transparent hover:bg-muted/20'
                         }`}
                       >
@@ -268,9 +269,9 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
 
           {/* Export Dropdown */}
           <div className="relative col-span-2 sm:col-span-1 w-full sm:w-auto">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="w-full sm:w-auto bg-white hover:bg-gray-50 shadow-sm dark:bg-muted dark:hover:bg-muted/80"
               onClick={() => {
                 setShowExportMenu(!showExportMenu);
@@ -314,7 +315,7 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
           data={filteredFinancialData}
           totalEnergy={filteredTotalEnergy}
         />
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-6">
           {/* Solar Potential Chart - Full Width */}
           <Card className="col-span-1 md:col-span-2 lg:col-span-3 py-3 gap-1 w-full" ref={chartRef}>
