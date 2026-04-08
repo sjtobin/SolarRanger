@@ -15,6 +15,7 @@ router = APIRouter(prefix="/api/v1/team", tags=["team"])
 
 ONLINE_THRESHOLD = timedelta(minutes=2)
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
+BASE_URL = os.getenv("BASE_URL")
 
 # GET TEAM MEMBERS
 
@@ -55,7 +56,7 @@ def create_invite(invite_in: InviteCreate, db: Session = Depends(get_db)):
 	        details={"field": "email"}
 		)
 
-    invite_msg = f"Hello, you are invited to register on SolarScout."
+    invite_msg = f"Hello, you are invited to register on SolarScout: {BASE_URL}."
 
     resend.api_key = RESEND_API_KEY
 
