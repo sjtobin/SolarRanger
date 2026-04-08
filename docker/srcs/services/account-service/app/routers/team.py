@@ -8,11 +8,13 @@ from app.database import get_db
 from app.schemas import UserResponse, InviteCreate, InviteResponse, DeleteAccountRequest
 from app.utils import get_current_user
 from app.models import User, Invite
-
+import resend
+import os
 
 router = APIRouter(prefix="/api/v1/team", tags=["team"])
 
 ONLINE_THRESHOLD = timedelta(minutes=2)
+RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
 # GET TEAM MEMBERS
 
@@ -52,7 +54,17 @@ def create_invite(invite_in: InviteCreate, db: Session = Depends(get_db)):
 	        AppError.INVITE_EMAIL_EXISTS,
 	        details={"field": "email"}
 		)
-    
+
+    invite_msg = f"Hello, you are invited to register on SolarScout."
+
+    resend.api_key = RESEND_API_KEY
+
+    res = resend.Emails.send({
+        "from": "noreply@crisppackettriangle.de",
+        "to": invite_in.email,
+        "subject": "SolarScout Invitation",
+        "html": f"<p>{invite_msg}</p>"
+    })
     return invite
 
 @router.get("/invitations", response_model=List[InviteResponse])
