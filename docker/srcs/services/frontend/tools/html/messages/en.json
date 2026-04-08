@@ -387,7 +387,7 @@
       "governingLaw": "Governing Law",
       "governingLawText": "These terms shall be governed by and construed in accordance with the laws of the Federal Republic of Germany. Any disputes arising from these terms shall be subject to the exclusive jurisdiction of the courts in Berlin, Germany. If any provision of these terms is found to be unenforceable, the remaining provisions shall continue in full force and effect.",
       "contact": "Contact",
-      "contactText": "If you have any questions about these Terms of Service, please contact us at legal@solarscout.io."
+      "contactText": "If you have any questions about these Terms of Service, please contact us at solarscout3000@gmail.com."
     },
     "privacy": {
       "dataCollected": "Data We Collect",
@@ -419,7 +419,7 @@
       "security": "Data Security",
       "securityText": "We implement industry-standard security measures to protect your data, including encrypted data transmission (TLS/HTTPS), secure password hashing (bcrypt), optional two-factor authentication (TOTP), and regular security assessments. Access to personal data is restricted to authorized personnel only.",
       "contact": "Contact",
-      "contactText": "For any privacy-related questions or to exercise your GDPR rights, please contact our Data Protection Officer at privacy@solarscout.io."
+      "contactText": "For any privacy-related questions or to exercise your GDPR rights, please contact our Data Protection Officer at solarscout3000@gmail.com."
     }
   },
   "cookieConsent": {
