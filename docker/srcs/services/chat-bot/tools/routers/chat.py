@@ -51,24 +51,32 @@ class IngestResponse(BaseModel):
 
 def _gdpr_delete_poller():
     last_id = "0"
+    # Create a dedicated event loop for this background thread
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    
     while True:
-        del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
-        if not del_msgs:
-            pass
-        else:
+        try:
+            del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
+            if not del_msgs:
+                continue
+                
             for _stream, entries in del_msgs:
                 for entry_id, fields in entries:
                     user_id = fields.get("user_id")
-                    # deletion logic
-                    try:
-                        asyncio.run(chat_history_service.delete_user_sessions(user_id))
-                        r.hincrby("gdpr:delete:status", entry_id, -1)
-                        # delete chat history
-                        logger.info("DELETE /api/chat/history/user/%s", user_id)
-                    except Exception as e:
-                        logger.error("Error deleting chat history for user %s: %s", user_id, e)
-                    finally:
-                        last_id = entry_id
+                    if user_id:
+                        try:
+                            # Run the deletion in our dedicated loop
+                            loop.run_until_complete(chat_history_service.delete_user_sessions(user_id))
+                            r.hincrby("gdpr:delete:status", entry_id, -1)
+                            logger.info("GDPR: Deleted chat history for user %s", user_id)
+                        except Exception as e:
+                            logger.error("Error deleting chat history for user %s: %s", user_id, e)
+                    last_id = entry_id
+        except Exception as e:
+            logger.error("Error in GDPR poller loop: %s", e)
+            import time
+            time.sleep(5) # Prevent tight error loop
 
 
 @router.on_event("startup")

@@ -11,6 +11,7 @@ import { QRCodeDisplay } from './QRCodeDisplay';
 import * as OTPAuth from 'otpauth';
 import { twoFactor, TwoFactorSecret, BackupCodes } from '@/lib/twoFactor';
 import { useAppStore } from '@/stores/useAppStore';
+import { toast } from 'sonner';
 
 type Step = 'setup' | 'success';
 
@@ -84,7 +85,7 @@ export function TwoFactorSetup() {
       setCopiedCodes(true);
       setTimeout(() => setCopiedCodes(false), 2000);
     } catch {
-      console.error('Failed to copy');
+      toast.error('Failed to copy key. Please try copying manually.');
     }
   };
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 interface QRCodeDisplayProps {
   qrCodeUrl: string;
@@ -20,7 +21,7 @@ export function QRCodeDisplay({ qrCodeUrl, manualEntryKey }: QRCodeDisplayProps)
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      console.error('Failed to copy');
+      toast.error('Failed to copy key. Please try copying manually.');
     }
   };
 

@@ -11,5 +11,4 @@ pillow
 python-multipart
 requests
 redis[hiredis]==5.0.8
-#passlib works like this with bcrypt version
-
+resend==2.26.0

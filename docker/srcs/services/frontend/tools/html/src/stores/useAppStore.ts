@@ -20,7 +20,7 @@ interface AppState {
   login: (data: LoginRequest) => Promise<any>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
-  checkAuth: () => Promise<void>;
+  checkAuth: (silent?: boolean) => Promise<void>;
   resetStore: () => void;
 }
 
@@ -40,15 +40,15 @@ export const useAppStore = create<AppState>((set) => ({
   toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
   setChatOpen: (isChatOpen) => set({ isChatOpen }),
 
-  checkAuth: async () => {
-    set({ isLoading: true });
+  checkAuth: async (silent = false) => {
+    if (!silent) set({ isLoading: true });
     try {
       const user = await authService.getMe();
       set({ user, isAuthenticated: true, error: null });
     } catch {
       set({ user: null, isAuthenticated: false, error: null });
     } finally {
-      set({ isLoading: false });
+      if (!silent) set({ isLoading: false });
     }
   },
 
@@ -57,9 +57,13 @@ export const useAppStore = create<AppState>((set) => ({
     try {
       const response = await authService.login(data);
       if ('require2fa' in response) {
-        set({ isLoading: false }); // 2FA required, stop loading but don't set user yet
+        set({ isLoading: false }); 
         return response;
       }
+
+      // Successful login - clear any stale state from previous users
+      useAppStore.getState().resetStore();
+
       set({ user: response, isAuthenticated: true, isLoading: false, error: null });
       return response;
     } catch (err) {
@@ -88,17 +92,24 @@ export const useAppStore = create<AppState>((set) => ({
     } catch (e) {
       console.error('Logout error', e);
     } finally {
-      set({ user: null, isAuthenticated: false, isLoading: false, error: null });
+      useAppStore.getState().resetStore();
     }
   },
 
-  resetStore: () => set({
-    user: null,
-    isAuthenticated: false,
-    isLoading: false,
-    error: null,
-    sidebarOpen: true,
-    isChatOpen: false,
-  }),
+  resetStore: () => {
+    // 1. Reset App state
+    set({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      error: null,
+      sidebarOpen: true,
+      isChatOpen: false,
+    });
+
+    // 2. Trigger other stores' reset (dynamic imports to avoid circular deps)
+    import('./useMapStore').then(m => m.useMapStore.getState().resetStore()).catch(() => {});
+    import('./useChatStore').then(m => m.useChatStore.getState().clearHistory()).catch(() => {});
+  },
 }));
 

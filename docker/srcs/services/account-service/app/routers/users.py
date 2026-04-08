@@ -60,6 +60,8 @@ ALLOWED_MIME_TYPES = {
 	"image/webp": "webp",
 }
 
+base_url = os.getenv("BASE_URL")
+
 @router.post("/me/avatar")
 def upload_avatar(
 	request: Request,
@@ -84,7 +86,7 @@ def upload_avatar(
 	with file_path.open("wb") as buffer:
 		shutil.copyfileobj(avatar.file, buffer)
 
-	avatar_url = f"{request.base_url}media/avatars/{filename}"
+	avatar_url = f"{base_url}media/avatars/{filename}"
 
 	if current_user.avatarUrl:
 		try:

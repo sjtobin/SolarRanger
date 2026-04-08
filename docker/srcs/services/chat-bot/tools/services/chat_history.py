@@ -82,9 +82,9 @@ class ChatHistoryService:
             where={
                 'session_id': session.id
             },
-            order={
-                'created_at': 'asc'
-            }
+            order_by=[
+                {'created_at': 'asc'}
+            ]
         )
 
     @staticmethod

@@ -23,7 +23,7 @@ export function TeamPageClient() {
   const router = useRouter();
   const locale = useLocale();
   const { user, isAuthenticated } = useAppStore();
-  
+
   // State
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [stats, setStats] = useState<TeamStatsType>({ totalMembers: 0, onlineNow: 0, pendingInvites: 0 });
@@ -33,7 +33,7 @@ export function TeamPageClient() {
   const [statusFilter, setStatusFilter] = useState<OnlineStatus | 'all'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
-  
+
   // Edit/Delete modal state
   const [editingUser, setEditingUser] = useState<TeamMember | null>(null);
   const [deletingUser, setDeletingUser] = useState<TeamMember | null>(null);
@@ -136,6 +136,12 @@ export function TeamPageClient() {
 
   // Handle Edit User
   const handleEditUser = async (userId: string, data: { fullName: string; role: UserRole }) => {
+    // Mirror backend rule client-side to avoid avoidable 400 requests.
+    if (user?.id === userId && data.role !== 'admin') {
+      toast.error('You cannot change your own admin role.');
+      return;
+    }
+
     await teamService.updateUser(userId, data);
     await refreshData();
   };

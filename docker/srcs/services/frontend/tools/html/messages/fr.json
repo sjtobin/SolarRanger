@@ -387,7 +387,7 @@
       "governingLaw": "Droit applicable",
       "governingLawText": "Ces conditions sont régies par et interprétées conformément aux lois de la République fédérale d'Allemagne. Tout litige découlant de ces conditions sera soumis à la juridiction exclusive des tribunaux de Berlin, Allemagne. Si une disposition de ces conditions est jugée inapplicable, les dispositions restantes resteront pleinement en vigueur.",
       "contact": "Contact",
-      "contactText": "Si vous avez des questions sur ces Conditions d'utilisation, veuillez nous contacter à legal@solarscout.io."
+      "contactText": "Si vous avez des questions sur ces Conditions d'utilisation, veuillez nous contacter à solarscout3000@gmail.com."
     },
     "privacy": {
       "dataCollected": "Données que nous collectons",
@@ -419,7 +419,7 @@
       "security": "Sécurité des données",
       "securityText": "Nous mettons en œuvre des mesures de sécurité conformes aux normes de l'industrie pour protéger vos données, notamment la transmission de données chiffrée (TLS/HTTPS), le hachage sécurisé des mots de passe (bcrypt), l'authentification à deux facteurs optionnelle (TOTP) et des évaluations de sécurité régulières. L'accès aux données personnelles est limité au personnel autorisé uniquement.",
       "contact": "Contact",
-      "contactText": "Pour toute question relative à la confidentialité ou pour exercer vos droits RGPD, veuillez contacter notre Délégué à la Protection des Données à privacy@solarscout.io."
+      "contactText": "Pour toute question relative à la confidentialité ou pour exercer vos droits RGPD, veuillez contacter notre Délégué à la Protection des Données à solarscout3000@gmail.com."
     }
   },
   "cookieConsent": {

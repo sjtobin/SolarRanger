@@ -43,7 +43,6 @@ function ProfileForm() {
       setUser(updatedUser);
       toast.success(t('profile.saveSuccess') || 'Profile updated!');
     } catch (error) {
-      console.error('Profile update error:', error);
       toast.error(t('profile.saveError') || 'Failed to update profile');
     } finally {
       setIsSaving(false);
@@ -70,7 +69,6 @@ function ProfileForm() {
       }
       toast.success(t('profile.avatarSuccess') || 'Avatar updated!');
     } catch (error) {
-      console.error('Avatar upload error:', error);
       toast.error(t('profile.avatarError') || 'Failed to upload avatar');
       setAvatarPreview(null); // Revert preview on error
     } finally {
@@ -88,7 +86,6 @@ function ProfileForm() {
       setAvatarPreview(null);
       toast.success(t('profile.avatarRemoved') || 'Avatar removed');
     } catch (error) {
-      console.error('Avatar remove error:', error);
       toast.error(t('profile.avatarRemoveError') || 'Failed to remove avatar');
     } finally {
       setIsRemovingAvatar(false);
