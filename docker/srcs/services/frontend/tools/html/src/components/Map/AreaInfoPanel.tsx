@@ -191,7 +191,7 @@ export function AreaInfoPanel() {
   const centerLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
 
   return (
-    <Card className="absolute bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-72 bg-background/90 backdrop-blur p-3 md:p-4 rounded-lg border border-border shadow-lg z-10 transition-all">
+    <Card className="absolute bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-[22rem] bg-background/90 backdrop-blur p-3 md:p-4 rounded-lg border border-border shadow-lg z-10 transition-all">
       {/* Header */}
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
@@ -264,7 +264,7 @@ export function AreaInfoPanel() {
         </div>
 
         {/* Analyze Button */}
-        <div className="flex gap-2 mt-1">
+        <div className="flex flex-col sm:flex-row gap-2 mt-1">
           <Button
             className="flex-1"
             variant="default"
@@ -272,8 +272,8 @@ export function AreaInfoPanel() {
             onClick={() => runAnalysis(false)}
             disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
           >
-            <Activity className="mr-2 h-4 w-4" />
-            {jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? tCommon('analyzing') : tCommon('analyze')}
+            <Activity className="mr-2 h-4 w-4 shrink-0" />
+            <span className="truncate">{jobStatus === 'QUEUED' || jobStatus === 'RUNNING' ? tCommon('analyzing') : tCommon('analyze')}</span>
           </Button>
           <Button
             className="flex-1"
@@ -282,8 +282,8 @@ export function AreaInfoPanel() {
             onClick={() => runAnalysis(true)}
             disabled={jobStatus === 'QUEUED' || jobStatus === 'RUNNING'}
           >
-            <Activity className="mr-2 h-4 w-4" />
-            {tCommon('saveMode')}
+            <Activity className="mr-2 h-4 w-4 shrink-0" />
+            <span className="truncate">{tCommon('saveMode')}</span>
           </Button>
         </div>
         {(jobStatus === 'QUEUED' || jobStatus === 'RUNNING') && (

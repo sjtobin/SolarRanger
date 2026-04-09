@@ -282,7 +282,7 @@ export default function Map3D({ className, onMapLoad }: Map3DProps) {
         </div>
       )}
         {legend && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-border rounded-md px-3 py-2 text-xs text-foreground shadow">
+            <div className="absolute top-32 md:top-4 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-border rounded-md px-3 py-2 text-xs text-foreground shadow">
             <div className="font-semibold mb-1">Legend</div>
             <div className="text-muted-foreground">Units: {legend.units}</div>
             <div className="mt-2 flex gap-2">
