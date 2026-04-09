@@ -2,8 +2,6 @@ FROM nginx:alpine
 
 COPY ./conf/nginx.conf /etc/nginx/nginx.conf
 
-#COPY ./public/* /usr/share/nginx/html
-
 EXPOSE 443
 
 # Container healthcheck: probe local HTTPS endpoint (self-signed cert in stack)
