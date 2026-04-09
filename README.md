@@ -402,7 +402,7 @@ sudo apt install make curl git
 - The repo must be cloned to your host. Unless stated otherwise, commands are
 assumed to be run in `bash` from the project root:
 ```bash
-git clone https://github.com/HeartThanakorn/SolarScout.git
+git clone git@vogsphere.42berlin.de:vogsphere/intra-uuid-4e8408ad-b2dc-4fc7-a63a-d0f2eed16f73-7204511-stobin SolarScout
 cd SolarScout
 ```
 

@@ -19,14 +19,14 @@ All types of contributions are encouraged and valued. See the [Table of Contents
 ## Code of Conduct
 
 This project and everyone participating in it is governed by the
-[SolarScout Code of Conduct](https://github.com/HeartThanakorn/SolarScout/blob/master/CONDUCT.md).
+[SolarScout Code of Conduct](https://github.com/sjtobin/SolarRanger/blob/master/CONDUCT.md).
 By participating, you are expected to uphold this code. Please report unacceptable behavior
 to [96366854+sjtobin\@users.noreply.github.com](mailto:96366854+sjtobin@users.noreply.github.com).
 
 
 ## I Have a Question
 
-> If you want to ask a question, we assume that you have read the available [Documentation](../README.md).
+> If you want to ask a question, we assume that you have read the available [Documentation](https://github.com/sjtobin/SolarRanger/blob/master/README.md).
 
 Before you ask a question, it is best to search for existing [Issues](https://github.com/HeartThanakorn/SolarScout/issues) that might help you. In case you have found a suitable issue and still need clarification, you can write your question in this issue. It is also advisable to search the internet for answers first.
 
@@ -50,7 +50,7 @@ When contributing to this project, you must agree that you have authored 100% of
 A good bug report shouldn't leave others needing to chase you up for more information. Therefore, we ask you to investigate carefully, collect information and describe the issue in detail in your report. Please complete the following steps in advance to help us fix any potential bug as fast as possible.
 
 - Make sure that you are using the latest version.
-- Determine if your bug is really a bug and not an error on your side e.g. using incompatible environment components/versions (Make sure that you have read the [documentation](http://example.com/). If you are looking for support, you might want to check [this section](#i-have-a-question)).
+- Determine if your bug is really a bug and not an error on your side e.g. using incompatible environment components/versions (Make sure that you have read the [documentation](https://github.com/sjtobin/SolarRanger/blob/master/README.md). If you are looking for support, you might want to check [this section](#i-have-a-question)).
 - To see if other users have experienced (and potentially already solved) the same issue you are having, check if there is not already a bug report existing for your bug or error in the [issue tracker](https://github.com/HeartThanakorn/SolarScout/issues).
 - Also make sure to search the internet to see if users outside of the GitHub community have discussed the issue.
 - Collect information about the bug:
@@ -85,7 +85,7 @@ This section guides you through submitting an enhancement suggestion for the Sol
 #### Before Submitting an Enhancement
 
 - Make sure that you are using the latest version.
-- Read the [documentation](http://www.example.com) carefully and find out if the functionality is already covered, maybe by an individual configuration.
+- Read the [documentation](https://github.com/sjtobin/SolarRanger/blob/master/README.md) carefully and find out if the functionality is already covered, maybe by an individual configuration.
 - Perform a [search](https://github.com/HeartThanakorn/SolarScout/issues) to see if the enhancement has already been suggested. If it has, add a comment to the existing issue instead of opening a new one.
 - Find out whether your idea fits with the scope and aims of the project. It's up to you to make a strong case to convince the project's developers of the merits of this feature. Keep in mind that we want features that will be useful to the majority of our users and not just a small subset. If you're just targeting a minority of users, consider writing an add-on/plugin library.
 
@@ -125,6 +125,7 @@ Our documentation is structured as follows:
 
 - **README.md**: Provides an overview of the project, installation instructions, and basic usage examples.
 - **CONTRIBUTING.md**: Guidelines for contributing to the project.
+- Additional README.md files are available within some microservice subdirectories, and are currently being expanded to all microservices.
 
 Please follow the existing structure and format of the documentation files. Consistency helps in maintaining a clean and professional look.
 
@@ -138,3 +139,4 @@ In case of doubts, feel free to contact the project team: [96366854+sjtobin\@use
 
 ## Attribution
 This guide is based on the **contributing-gen**. [Contributing.md generator](https://github.com/bttger/contributing-gen)!
+
