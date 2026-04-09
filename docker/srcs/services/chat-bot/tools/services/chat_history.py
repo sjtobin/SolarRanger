@@ -2,7 +2,7 @@ from ..db import db
 
 class ChatHistoryService:
     """Service for managing chat history in the database."""
-    
+
     @staticmethod
     async def create_or_get_session(session_id: str, user_id: str):
         """
@@ -15,7 +15,7 @@ class ChatHistoryService:
                 'session_id': session_id
             }
         )
-        
+
         if session:
             # Update user_id if changed (optional logic, but good for keeping data fresh)
             if session.user_id != user_id:
@@ -28,7 +28,7 @@ class ChatHistoryService:
                     }
                 )
             return session
-            
+
         # Create new session
         return await db.chatsession.create(
             data={
@@ -49,12 +49,12 @@ class ChatHistoryService:
                 'session_id': session_id
             }
         )
-        
+
         if not session:
             # Should normally not happen if create_or_get_session is called first
             # But we can handle it or raise error
             raise ValueError(f"Session {session_id} not found")
-            
+
         return await db.chatmessage.create(
             data={
                 'session_id': session.id, # Link using the PK UUID
@@ -74,17 +74,17 @@ class ChatHistoryService:
                 'session_id': session_id
             }
         )
-        
+
         if not session:
             return []
-            
+
         return await db.chatmessage.find_many(
             where={
                 'session_id': session.id
             },
-            order_by=[
-                {'created_at': 'asc'}
-            ]
+            order={
+                'created_at': 'asc'
+            }
         )
 
     @staticmethod

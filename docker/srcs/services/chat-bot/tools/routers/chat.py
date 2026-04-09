@@ -49,25 +49,26 @@ class IngestResponse(BaseModel):
 
 # ── GDPR deletion redis poller ────────────────────────────────────────────────────
 
-def _gdpr_delete_poller():
+def _gdpr_delete_poller(main_loop):
     last_id = "0"
-    # Create a dedicated event loop for this background thread
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    
+
     while True:
         try:
             del_msgs = r.xread({"gdpr:delete": last_id}, count=1, block=5000)
             if not del_msgs:
                 continue
-                
+
             for _stream, entries in del_msgs:
                 for entry_id, fields in entries:
                     user_id = fields.get("user_id")
                     if user_id:
                         try:
-                            # Run the deletion in our dedicated loop
-                            loop.run_until_complete(chat_history_service.delete_user_sessions(user_id))
+                            # Run the deletion in the main loop to avoid sharing the Prisma client across loops
+                            future = asyncio.run_coroutine_threadsafe(
+                                chat_history_service.delete_user_sessions(user_id),
+                                main_loop
+                            )
+                            future.result(timeout=10)
                             r.hincrby("gdpr:delete:status", entry_id, -1)
                             logger.info("GDPR: Deleted chat history for user %s", user_id)
                         except Exception as e:
@@ -80,8 +81,9 @@ def _gdpr_delete_poller():
 
 
 @router.on_event("startup")
-def start_gdpr_delete_poller():
-    t = threading.Thread(target=_gdpr_delete_poller, daemon=True)
+async def start_gdpr_delete_poller():
+    main_loop = asyncio.get_running_loop()
+    t = threading.Thread(target=_gdpr_delete_poller, args=(main_loop,), daemon=True)
     t.start()
 
 # ── SSE stream helper ────────────────────────────────────────────────────
