@@ -323,7 +323,10 @@ export function DashboardTabs({ data, areaHectares, lat, lng }: DashboardTabsPro
               <CardTitle>{t('solarPotentialTitle')}</CardTitle>
               <CardDescription className="flex flex-col sm:flex-row sm:gap-1">
                 <span>{selectedMonths.length === 12 ? t('estimatedGeneration') : t('estGenerationSelected')}:</span>
-                <span className="text-primary font-bold">{filteredTotalEnergy.toLocaleString()} kWh</span>
+                <span className="text-primary font-bold">{filteredTotalEnergy.toLocaleString(undefined, { 
+                  minimumFractionDigits: 2, 
+                  maximumFractionDigits: 2 
+                })} kWh</span>
               </CardDescription>
             </CardHeader>
             <CardContent className="px-4 pb-1">
