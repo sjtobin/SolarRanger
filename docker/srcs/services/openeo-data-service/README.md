@@ -10,22 +10,31 @@ The live runtime entrypoint is the worker package:
 This service is a production path entered through the `openeo_worker` package with the processing engine in `solar_processor_hm_slope.py`.
 
 ## Current data sources
-The service combines three data domains:
+The service computes a hybrid solar-potential index, combining three data sources:
 
 1. Solar irradiation
 - Default provider: EO4EU openEO (PROVIDER_RAD=`eo4eu`)
 - Source: ERA5-Land hourly SSRD
 - Used for radiation / monthly irradiation estimates
+- Coarse spatial resolution (9km)
 
 2. Cloud / clear-sky proxy
 - Default provider: CDSE STAC (`PROVIDER_S2=cdse_stac`) / Zipper
 - Alternatives supported in principle: `cdse`, `earthsearch`
+- Source: Sentinel-2 L2A imagery and scene-classification-derived clear/cloud
+    information via CDSE STAC
 - Used for cloud / clear-sky weighting
+- Fine spatial resolution (20m)
 
 3. Terrain
-- Default provider: CDSE DEM (`PROVIDER_DEM=cdse`)
+- Default provider: CDSE openEO (`PROVIDER_DEM=cdse`)
 - Alternative supported in code: `earthsearch`
+- Source: Copernicus DEM GLO-30 ("COPERNICUS_30") elevation data via CDSE openEO
 - Used for slope/aspect-derived terrain factor
+- Fine spatial resolution (30m)
+
+ERA-5 provides the coarse, physically grounded radiation baseline, while Sentinel-2 and DEM provide higher resolution cloud and slope/aspect refinement correspondingly. The result is a high-resolution solar-potential index.
+
 
 ## Runtime structure
 
