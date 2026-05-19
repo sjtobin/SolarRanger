@@ -1,4 +1,4 @@
-# OpenEO refresh-token authentication (device flow) for containers
+# OpenEO refresh-token authentication for containers
 
 SolarScout primarily uses **OpenID Connect (OIDC) refresh tokens** for headless worker authentication.
 
@@ -13,11 +13,11 @@ Run each command once (and again if tokens expire/revoked):
 ```bash
 make compose-bootstrap-eo4eu
 make compose-bootstrap-cdse
-make compose-bootstrap-zipper
+make compose-bootstrap-cdse-zipper
 ```
 
-These run the OpenID Connect **device code flow** (no browser auto-launch). You will see a URL + code:
-open it in any browser from your host device, authenticate, then the tool stores the refresh token in the Docker volume `openeo_secrets` under:
+These run OpenID Connect bootstrap flows to obtain refresh tokens. You will see a URL + code:
+open it in any browser from your host device, authenticate, then the tool creates and ultimately stores the refresh token in the Docker volume `openeo_secrets` under:
 
 - `/run/secrets/openeo_eo4eu_refresh_token`
 - `/run/secrets/openeo_cdse_refresh_token`

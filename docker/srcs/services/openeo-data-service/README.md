@@ -73,11 +73,11 @@ ERA-5 provides the coarse, physically grounded radiation baseline, while Sentine
 - `openeo_connect.py`
   - non-interactive openEO connection helpers using mounted secrets
 
-- `cdse_stac_provider.py`
+- `providers/cdse_stac_provider.py`
   - CDSE STAC / zipper-based cloud-data provider
   - supports refresh-token auth and password fallback when configured
 
-- `earthsearch_provider.py`
+- `providers/earthsearch_provider.py`
   - alternative Earth Search provider paths for cloud and terrain
 
 #### Infrastructure helpers
