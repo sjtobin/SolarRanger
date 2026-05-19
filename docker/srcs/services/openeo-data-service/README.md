@@ -7,7 +7,7 @@ It consumes queued jobs, fetches geospatial inputs from the configured providers
 The live runtime entrypoint is the worker package:
 - `python -m openeo_worker.worker`
 
-This service is a production path entered through the `openeo_worker` package with the processing engine in `solar_processor_hm_slope.py`.
+This service is a production path entered through the `openeo_worker` package with the processing engine in `domain/solar_processor.py`.
 
 ## Current data sources
 The service computes a hybrid solar-potential index, combining three data sources:
@@ -93,11 +93,11 @@ ERA-5 provides the coarse, physically grounded radiation baseline, while Sentine
 - `logging_config.py`
   - runtime logging setup
 
-- `util_bbox.py`
+- `domain/util_bbox.py`
   - tile-aligned bbox helper for better map/overlay matching
 
 ### Processing engine
-- `solar_processor_hm_slope.py`
+- `domain/solar_processor.py`
   - core processing library used by the worker
   - handles provider downloads, raster reprojection, solar-potential calculation,
     statistics, PNG generation, GeoTIFF export, and monthly irradiation logic
