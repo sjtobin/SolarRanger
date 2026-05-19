@@ -26,6 +26,7 @@ COMPOSE_WORKERS ?= 10
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
 TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service chat-bot
+LOCAL_BUILD_SERVICES := nginx redis account-service frontend backend openeo-worker chat-bot
 
 .DEFAULT_GOAL := help
 
@@ -48,7 +49,7 @@ help:
 	@echo "  make certs-if-missing             Generate missing TLS certs"
 	@echo "  make certs-all                    Regenerate all service certs"
 	@echo "  make init                         Initialize Docker swarm if needed"
-	@echo "  make credentials                  Create credentials for cdse token refresh"
+	@echo "  make credentials-if-missing       Create credentials for cdse token refresh if missing"
 	@echo ""
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
@@ -78,7 +79,7 @@ deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if
 	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: compose-deploy
-compose-deploy: credentials check-env set-base-url certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
+compose-deploy: credentials-if-missing check-env set-base-url certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
 	@echo "Compose-deploy complete."
 
 .PHONY: set-base-url
@@ -87,11 +88,11 @@ set-base-url:
 
 .PHONY: build
 build:
-	@docker compose -f $(COMPOSE_FILE) build --no-cache
+	@docker compose -f $(COMPOSE_FILE) build --no-cache $(LOCAL_BUILD_SERVICES)
 
 .PHONY: build-fast
 build-fast:
-	@docker compose -f $(COMPOSE_FILE) build
+	@docker compose -f $(COMPOSE_FILE) build $(LOCAL_BUILD_SERVICES)
 
 .PHONY: credentials
 credentials:
@@ -107,6 +108,13 @@ credentials:
 	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_password
 	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_refresh_token_zipper
 	@chmod 600 ./srcs/.secrets/openeo_cdse_refresh_token_zipper
+
+.PHONY: credentials-if-missing
+credentials-if-missing:
+	@if [ ! -s "$(CDSE_ZIPPER_USER_SECRET)" ] || [ ! -s "$(CDSE_ZIPPER_PASS_SECRET)" ]; then \
+	$(MAKE) credentials; \
+	fi
+
 
 
 # Shared auth/token primitives

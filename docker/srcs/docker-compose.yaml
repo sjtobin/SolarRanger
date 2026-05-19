@@ -165,8 +165,10 @@ services:
     restart: "no"
 
   squid:
-    build: ./services/squid
-    image: srcs-squid:7.3
+    image: sjtobin/solarscout-squid:7.3
+    build:
+      context: ./services/squid
+    pull_policy: missing
     container_name: squid
     volumes:
       - ./services/squid/squid.conf:/etc/squid/squid.conf:ro
