@@ -43,13 +43,14 @@ help:
 	@echo "  FORCE=1                Skip interactive confirmation for nuke"
 	@echo ""
 	@echo "Build & Setup:"
-	@echo "  make build                        Build all images with --no-cache"
-	@echo "  make build-fast                   Build all images using cache"
+	@echo "  make compose-deploy               Build local images, bootstrap secrets, start services"
+	@echo "  make build                        Build local app images with --no-cache"
+	@echo "  make build-fast                   Build local app images using cache"
 	@echo "  make check-env                    Verify $(ENV_FILE) exists"
 	@echo "  make certs-if-missing             Generate missing TLS certs"
 	@echo "  make certs-all                    Regenerate all service certs"
 	@echo "  make init                         Initialize Docker swarm if needed"
-	@echo "  make credentials-if-missing       Create credentials for cdse token refresh if missing"
+	@echo "  make credentials-if-missing       Create fallback CDSE zipper credentials if missing"
 	@echo ""
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
@@ -79,7 +80,7 @@ deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if
 	@echo "Deploy complete: $(STACK_NAME)"
 
 .PHONY: compose-deploy
-compose-deploy: credentials-if-missing check-env set-base-url certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
+compose-deploy: credentials-if-missing check-env set-base-url certs-if-missing build-fast bootstrap-if-missing check-local-secrets compose-up
 	@echo "Compose-deploy complete."
 
 .PHONY: set-base-url
@@ -106,8 +107,6 @@ credentials:
 	@read -r -s USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
 	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_password
-	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_refresh_token_zipper
-	@chmod 600 ./srcs/.secrets/openeo_cdse_refresh_token_zipper
 
 .PHONY: credentials-if-missing
 credentials-if-missing:
