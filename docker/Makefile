@@ -6,7 +6,6 @@ SERVICE ?= nginx
 BASE_URL ?= http://127.0.0.1
 JOB_ID ?=
 COMPOSE_FILE ?= srcs/docker-compose.yaml
-STACK_FILE ?= srcs/docker-stack.yaml
 
 SCRIPTS_DIR := srcs/scripts
 ENV_FILE := srcs/.env
@@ -26,6 +25,7 @@ COMPOSE_WORKERS ?= 10
 CERTS_ROOT := srcs/certs
 CA_DIR := $(CERTS_ROOT)/ca
 TLS_SERVICES := nginx backend openeo-bootstrap-eo4eu redis frontend squid account-service chat-bot
+LOCAL_BUILD_SERVICES := nginx redis account-service frontend backend openeo-worker chat-bot
 
 .DEFAULT_GOAL := help
 
@@ -42,13 +42,13 @@ help:
 	@echo "  FORCE=1                Skip interactive confirmation for nuke"
 	@echo ""
 	@echo "Build & Setup:"
-	@echo "  make build                        Build all images with --no-cache"
-	@echo "  make build-fast                   Build all images using cache"
+	@echo "  make compose-deploy               Build local images, bootstrap secrets, start services"
+	@echo "  make build                        Build local app images with --no-cache"
+	@echo "  make build-fast                   Build local app images using cache"
 	@echo "  make check-env                    Verify $(ENV_FILE) exists"
 	@echo "  make certs-if-missing             Generate missing TLS certs"
 	@echo "  make certs-all                    Regenerate all service certs"
-	@echo "  make init                         Initialize Docker swarm if needed"
-	@echo "  make credentials                  Create credentials for cdse token refresh"
+	@echo "  make credentials-if-missing       Create fallback CDSE zipper credentials if missing"
 	@echo ""
 	@echo "Local Secrets & Bootstrap:"
 	@echo "  make check-local-secrets          Verify required local token files"
@@ -68,17 +68,13 @@ help:
 	@echo ""
 	@echo "Cleanup & Reset:"
 	@echo "  make reset                        Stop running services and remove local tokens/secrets"
-	@echo "  make nuke                         Remove compose[+stack] resources, secrets, and volumes"
+	@echo "  make nuke                         Remove compose resources, secrets, and volumes"
 	@echo ""
 
 
 # SETUP COMMANDS
-.PHONY: deploy
-deploy: check-env init ensure-stack-networks certs-if-missing build bootstrap-if-missing check-local-secrets secrets swarm-deploy
-	@echo "Deploy complete: $(STACK_NAME)"
-
 .PHONY: compose-deploy
-compose-deploy: credentials check-env set-base-url certs-if-missing build bootstrap-if-missing check-local-secrets compose-up
+compose-deploy: credentials-if-missing check-env set-base-url certs-if-missing build-fast bootstrap-if-missing check-local-secrets compose-up
 	@echo "Compose-deploy complete."
 
 .PHONY: set-base-url
@@ -87,11 +83,11 @@ set-base-url:
 
 .PHONY: build
 build:
-	@docker compose -f $(COMPOSE_FILE) build --no-cache
+	@docker compose -f $(COMPOSE_FILE) build --no-cache $(LOCAL_BUILD_SERVICES)
 
 .PHONY: build-fast
 build-fast:
-	@docker compose -f $(COMPOSE_FILE) build
+	@docker compose -f $(COMPOSE_FILE) build $(LOCAL_BUILD_SERVICES)
 
 .PHONY: credentials
 credentials:
@@ -105,8 +101,13 @@ credentials:
 	@read -r -s USERINPUT; \
         echo "$$USERINPUT" > ./srcs/.secrets/openeo_cdse_zipper_password
 	@chmod 600 ./srcs/.secrets/openeo_cdse_zipper_password
-	@echo "init-mock-zipper-token" > ./srcs/.secrets/openeo_cdse_refresh_token_zipper
-	@chmod 600 ./srcs/.secrets/openeo_cdse_refresh_token_zipper
+
+.PHONY: credentials-if-missing
+credentials-if-missing:
+	@if [ ! -s "$(CDSE_ZIPPER_USER_SECRET)" ] || [ ! -s "$(CDSE_ZIPPER_PASS_SECRET)" ]; then \
+		$(MAKE) credentials; \
+	fi
+
 
 
 # Shared auth/token primitives
@@ -258,70 +259,6 @@ compose-bootstrap-cdse-zipper: check-env
 .PHONY: compose-bootstrap
 compose-bootstrap: compose-bootstrap-eo4eu compose-bootstrap-cdse compose-bootstrap-cdse-zipper
 
-.PHONY: compose-to-stack-switch
-compose-to-stack-switch:
-	@echo "Switching from compose to stack (no rebuild)..."
-	@$(MAKE) compose-down
-	@$(MAKE) init
-	@$(MAKE) ensure-stack-networks
-	@$(MAKE) check-local-secrets
-	@$(MAKE) secrets
-	@$(MAKE) swarm-deploy
-	@$(MAKE) stack-ps
-
-# Stack workflow
-.PHONY: ensure-stack-networks
-ensure-stack-networks:
-	@if ! docker network inspect $(STACK_NAME)_pubnet >/dev/null 2>&1; then \
-		docker network create --driver overlay --attachable $(STACK_NAME)_pubnet >/dev/null; \
-	fi
-	@if ! docker network inspect $(STACK_NAME)_skynet >/dev/null 2>&1; then \
-		docker network create --driver overlay --attachable --internal $(STACK_NAME)_skynet >/dev/null; \
-	fi
-	@if ! docker network inspect $(STACK_NAME)_squidnet >/dev/null 2>&1; then \
-		docker network create --driver overlay --attachable --internal $(STACK_NAME)_squidnet >/dev/null; \
-	fi
-
-.PHONY: stack-bootstrap-eo4eu
-stack-bootstrap-eo4eu: check-env init ensure-stack-networks build-fast
-	@set -e; \
-	$(MAKE) swarm-deploy; \
-	docker service scale $(STACK_NAME)_openeo-bootstrap-eo4eu=1 >/dev/null; \
-	echo "EO4EU stack bootstrap started."; \
-	echo "Follow logs with: make stack-logs SERVICE=openeo-bootstrap-eo4eu"; \
-	for i in $$(seq 1 300); do \
-		if [ -s "$(EO4EU_SECRET)" ]; then \
-			break; \
-		fi; \
-		sleep 2; \
-	done; \
-	docker service scale $(STACK_NAME)_openeo-bootstrap-eo4eu=0 >/dev/null || true; \
-	if [ ! -s "$(EO4EU_SECRET)" ]; then \
-		echo "EO4EU bootstrap did not produce $(EO4EU_SECRET)"; \
-		exit 1; \
-	fi; \
-	$(MAKE) secrets-eo4eu
-
-.PHONY: stack-bootstrap-cdse
-stack-bootstrap-cdse: check-env init ensure-stack-networks build-fast
-	@set -e; \
-	$(MAKE) swarm-deploy; \
-	docker service scale $(STACK_NAME)_openeo-bootstrap-cdse=1 >/dev/null; \
-	echo "CDSE stack bootstrap started."; \
-	echo "Follow logs with: make stack-logs SERVICE=openeo-bootstrap-cdse"; \
-	for i in $$(seq 1 300); do \
-		if [ -s "$(CDSE_SECRET)" ]; then \
-			break; \
-		fi; \
-		sleep 2; \
-	done; \
-	docker service scale $(STACK_NAME)_openeo-bootstrap-cdse=0 >/dev/null || true; \
-	if [ ! -s "$(CDSE_SECRET)" ]; then \
-		echo "CDSE bootstrap did not produce $(CDSE_SECRET)"; \
-		exit 1; \
-	fi; \
-	$(MAKE) secrets-cdse
-
 .PHONY: bootstrap-eo4eu
 bootstrap-eo4eu: compose-bootstrap-eo4eu
 
@@ -331,56 +268,11 @@ bootstrap-cdse: compose-bootstrap-cdse
 .PHONY: bootstrap
 bootstrap: bootstrap-eo4eu bootstrap-cdse bootstrap-cdse-zipper
 
-.PHONY: stack-up
-stack-up: check-env init ensure-stack-networks build-fast check-local-secrets secrets swarm-deploy
-	@echo "Stack is up: $(STACK_NAME)"
-
-.PHONY: stack-down
-stack-down:
-	@bash $(SCRIPTS_DIR)/swarm-remove.sh
-
-.PHONY: stack-to-compose-switch
-stack-to-compose-switch:
-	@echo "Switching from stack to compose (no rebuild)..."
-	@$(MAKE) stack-down || true
-	@$(MAKE) compose-up
-	@$(MAKE) compose-ps
-
-.PHONY: stack-ps
-stack-ps:
-	@docker stack services $(STACK_NAME)
-
-.PHONY: stack-restart
-stack-restart:
-	@docker service update --force $(STACK_NAME)_$(SERVICE)
-
-# Backward-compatible aliases (default to stack mode)
-.PHONY: up down ps restart
-up: stack-up
-down: stack-down
-ps: stack-ps
-restart: stack-restart
-
 
 # DIAGNOSTIC COMMANDS
-.PHONY: stack-logs
-stack-logs:
-	@docker service logs -f $(STACK_NAME)_$(SERVICE)
-
-.PHONY: logs
-logs: stack-logs
 
 .PHONY: health
 health:
-	@echo "== Stack Services =="
-	@docker stack services $(STACK_NAME)
-	@echo ""
-	@echo "== Worker Task History =="
-	@docker service ps $(STACK_NAME)_openeo-worker --no-trunc || true
-	@echo ""
-	@echo "== Container Health/Status =="
-	@docker ps --filter label=com.docker.stack.namespace=$(STACK_NAME) --format '{{.Names}}\t{{.Status}}'
-	@echo ""
 	@echo "== Endpoint Checks (IPv4) =="
 	@curl -4 -sS -o /dev/null -w "GET / -> HTTP %{http_code}\n" $(BASE_URL)/
 	@curl -4 -sS -o /dev/null -w "GET /api -> HTTP %{http_code}\n" $(BASE_URL)/api
@@ -391,54 +283,8 @@ health:
 	        echo "Set JOB_ID=<id> to include job endpoint checks."; \
 	fi
 
-.PHONY: audit
-audit:
-	@python3 $(SCRIPTS_DIR)/audit-compose-stack.py --compose "$(COMPOSE_FILE)" --stack "$(STACK_FILE)"
-
 
 # ADVANCED COMMANDS
-.PHONY: init
-init:
-	@bash $(SCRIPTS_DIR)/swarm-init.sh
-
-.PHONY: swarm-deploy
-swarm-deploy: ensure-stack-networks
-	@bash $(SCRIPTS_DIR)/swarm-deploy.sh
-
-.PHONY: secrets
-secrets:
-	@bash $(SCRIPTS_DIR)/swarm-secrets-upsert.sh
-
-.PHONY: secrets-eo4eu
-secrets-eo4eu:
-	@if [ ! -s "$(EO4EU_SECRET)" ]; then \
-		echo "Missing or empty: $(EO4EU_SECRET)"; \
-		exit 1; \
-	fi
-	@docker secret rm openeo_eo4eu_refresh_token >/dev/null 2>&1 || true
-	@docker secret create openeo_eo4eu_refresh_token "$(EO4EU_SECRET)" >/dev/null
-	@echo "Swarm secret upserted: openeo_eo4eu_refresh_token"
-
-.PHONY: secrets-cdse
-secrets-cdse:
-	@if [ ! -s "$(CDSE_SECRET)" ]; then \
-		echo "Missing or empty: $(CDSE_SECRET)"; \
-		exit 1; \
-	fi
-	@docker secret rm openeo_cdse_refresh_token >/dev/null 2>&1 || true
-	@docker secret create openeo_cdse_refresh_token "$(CDSE_SECRET)" >/dev/null
-	@echo "Swarm secret upserted: openeo_cdse_refresh_token"
-
-.PHONY: secrets-cdse-zipper
-secrets-cdse-zipper:
-	@if [ ! -s "$(CDSE_ZIPPER_SECRET)" ]; then \
-		echo "Missing or empty: $(CDSE_ZIPPER_SECRET)"; \
-		exit 1; \
-	fi
-	@docker secret rm openeo_cdse_refresh_token_zipper >/dev/null 2>&1 || true
-	@docker secret create openeo_cdse_refresh_token_zipper "$(CDSE_ZIPPER_SECRET)" >/dev/null
-	@echo "Swarm secret upserted: openeo_cdse_refresh_token_zipper"
-
 .PHONY: check-env
 check-env:
 	@if [ ! -f "$(ENV_FILE)" ]; then \
@@ -450,11 +296,9 @@ check-env:
 # RESET COMMANDS
 .PHONY: reset
 reset:
-	@echo "RESET: removing stack and local token files..."
+	@echo "RESET: removing local token files..."
 	@$(MAKE) compose-down || true
-	@bash $(SCRIPTS_DIR)/swarm-remove.sh || true
 	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET) $(CDSE_ZIPPER_SECRET) $(CDSE_ZIPPER_USER_SECRET) $(CDSE_ZIPPER_PASS_SECRET)
-	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token openeo_cdse_refresh_token_zipper openeo_cdse_zipper_username openeo_cdse_zipper_password >/dev/null 2>&1 || true
 
 .PHONY: nuke
 nuke:
@@ -470,12 +314,10 @@ nuke:
 			exit 1; \
 		fi; \
 	fi
-	@echo "NUKE: removing compose+stack, local secrets, volumes, and dangling resources"
+	@echo "NUKE: removing compose, local secrets, volumes, and dangling resources"
 	@$(MAKE) compose-down-volumes || true
-	@bash $(SCRIPTS_DIR)/swarm-remove.sh || true
 	@rm -f $(EO4EU_SECRET) $(CDSE_SECRET) $(CDSE_ZIPPER_SECRET) $(CDSE_ZIPPER_USER_SECRET) $(CDSE_ZIPPER_PASS_SECRET)
-	@docker secret rm openeo_eo4eu_refresh_token openeo_cdse_refresh_token openeo_cdse_refresh_token_zipper openeo_cdse_zipper_username openeo_cdse_zipper_password >/dev/null 2>&1 || true
-	@for p in "$(STACK_NAME)" "$(COMPOSE_PROJECT)"; do \
+	@for p in "$(COMPOSE_PROJECT)"; do \
 		for v in openeo_data chatbot_data postgres_data media_data; do \
 			docker volume rm "$${p}_$${v}" >/dev/null 2>&1 || true; \
 		done; \

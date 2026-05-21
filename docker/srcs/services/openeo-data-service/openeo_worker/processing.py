@@ -16,16 +16,16 @@ from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
 from rasterio.warp import transform_bounds, transform_geom, reproject, Resampling
 
-from openeo_worker.earthsearch_provider import (
+from openeo_worker.providers.earthsearch_provider import (
     fetch_cloud_coverage_grid_earthsearch,
     fetch_terrain_factor_raw_earthsearch,
 )
-from openeo_worker.cdse_stac_provider import (
+from openeo_worker.providers.cdse_stac_provider import (
     fetch_cloud_coverage_grid_cdse_stac,
 )
-from openeo_worker.util_bbox import bbox_fetch_from_basemap_tiles
+from openeo_worker.domain.util_bbox import bbox_fetch_from_basemap_tiles
 from openeo_worker.openeo_connect import connect_cdse, connect_eo4eu
-from solar_processor_hm_slope import SolarDataProcessor
+from openeo_worker.domain.solar_processor import SolarDataProcessor
 
 logger = logging.getLogger(__name__)
 

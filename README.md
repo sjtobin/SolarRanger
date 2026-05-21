@@ -10,12 +10,12 @@ data, it enables clients to find optimal locations for building solar power
 infrastructure, through an intuitive user interface.
 
 Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar
-radiation data in user-selected geopraphic areas. The platform transforms this
+radiation data in user-selected geographic areas. The platform transforms this
 data into heatmaps to allow optimization of solar panel construction to match
 regional capacity and seasonal demand. Further development is under way to
 complement these insights with cross references to other data sets (land prices,
 grid proximity, transmission infrastructure, terrain and local/regional
-regulation) allowing users to build a comprehensive economic and feasability
+regulation) allowing users to build a comprehensive economic and feasbility
 analysis.
 
 
@@ -66,7 +66,7 @@ services)
 #### Backend as Microservices (major: 2 points) -- Leon
 - Why chosen?
   - Conceptually the platform consists of several clearly distinguishable
-funcational services. Microservice architecture allows for modularity and clear
+functional services. Microservice architecture allows for modularity and clear
 ownership of these services.
 - Technical challenges:
   - Consistent integration of services (esp. regarding network
@@ -210,7 +210,7 @@ backend manager / redis
   - The reliability of the openEO API has been variable over the course of
 development, with multi-day outages and thoroughgoing rewrites of the API
 structure taking place during development (openEO server load variation can
-still affect the speed / probability of of job completion/success)
+still affect the speed / probability of job completion/success)
 
 *Total Major Module Points Targeted: 14*
 
@@ -442,7 +442,6 @@ More advanced options can be found by inspecting the Makefile or entering the co
 make help
 ```
 
-A docker-stack.yaml and corresponding make commands are under development but not yet ready for beta testing. They will be made available in due course.
 
 ### Execution
 
@@ -507,7 +506,6 @@ statistics in discussion with with Thanakorn
 networking, secrets/cert handling in collaboration with Leon and all team
 members
     - Built and maintained Docker-based operational workflows using
-`docker-compose`, and initiated Docker Swarm stack deployments
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
   - Technical Lead
@@ -565,7 +563,7 @@ Mapbox, Turf (map selection)
 - Backend: FastAPI (analysis jobs, chat proxy, async support)
 - Datastores: Redis (job queues/coordination), PostgreSQL (user management, chatbot history storage)
 - openEO: micromamba/python (geo & openeo auth/job libraries)
-- Infrastructure: nginx (secure reverse proxy), docker (compose/swarm), makefile 
+- Infrastructure: nginx (secure reverse proxy), docker (compose), makefile 
 - LLM integration: Llamaindex and Pinecone vector database (chat-bot knowledge base)
 - Particular justifications:
   - relevant library availability (e.g., python for openEO)

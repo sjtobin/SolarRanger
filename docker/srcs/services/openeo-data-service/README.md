@@ -7,25 +7,34 @@ It consumes queued jobs, fetches geospatial inputs from the configured providers
 The live runtime entrypoint is the worker package:
 - `python -m openeo_worker.worker`
 
-This service is a production path entered through the `openeo_worker` package with the processing engine in `solar_processor_hm_slope.py`.
+This service is a production path entered through the `openeo_worker` package with the processing engine in `domain/solar_processor.py`.
 
 ## Current data sources
-The service combines three data domains:
+The service computes a hybrid solar-potential index, combining three data sources:
 
 1. Solar irradiation
 - Default provider: EO4EU openEO (PROVIDER_RAD=`eo4eu`)
 - Source: ERA5-Land hourly SSRD
 - Used for radiation / monthly irradiation estimates
+- Coarse spatial resolution (9km)
 
 2. Cloud / clear-sky proxy
 - Default provider: CDSE STAC (`PROVIDER_S2=cdse_stac`) / Zipper
 - Alternatives supported in principle: `cdse`, `earthsearch`
+- Source: Sentinel-2 L2A imagery and scene-classification-derived clear/cloud
+    information via CDSE STAC
 - Used for cloud / clear-sky weighting
+- Fine spatial resolution (20m)
 
 3. Terrain
-- Default provider: CDSE DEM (`PROVIDER_DEM=cdse`)
+- Default provider: CDSE openEO (`PROVIDER_DEM=cdse`)
 - Alternative supported in code: `earthsearch`
+- Source: Copernicus DEM GLO-30 ("COPERNICUS_30") elevation data via CDSE openEO
 - Used for slope/aspect-derived terrain factor
+- Fine spatial resolution (30m)
+
+ERA-5 provides the coarse, physically grounded radiation baseline, while Sentinel-2 and DEM provide higher resolution cloud and slope/aspect refinement correspondingly. The result is a high-resolution solar-potential index.
+
 
 ## Runtime structure
 
@@ -64,11 +73,11 @@ The service combines three data domains:
 - `openeo_connect.py`
   - non-interactive openEO connection helpers using mounted secrets
 
-- `cdse_stac_provider.py`
+- `providers/cdse_stac_provider.py`
   - CDSE STAC / zipper-based cloud-data provider
   - supports refresh-token auth and password fallback when configured
 
-- `earthsearch_provider.py`
+- `providers/earthsearch_provider.py`
   - alternative Earth Search provider paths for cloud and terrain
 
 #### Infrastructure helpers
@@ -84,11 +93,11 @@ The service combines three data domains:
 - `logging_config.py`
   - runtime logging setup
 
-- `util_bbox.py`
+- `domain/util_bbox.py`
   - tile-aligned bbox helper for better map/overlay matching
 
 ### Processing engine
-- `solar_processor_hm_slope.py`
+- `domain/solar_processor.py`
   - core processing library used by the worker
   - handles provider downloads, raster reprojection, solar-potential calculation,
     statistics, PNG generation, GeoTIFF export, and monthly irradiation logic
