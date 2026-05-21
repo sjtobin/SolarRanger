@@ -4,10 +4,10 @@ lworden, stobin, tthajan*
 # ft_transcendence: SolarScout
 
 ## Description
-SolarScout is a decision support platform for governments, investors and
-startups to plan new solar power plant developments. By leveraging satellite
-data, it enables clients to find optimal locations for building solar power
-infrastructure, through an intuitive user interface.
+SolarRanger (originally forked from SolarScout)\* is a decision support platform for 
+governments, investors and startups to plan new solar power plant developments. By 
+leveraging satellite data, it enables clients to find optimal locations for building 
+solar power infrastructure, through an intuitive user interface.
 
 Using openEO's APIs, SolarScout retrieves, summarizes and analyzes solar
 radiation data in user-selected geographic areas. The platform transforms this
@@ -18,6 +18,8 @@ grid proximity, transmission infrastructure, terrain and local/regional
 regulation) allowing users to build a comprehensive economic and feasbility
 analysis.
 
+\*N.B. Mentions of the names SolarScout and SolarRanger both refer to this repo
+throughout this document.
 
 ### Goal
 The purpose of the project is to enable technical and non-technical stakeholders
