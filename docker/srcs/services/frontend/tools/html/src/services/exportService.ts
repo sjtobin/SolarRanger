@@ -86,7 +86,8 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
   const metricsData = [
     ['Est. Annual Revenue:', `€${data.annualRevenue.toLocaleString()}`],
     ['Payback Period:', `${data.paybackYears.toFixed(1)} years (ROI: ${data.roiPercent.toFixed(1)}%)`],
-    ['Solar Energy Output:', `${(data.annualEnergy / 1000).toFixed(1)} MWh/year`],
+    ['Solar Energy Output:', `${(data.annualEnergy / 1000).toFixed(2)} MWh/year`],
+    ['Annual Energy (kWh):', `${data.annualEnergy.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh`],
     ['Power Density:', `${data.powerDensity.toFixed(2)} MWh/ha`],
     ['CO2 Savings:', `${data.co2Savings.toFixed(1)} tons/year`],
   ];
@@ -114,7 +115,7 @@ export async function generatePDF(data: ExportData, chartElement?: HTMLElement):
   pdf.setFont('helvetica', 'normal');
   data.monthlyEnergy.forEach(({ month, energy }) => {
     pdf.text(month, margin, yPos);
-    pdf.text(energy.toLocaleString(), margin + 40, yPos);
+    pdf.text(energy.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), margin + 40, yPos);
     yPos += 5;
   });
   yPos += 10;
@@ -185,13 +186,13 @@ export function generateCSV(data: ExportData): void {
     ['Annual Revenue', data.annualRevenue.toString(), 'EUR'],
     ['Payback Period', data.paybackYears.toFixed(1), 'years'],
     ['ROI', data.roiPercent.toFixed(1), '%'],
-    ['Annual Energy', data.annualEnergy.toString(), 'kWh'],
+    ['Annual Energy', data.annualEnergy.toFixed(2), 'kWh'],
     ['Power Density', data.powerDensity.toFixed(2), 'MWh/ha'],
     ['CO2 Savings', data.co2Savings.toFixed(1), 'tons'],
     [],
     ['Monthly Energy Production'],
     ['Month', 'Energy (kWh)'],
-    ...data.monthlyEnergy.map(({ month, energy }) => [month, energy.toString()]),
+    ...data.monthlyEnergy.map(({ month, energy }) => [month, energy.toFixed(2)]),
 
   ];
 
