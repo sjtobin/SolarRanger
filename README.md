@@ -1,7 +1,7 @@
 *This project has been created as part of the 42 curriculum by iverniho, jbeck,
 lworden, stobin, tthajan*
 
-# Inception: SolarScout
+# ft_transcendence: SolarScout
 
 ## Description
 SolarScout is a decision support platform for governments, investors and
