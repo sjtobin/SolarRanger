@@ -507,7 +507,7 @@ statistics in discussion with with Thanakorn
     - Integrated cross-service infrastructure including Nginx routing, internal
 networking, secrets/cert handling in collaboration with Leon and all team
 members
-    - Built and maintained Docker-based operational workflows using
+    - Built and maintained Docker-based operational workflows
 
 - Thanakorn Thajan [GitHub](https://github.com/HeartThanakorn)
   - Technical Lead
